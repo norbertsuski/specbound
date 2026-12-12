@@ -80,6 +80,11 @@ grep -q "never writes.*roadmap statuses\|never writes\*\* roadmap statuses" skil
 grep -q "sole writer" skills/sdd-project-run/SKILL.md \
   && ok "sdd-project-run acknowledges /sdd-archive as sole done-writer" \
   || err "sdd-project-run missing the /sdd-archive sole-writer acknowledgment"
+# /sdd-archive closes an item everywhere /sdd-roadmap lists it, the Backlog Handoff row included.
+grep -qF '**`## Backlog Handoff`** — in the matched row' skills/sdd-archive/SKILL.md \
+  && grep -qF '`/sdd-archive` sets it to `done`' skills/sdd-roadmap/SKILL.md \
+  && ok "sdd-archive closes the Backlog Handoff row, as sdd-roadmap documents" \
+  || err "sdd-archive and sdd-roadmap disagree on closing the Backlog Handoff row"
 
 # --- 6. the run-result contract is wired on both ends --------------------
 [[ -f skills/sdd-run/references/run-result-contract.md ]] \

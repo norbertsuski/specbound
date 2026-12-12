@@ -257,8 +257,8 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 | Roadmap ID | Change ID | Suggested issue title | Ready for `/sdd-plan` | Notes |
 | --- | --- | --- | --- | --- |
-| F-01 | requirement-tracing-format | Define the requirement tracing format and sample folders | yes | Run `/sdd-plan requirement-tracing-format` |
-| F-02 | cli-base | Create the installable CLI base | yes | Run `/sdd-plan cli-base` |
+| F-01 | requirement-tracing-format | Define the requirement tracing format and sample folders | done | Archived 2026-12-08 → `context/archive/2026-12-08-requirement-tracing-format/` |
+| F-02 | cli-base | Create the installable CLI base | done | Archived 2026-12-12 → `context/archive/2026-12-12-cli-base/` |
 | F-03 | repeatable-agent-checks | Run agent scenarios repeatedly and count passes | yes | Run `/sdd-plan repeatable-agent-checks` |
 | S-01 | trace-requirements-to-plan | Carry requirement IDs from roadmap to plan | no | Needs F-01 |
 | S-02 | report-uncovered-requirements | Report requirements with no coverage from the CLI | no | Needs F-01, F-02, S-01 |
