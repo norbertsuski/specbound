@@ -51,6 +51,8 @@ export interface AgentOptions {
   stderrFile: string;
   /** Milliseconds from SIGINT to SIGTERM, and from SIGTERM to SIGKILL. */
   graceMs?: { term: number; kill: number };
+  /** Milliseconds to wait for the output pipes to close after the agent exits. */
+  drainMs?: number;
 }
 
 export interface AgentRun {
@@ -67,6 +69,11 @@ export interface AgentRun {
 }
 
 const DEFAULT_GRACE = { term: 15_000, kill: 5_000 };
+/**
+ * A tool the agent started can keep its stdout open after the agent itself has exited.
+ * The run is over when the agent exits; this is how long its last output may still take.
+ */
+const DEFAULT_DRAIN_MS = 2_000;
 
 /** The child processes still running, so an interrupted batch can stop them. */
 const running = new Set<childProcess.ChildProcess>();
@@ -101,21 +108,37 @@ export function agentArgs(opts: Omit<AgentOptions, "claude" | "cwd" | "timeoutSe
   return args;
 }
 
-/** Kept although it looks like a secret: it is the user's own Claude login (`claude setup-token`). */
-const KEEP = new Set(["CLAUDE_CODE_OAUTH_TOKEN"]);
-/** API keys and other providers: the run must use the user's Claude login and nothing else. */
-const DROP_PREFIXES = ["ANTHROPIC_", "CLAUDE_CODE_USE_", "AWS_", "AZURE_", "GOOGLE_", "GCLOUD_", "CLOUDSDK_"];
-/** Credentials an agent with Bash could otherwise read and print into a transcript. */
-const DROP_SUFFIX = /(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIALS)$/i;
+/**
+ * Kept although they match the rules below: where the user's Claude login lives, and the
+ * login itself when it comes from `claude setup-token`.
+ */
+const KEEP = new Set(["CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN"]);
+/**
+ * Dropped by prefix:
+ * - API keys and other model providers, so the run uses the user's Claude login and nothing else;
+ * - a host Claude Code session (CLAUDECODE, CLAUDE_CODE_SESSION_ID, its messaging socket and
+ *   tuning), so a run started inside Claude Code behaves like one started from a terminal;
+ * - cloud credentials, git's repository overrides (GIT_DIR would point the agent's git at the
+ *   parent repository) and the ssh agent.
+ */
+const DROP_PREFIXES = ["ANTHROPIC_", "CLAUDE", "AWS_", "AZURE_", "GOOGLE_", "GCLOUD_", "CLOUDSDK_", "GIT_", "SSH_"];
+/** Names that hold a credential, wherever the word appears. */
+const DROP_WORDS = /SECRET|TOKEN|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|WEBHOOK/;
+/** Names that hold a credential by their ending, including connection strings. */
+const DROP_ENDINGS = /(_KEY|_PAT|_PWD|_AUTH|_DSN|AUTH_CONFIG|DATABASE_URL|REDIS_URL|MONGODB_URI)$/;
 
 /**
- * The parent's environment without API keys, other model providers or credentials, so the
- * user's Claude login is used and an agent has no secrets to leak.
+ * The parent's environment without API keys, other model providers, a host Claude Code
+ * session or anything named like a credential. A denylist cannot know every secret, so
+ * scenarios should still allow as few tools as the skill needs.
  */
 export function agentEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(source)) {
-    const drop = !KEEP.has(key) && (DROP_PREFIXES.some((prefix) => key.toUpperCase().startsWith(prefix)) || DROP_SUFFIX.test(key));
+    const name = key.toUpperCase();
+    const drop =
+      !KEEP.has(key) &&
+      (DROP_PREFIXES.some((prefix) => name.startsWith(prefix)) || DROP_WORDS.test(name) || DROP_ENDINGS.test(name));
     if (!drop) env[key] = value;
   }
   return env;
@@ -203,6 +226,7 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
     running.add(child);
 
     let settled = false;
+    let drain: NodeJS.Timeout | undefined;
     const decoder = new stringDecoder.StringDecoder("utf8");
     let pending = "";
     child.stdout.on("data", (chunk: Buffer) => {
@@ -235,6 +259,7 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       if (settled) return;
       settled = true;
       for (const timer of timers) clearTimeout(timer);
+      if (drain !== undefined) clearTimeout(drain);
       running.delete(child);
       pending += decoder.end();
       if (pending.trim() !== "") parseLine(pending, run);
@@ -259,9 +284,21 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       run.spawnError = error.message;
       finish();
     });
-    child.on("close", (code, signal) => {
+    // The agent's exit ends the run: stop the timeout, then give its output a moment to
+    // arrive. If something it started still holds the pipes, close them and finish anyway.
+    child.on("exit", (code, signal) => {
       run.exitCode = code;
       run.signal = signal;
+      for (const timer of timers) clearTimeout(timer);
+      drain = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+        finish();
+      }, opts.drainMs ?? DEFAULT_DRAIN_MS);
+    });
+    child.on("close", (code, signal) => {
+      run.exitCode = code ?? run.exitCode;
+      run.signal = signal ?? run.signal;
       finish();
     });
   });

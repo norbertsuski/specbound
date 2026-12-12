@@ -21,6 +21,8 @@
 - Adaptation P2: Ctrl-C handling added (stop starting runs, finish in-flight, verdict incomplete with stop reason `interrupted`); a relative `--claude` path is made absolute because agents start inside the workspace copy (found by a demo batch, regression-tested).
 - Review triage (round 1, delegated to the factory by the operator): fixed F1–F8 and F10, and the removeWorkspace guard from F9. Process-group signalling was skipped because detached agents would outlive a closed terminal. The changed contracts are in plan.md "Review Addendum"; 133 tests pass, and each fix was mutation-tested.
 - Live run P3: help-recommends-plan proven 3 of 3 ($0.33), ps-01-no-root proven 3 of 3 ($0.25); every run changed no files and isolation checks passed.
+- Live smoke after round-1 fixes (dab5d5a): both scenarios proven 1 of 1 ($0.23); runs loaded the per-run plugin copy and showed `apiKeySource: none`.
+- Review triage (round 2, delegated to the factory by the operator): fixed R1–R10 (reviews/impl-review-2.md): wider env filter, host Claude Code session variables dropped, SIGTERM/SIGHUP quit path, run ends on agent exit, exit by verdict after a harmless Ctrl-C, verbatim plugin links, NUL validation, and bounded, self-cleaning Ctrl-C tests. 139 tests pass; each fix was mutation-tested.
 
 ### Execution profile decisions
 

@@ -239,6 +239,8 @@ export function loadScenario(dirArg: string): Scenario {
     problems.push(`"prompt" must be a non-empty string`);
   } else if (raw.prompt.trimStart().startsWith("-")) {
     problems.push(`"prompt" must not start with "-": claude would read it as an option`);
+  } else if (raw.prompt.includes("\0")) {
+    problems.push(`"prompt" must not contain a NUL byte: no process argument can hold one`);
   }
 
   const runs = isPositiveInteger(raw.runs) && raw.runs <= MAX_RUNS ? raw.runs : 0;
@@ -258,13 +260,13 @@ export function loadScenario(dirArg: string): Scenario {
   const allowedTools = Array.isArray(raw.allowed_tools) ? raw.allowed_tools : [];
   if (
     allowedTools.length === 0 ||
-    !allowedTools.every((tool) => typeof tool === "string" && tool.trim() !== "" && !tool.includes(","))
+    !allowedTools.every((tool) => typeof tool === "string" && tool.trim() !== "" && !tool.includes(",") && !tool.includes("\0"))
   ) {
-    problems.push(`"allowed_tools" must be a non-empty array of tool names, none containing a comma`);
+    problems.push(`"allowed_tools" must be a non-empty array of tool names, none containing a comma or a NUL byte`);
   }
 
-  if (raw.model !== undefined && (typeof raw.model !== "string" || raw.model.trim() === "")) {
-    problems.push(`"model" must be a non-empty string when given`);
+  if (raw.model !== undefined && (typeof raw.model !== "string" || raw.model.trim() === "" || raw.model.includes("\0"))) {
+    problems.push(`"model" must be a non-empty string without a NUL byte when given`);
   }
 
   const limits: Limits = { maxTurns: 30, timeoutSeconds: 600, maxBudgetUsd: 0, batchBudgetUsd: 0 };

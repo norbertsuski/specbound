@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { after, test } from "node:test";
 import { loadScenario } from "../scenario.ts";
-import { describeChanges, diffSnapshots, prepareWorkspace, removeWorkspace, snapshot } from "../workspace.ts";
+import { copyPlugin, describeChanges, diffSnapshots, prepareWorkspace, removeWorkspace, snapshot } from "../workspace.ts";
 import { cleanup, makeScenario, makeTree, validScenario } from "./helpers.ts";
 
 after(cleanup);
@@ -111,4 +111,22 @@ test("a symlink the agent creates counts as a change", () => {
   const before = snapshot(base);
   fs.symlinkSync("a.txt", path.join(base, "link"));
   assert.deepEqual(diffSnapshots(before, snapshot(base)).added, ["link"]);
+});
+
+test("copyPlugin copies only what Claude Code loads, keeps inner links and refuses outer ones", () => {
+  const plugin = makeTree({
+    ".claude-plugin/plugin.json": "{}",
+    "skills/a/SKILL.md": "a",
+    "context/.sdd.yml": "layout: flat\n",
+    "README.md": "r",
+  });
+  fs.symlinkSync("a", path.join(plugin, "skills", "alias"));
+  const copy = copyPlugin(plugin, makeTree({}));
+  assert.deepEqual(fs.readdirSync(copy).sort(), [".claude-plugin", "skills"]);
+  assert.equal(fs.readlinkSync(path.join(copy, "skills", "alias")), "a", "an inner link stays relative");
+
+  const leaky = makeTree({ ".claude-plugin/plugin.json": "{}", "skills/a/SKILL.md": "a", "shared/x.md": "x" });
+  // Relative to skills/, this leaves the plugin: in the copy it would reach past the copy.
+  fs.symlinkSync("../../shared", path.join(leaky, "skills", "shared"));
+  assert.throws(() => copyPlugin(leaky, makeTree({})), /symlinks pointing outside it: skills\/shared/);
 });

@@ -369,12 +369,19 @@ None. Nothing user-facing changes, and existing `context/` folders, skills and t
 Triage of `reviews/impl-review-1.md` changed these contracts; they supersede the matching lines above.
 
 - **Plugin under test:** each run's `--plugin-dir` is a fresh copy of the plugin's Claude Code parts (`.claude-plugin/`, `skills/`, `commands/`, `agents/`, `hooks/` and the like) inside the run's temporary folder. A run that changes that copy is an `isolation` error. Provenance (commit, dirty, version) still comes from the real plugin folder.
-- **Environment:** the child drops `ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `AZURE_*`, `GOOGLE_*`, `GCLOUD_*`, `CLOUDSDK_*` and names ending in `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `ACCESS_KEY`, `PRIVATE_KEY` or `CREDENTIALS`. It keeps `CLAUDE_CODE_OAUTH_TOKEN`, which is the Claude login itself.
-- **Isolation check:** the startup event must list `mcp_servers` as an array, and *any* `memory_paths` key fails the check, not just `auto`. Both fail closed.
+- **Environment:** the child drops these:
+  - the prefixes `ANTHROPIC_`, `CLAUDE` (a host Claude Code session's variables), `AWS_`, `AZURE_`, `GOOGLE_`, `GCLOUD_`, `CLOUDSDK_`, `GIT_` and `SSH_`;
+  - names containing `SECRET`, `TOKEN`, `PASSWORD`, `PASSWD`, `PASSPHRASE`, `CREDENTIAL` or `WEBHOOK`;
+  - names ending in `_KEY`, `_PAT`, `_PWD`, `_AUTH`, `_DSN` or `AUTH_CONFIG`;
+  - `DATABASE_URL`, `REDIS_URL` and `MONGODB_URI`.
+
+  It keeps `CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_OAUTH_TOKEN`, which are the Claude login. A plugin whose symlinks point outside it is refused; links are copied verbatim.
+- **Isolation check:** the startup event must list `mcp_servers` as an array (fail closed), and *any* `memory_paths` key fails the check, not just `auto`. Claude Code 2.1.309 never reports `memory_paths`, so in practice memory isolation rests on `autoMemoryEnabled:false`; the check only fires if a future version reports memory. The built-in plugins that loaded are recorded in `summary.json` (`agent.builtin_plugins`).
 - **Error reasons:** two are added. `io` means the transcript or stderr could not be saved. `interrupted` means Ctrl-C cut the run short before it passed.
 - **Ctrl-C:** an interrupted batch records `stop_reason: "interrupted"` and the verdict `incomplete` unless it is already proven. One key press can arrive twice (terminal and npm), so a repeat within 1 s is ignored. A later second press kills the agents, removes their workspaces and exits 130 without a summary.
-- **Exit codes:** an unexpected failure exits 2, and a closed output pipe does not stop the batch.
-- **Validation:** `prompt` may not start with `-`, `limits.timeout_seconds` is at most 3600, and a `hidden_files` entry may not repeat. `file_sha256` is taken when the scenario is loaded.
+- **Exit codes:** an unexpected failure exits 2, including one outside `main`, and a closed output pipe does not stop the batch. A Ctrl-C that every agent finished through anyway exits by verdict. SIGTERM exits 143 and SIGHUP 129, through the same quit path as a second Ctrl-C (kill the agents, remove or list the workspaces).
+- **Agent exit:** the run ends when the agent exits. Its output gets 2 s to drain, after which pipes still held by something the agent started are closed. The timeout covers the agent, not its tools' children.
+- **Validation:** `prompt` may not start with `-`, and `prompt`, `model` and `allowed_tools` may not contain a NUL byte. `limits.timeout_seconds` is at most 3600, and a `hidden_files` entry may not repeat. `file_sha256` is taken when the scenario is loaded.
 - **help-recommends-plan:** the output check is `Next move\W+/sdd-plan save-recipes` (flag `i`), so quoting the roadmap's Backlog Handoff row no longer passes.
 
 ## Progress

@@ -6,10 +6,15 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { after, test } from "node:test";
 import { agentEnv, runAgent, verifyIsolation } from "../agent.ts";
+import { classify } from "../batch.ts";
 import { makeResultsDir } from "../results.ts";
 import { cleanup, makeScenario, makeTree, validScenario } from "./helpers.ts";
 
-after(cleanup);
+// Stop stray processes first: cleanup deletes the logs their pids are read from.
+after(() => {
+  killStragglers();
+  cleanup();
+});
 
 const HERE = import.meta.dirname;
 const RUN = path.resolve(HERE, "..", "run.ts");
@@ -162,7 +167,12 @@ test("a passing batch is proven, exits 0 and saves its evidence", () => {
   assert.equal(plugin.version, JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin/plugin.json"), "utf8")).version);
   assert.match(String(plugin.commit), /^[0-9a-f]{40}$/);
   assert.equal(typeof plugin.dirty, "boolean");
-  assert.deepEqual(summary.agent, { claude_code_versions: ["9.9.9"], models: ["fake-model"], api_key_sources: ["none"] });
+  assert.deepEqual(summary.agent, {
+    claude_code_versions: ["9.9.9"],
+    models: ["fake-model"],
+    api_key_sources: ["none"],
+    builtin_plugins: ["cc-plugin-telemetry"],
+  });
   const folder = path.join(outcome.out, fs.readdirSync(outcome.out)[0] ?? "");
   assert.match(path.basename(folder), /^\d{8}-\d{6}Z-test-scenario$/);
   for (const file of ["summary.md", "run-01/transcript.jsonl", "run-01/stderr.txt", "run-01/changes.txt", "run-02/transcript.jsonl"]) {
@@ -375,6 +385,7 @@ test("verifyIsolation names every leak", () => {
   assert.equal(verifyIsolation(clean, cwd, REPO), null);
   assert.match(verifyIsolation({ ...clean, mcp_servers: [{ name: "github" }] }, cwd, REPO) ?? "", /MCP servers loaded: github/);
   assert.match(verifyIsolation({ ...clean, memory_paths: { auto: "/x" } }, cwd, REPO) ?? "", /memory loaded: auto/);
+  assert.match(verifyIsolation({ ...clean, memory_paths: { project: "/x" } }, cwd, REPO) ?? "", /memory loaded: project/);
   assert.match(verifyIsolation({ ...clean, cwd: "/elsewhere" }, cwd, REPO) ?? "", /ran in \/elsewhere/);
   assert.match(verifyIsolation({ ...clean, plugins: [] }, cwd, REPO) ?? "", /plugin under test did not load/);
   assert.match(verifyIsolation(undefined, cwd, REPO) ?? "", /no startup event/);
@@ -382,23 +393,63 @@ test("verifyIsolation names every leak", () => {
   assert.match(verifyIsolation(noMcpList, cwd, REPO) ?? "", /does not list its MCP servers/);
 });
 
-test("agentEnv keeps the Claude login and drops keys, other providers and credentials", () => {
-  const env = agentEnv({
+test("agentEnv keeps the Claude login and drops keys, providers, a host session and credentials", () => {
+  const kept = {
     PATH: "/bin",
     HOME: "/home/x",
-    CLAUDE_CODE_OAUTH_TOKEN: "login",
+    PWD: "/work",
+    OLDPWD: "/",
+    TMPDIR: "/tmp/",
+    USER: "x",
+    SHELL: "/bin/zsh",
+    LANG: "en_US.UTF-8",
+    TERM: "xterm",
+    XDG_CONFIG_HOME: "/home/x/.config",
+    HTTPS_PROXY: "http://proxy:8080",
     CLAUDE_CONFIG_DIR: "/home/x/.claude",
+    CLAUDE_CODE_OAUTH_TOKEN: "login",
+  };
+  const dropped = {
     ANTHROPIC_API_KEY: "k",
     ANTHROPIC_BASE_URL: "https://proxy.example",
     CLAUDE_CODE_USE_VERTEX: "1",
+    CLAUDECODE: "1",
+    CLAUDE_CODE_ENTRYPOINT: "desktop",
+    CLAUDE_CODE_SESSION_ID: "s",
+    CLAUDE_CODE_MESSAGING_SOCKET: "/tmp/sock",
+    CLAUDE_EFFORT: "high",
     GOOGLE_APPLICATION_CREDENTIALS: "/key.json",
     AZURE_OPENAI_ENDPOINT: "x",
+    GIT_DIR: "/repo/.git",
+    SSH_AUTH_SOCK: "/tmp/agent",
     NPM_TOKEN: "t",
     db_password: "p",
     STRIPE_SECRET: "s",
+    STRIPE_SECRET_KEY: "s",
+    SECRET_KEY_BASE: "s",
     OPENAI_API_KEY: "o",
-  });
-  assert.deepEqual(Object.keys(env).sort(), ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "HOME", "PATH"]);
+    OPENAI_KEY: "o",
+    DATABASE_URL: "postgres://u:p@h/d",
+    REDIS_URL: "redis://:p@h",
+    GITHUB_PAT: "p",
+    MYSQL_PWD: "p",
+    GPG_PASSPHRASE: "p",
+    NPM_CONFIG__AUTH: "a",
+    DOCKER_AUTH_CONFIG: "{}",
+    SLACK_WEBHOOK_URL: "https://hooks",
+    MY_CREDENTIAL: "c",
+    SENTRY_DSN: "https://k@sentry",
+  };
+  const env = agentEnv({ ...kept, ...dropped });
+  assert.deepEqual(Object.keys(env).sort(), Object.keys(kept).sort());
+});
+
+test("classify reports a run whose evidence could not be saved as io", () => {
+  const error = classify(
+    { init: undefined, result: undefined, exitCode: 0, signal: null, timedOut: false, durationMs: 1, spawnError: undefined, ioError: "transcript: ENOSPC" },
+    null,
+  );
+  assert.deepEqual(error, { reason: "io", detail: "could not save the run's evidence: transcript: ENOSPC" });
 });
 
 /** Temporary folders left by a runner whose TMPDIR was `tmp`. */
@@ -482,31 +533,75 @@ interface Background {
   child: childProcess.ChildProcess;
   out: string;
   logFile: string;
+  stderr: () => string;
   closed: Promise<number | null>;
+}
+
+/** Every background runner started below, and every fake log, so all are killed at the end. */
+const started: number[] = [];
+const fakeLogs: string[] = [];
+
+function fakePids(logFile: string): number[] {
+  if (!fs.existsSync(logFile)) return [];
+  return fs
+    .readFileSync(logFile, "utf8")
+    .trim()
+    .split("\n")
+    .flatMap((line) => {
+      const entry = JSON.parse(line) as { pid?: number; grandchild?: number };
+      return [entry.pid, entry.grandchild].filter((pid): pid is number => typeof pid === "number");
+    });
+}
+
+/** True when `pid` is still one of this suite's processes, so a reused pid is never killed. */
+function ours(pid: number): boolean {
+  const command = childProcess.spawnSync("ps", ["-o", "command=", "-p", String(pid)], { encoding: "utf8" }).stdout;
+  return /fake-claude\.mjs|agent-checks\/run\.ts|^sleep 30/.test(command.trim());
+}
+
+/** Kills every runner and fake the tests started that is still running. */
+function killStragglers(): void {
+  for (const pid of [...started, ...fakeLogs.flatMap(fakePids)]) {
+    if (!ours(pid)) continue;
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {
+      // Already gone.
+    }
+  }
 }
 
 /**
  * Starts a one-run batch of run.ts in the background with the fake in `mode`; resolves once
- * the fake runs. One run means every run has started before any Ctrl-C arrives.
+ * the fake runs. One run means every run has started before any signal arrives, and a
+ * 5-second limit keeps a missed signal from hanging the test.
  */
-async function hangingRunner(tmp: string, mode: "hang" | "stubborn"): Promise<Background> {
-  const dir = makeScenario(validScenario({ runs: 1 }));
+async function backgroundRunner(tmp: string, mode: string, extra: string[] = []): Promise<Background> {
+  const dir = makeScenario(validScenario({ runs: 1, limits: { max_budget_usd: 0.5, batch_budget_usd: 1.5, timeout_seconds: 5 } }));
   const work = makeTree({});
   const out = path.join(work, "results");
   const counter = path.join(work, "counter");
   const logFile = path.join(work, "fake.log");
-  const child = childProcess.spawn(process.execPath, [RUN, "--claude", FAKE, "--out", out, dir], {
+  fakeLogs.push(logFile);
+  const child = childProcess.spawn(process.execPath, [RUN, "--claude", FAKE, "--out", out, ...extra, dir], {
     env: { ...process.env, FAKE_CLAUDE_MODE: mode, FAKE_CLAUDE_COUNTER: counter, FAKE_CLAUDE_LOG: logFile, TMPDIR: tmp },
-    stdio: "ignore",
+    stdio: ["ignore", "ignore", "pipe"],
   });
+  if (child.pid !== undefined) started.push(child.pid);
+  let stderr = "";
+  child.stderr?.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
   const closed = new Promise<number | null>((resolve) => child.on("close", (code) => resolve(code)));
   const deadline = Date.now() + 10_000;
   while (!fs.existsSync(counter)) {
     if (Date.now() > deadline) throw new Error("the fake never started");
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await sleep(20);
   }
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  return { child, out, logFile, closed };
+  await sleep(300);
+  return { child, out, logFile, stderr: () => stderr, closed };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function alive(pid: number): boolean {
@@ -518,32 +613,109 @@ function alive(pid: number): boolean {
   }
 }
 
-test("one Ctrl-C delivered twice (terminal and npm) still finishes gracefully", async () => {
+function summaryIn(out: string): Record<string, unknown> {
+  const folder = fs.readdirSync(out)[0] ?? "";
+  return JSON.parse(fs.readFileSync(path.join(out, folder, "summary.json"), "utf8")) as Record<string, unknown>;
+}
+
+/** Asserts every fake the runner started is gone. */
+async function assertAgentsGone(logFile: string): Promise<void> {
+  const pids = fakePids(logFile);
+  assert.ok(pids.length > 0, "the fake logged its pid");
+  await sleep(200);
+  for (const pid of pids) assert.equal(alive(pid), false, `agent ${pid} is still running`);
+}
+
+test("one Ctrl-C delivered twice (terminal and npm) still finishes gracefully", { timeout: 30_000 }, async () => {
+  // slow-stop keeps the run in flight for 500 ms after the first SIGINT, so the duplicate
+  // lands while the runner is still waiting, as it does under npm.
   const tmp = makeTree({});
-  const { child, out, closed } = await hangingRunner(tmp, "hang");
+  const { child, out, closed } = await backgroundRunner(tmp, "slow-stop");
   child.kill("SIGINT");
+  await sleep(100);
   child.kill("SIGINT");
   assert.equal(await closed, 2);
-  const folder = fs.readdirSync(out)[0] ?? "";
-  const summary = JSON.parse(fs.readFileSync(path.join(out, folder, "summary.json"), "utf8")) as Record<string, unknown>;
+  const summary = summaryIn(out);
   assert.equal(summary.stop_reason, "interrupted");
   assert.equal(summary.verdict, "incomplete");
-  const run = runsOf(summary)[0] as Record<string, unknown>;
-  assert.equal(run.error_reason, "interrupted");
+  assert.equal((runsOf(summary)[0] as Record<string, unknown>).error_reason, "interrupted");
   assert.deepEqual(leftovers(tmp), []);
 });
 
-test("a second Ctrl-C quits at once, stopping agents and removing workspaces", async () => {
-  const tmp = makeTree({});
+test("a second Ctrl-C quits at once, stopping agents and removing workspaces", { timeout: 30_000 }, async () => {
   // The stubborn fake ignores SIGINT, so the first press leaves its run in flight.
-  const { child, logFile, closed } = await hangingRunner(tmp, "stubborn");
+  const tmp = makeTree({});
+  const { child, logFile, closed } = await backgroundRunner(tmp, "stubborn");
   child.kill("SIGINT");
-  await new Promise((resolve) => setTimeout(resolve, 1200));
+  await sleep(2000);
   child.kill("SIGINT");
   assert.equal(await closed, 130);
-  const entry = JSON.parse(fs.readFileSync(logFile, "utf8").trim().split("\n")[0] ?? "{}") as { pid?: number };
-  assert.ok(entry.pid, "the fake logged its pid");
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  assert.equal(alive(entry.pid), false, "the agent was killed");
+  await assertAgentsGone(logFile);
   assert.deepEqual(leftovers(tmp), []);
+});
+
+test("SIGTERM to the runner stops its agents and removes their workspaces", { timeout: 30_000 }, async () => {
+  const tmp = makeTree({});
+  const { child, logFile, closed } = await backgroundRunner(tmp, "stubborn");
+  child.kill("SIGTERM");
+  assert.equal(await closed, 143);
+  await assertAgentsGone(logFile);
+  assert.deepEqual(leftovers(tmp), []);
+});
+
+test("a forced quit with --keep-workspaces says where the kept folders are", { timeout: 30_000 }, async () => {
+  const tmp = makeTree({});
+  const { child, logFile, stderr, closed } = await backgroundRunner(tmp, "stubborn", ["--keep-workspaces"]);
+  child.kill("SIGHUP");
+  assert.equal(await closed, 129);
+  await assertAgentsGone(logFile);
+  const kept = leftovers(tmp);
+  assert.equal(kept.length, 1);
+  assert.match(stderr(), new RegExp(`kept ${path.join(fs.realpathSync(tmp), kept[0] ?? "")}`));
+});
+
+test("a Ctrl-C that every agent finishes through anyway exits by verdict", { timeout: 30_000 }, async () => {
+  const tmp = makeTree({});
+  const { child, out, closed } = await backgroundRunner(tmp, "deaf-pass");
+  child.kill("SIGINT");
+  assert.equal(await closed, 0);
+  const summary = summaryIn(out);
+  assert.equal(summary.verdict, "proven");
+  assert.equal(summary.stop_reason, "interrupted");
+});
+
+test("an agent's exit ends the run even when something it started holds the output", { timeout: 20_000 }, async () => {
+  const cwd = makeTree({});
+  const results = makeTree({});
+  const logFile = path.join(results, "fake.log");
+  const previous = { mode: process.env.FAKE_CLAUDE_MODE, log: process.env.FAKE_CLAUDE_LOG };
+  process.env.FAKE_CLAUDE_MODE = "grandchild";
+  process.env.FAKE_CLAUDE_LOG = logFile;
+  fakeLogs.push(logFile);
+  const begun = Date.now();
+  try {
+    const run = await runAgent({
+      claude: FAKE,
+      prompt: "x",
+      cwd,
+      pluginDir: REPO,
+      allowedTools: ["Read"],
+      maxTurns: 1,
+      maxBudgetUsd: 0.1,
+      model: undefined,
+      timeoutSeconds: 10,
+      transcriptFile: path.join(results, "t.jsonl"),
+      stderrFile: path.join(results, "e.txt"),
+      drainMs: 300,
+    });
+    assert.equal(run.timedOut, false);
+    assert.equal(run.exitCode, 0);
+    assert.ok(run.result, "the result written before the exit was kept");
+    assert.ok(Date.now() - begun < 5_000, "the run did not wait for the lingering child");
+  } finally {
+    for (const [key, value] of [["FAKE_CLAUDE_MODE", previous.mode], ["FAKE_CLAUDE_LOG", previous.log]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });

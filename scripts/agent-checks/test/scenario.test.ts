@@ -186,6 +186,9 @@ test("inputs that would break a live run are rejected before anything starts", (
     makeScenario(validScenario({ hidden_files: ["sdd.yml", "sdd.yml"] }), { "sdd.yml": "layout: flat\n" }),
     `hidden_files: "sdd.yml" is listed twice`,
   );
+  assertProblem(makeScenario(validScenario({ prompt: "/x\u0000y" })), `"prompt" must not contain a NUL byte`);
+  assertProblem(makeScenario(validScenario({ model: "son\u0000net" })), `"model" must be a non-empty string without a NUL byte`);
+  assertProblem(makeScenario(validScenario({ allowed_tools: ["Re\u0000ad"] })), `none containing a comma or a NUL byte`);
 });
 
 test("the scenario file is hashed when it is loaded", () => {

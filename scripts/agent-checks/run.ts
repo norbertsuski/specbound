@@ -11,7 +11,7 @@ import { interruptAll, killAll } from "./agent.ts";
 import { runScenario, type ScenarioResult } from "./batch.ts";
 import { makeResultsDir, money, provenance, runLine, verdictLine, writeSummary } from "./results.ts";
 import { listScenarios, loadScenario, MAX_RUNS, requiredFor, ScenarioError, type Scenario } from "./scenario.ts";
-import { removeAllWorkspaces } from "./workspace.ts";
+import { liveWorkspaces, removeAllWorkspaces } from "./workspace.ts";
 
 const EXIT_PROVEN = 0;
 const EXIT_NOT_PROVEN = 1;
@@ -22,6 +22,29 @@ const MAX_CONCURRENCY = 4;
  * SIGINT within this window is the same key press, not a request to quit now.
  */
 const REPEAT_WINDOW_MS = 1000;
+
+/** Set from --keep-workspaces once the options are read; a forced quit honours it. */
+let keepWorkspaces = false;
+
+/**
+ * Ends everything at once: kills the agents, removes their workspaces (or says where kept
+ * ones are) and exits without a summary. For a second Ctrl-C, SIGTERM, SIGHUP and crashes,
+ * so no agent outlives the runner and keeps spending.
+ */
+function quitNow(why: string, code: number): never {
+  process.stderr.write(`eval:agents: ${why}; agents stopped, no summary written\n`);
+  killAll();
+  try {
+    if (keepWorkspaces) {
+      for (const root of liveWorkspaces()) process.stderr.write(`  kept ${root}\n`);
+    } else {
+      removeAllWorkspaces();
+    }
+  } catch (error) {
+    process.stderr.write(`eval:agents: cleanup failed: ${(error as Error).message}\n`);
+  }
+  process.exit(code);
+}
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const SCENARIOS = path.join(REPO, "fixtures", "scenarios");
@@ -165,19 +188,17 @@ async function main(argv: string[]): Promise<number> {
   process.stdout.write(`eval:agents: ${probe.stdout.trim()}; plugin ${origin.pluginVersion ?? "?"} at ${origin.commit?.slice(0, 7) ?? "no commit"}${origin.dirty ? " (uncommitted changes)" : ""}\n`);
 
   // Ctrl-C: stop the agents in flight, start no more runs, then report.
-  // Ctrl-C again: kill the agents, remove their workspaces and quit without a report.
+  // Ctrl-C again, SIGTERM or SIGHUP: kill the agents, remove their workspaces and quit.
+  keepWorkspaces = values["keep-workspaces"] === true;
+  process.on("SIGTERM", () => quitNow("stopped by SIGTERM", 143));
+  process.on("SIGHUP", () => quitNow("stopped by SIGHUP", 129));
   let interrupts = 0;
   let firstInterruptAt = 0;
   process.on("SIGINT", () => {
     const now = Date.now();
     if (interrupts > 0 && now - firstInterruptAt < REPEAT_WINDOW_MS) return;
     interrupts += 1;
-    if (interrupts > 1) {
-      process.stderr.write("eval:agents: quitting now; agents stopped, no summary written\n");
-      killAll();
-      if (values["keep-workspaces"] !== true) removeAllWorkspaces();
-      process.exit(130);
-    }
+    if (interrupts > 1) quitNow("quitting now", 130);
     firstInterruptAt = now;
     process.stderr.write("\neval:agents: interrupted; finishing the runs in flight (Ctrl-C again to quit now)\n");
     interruptAll();
@@ -217,7 +238,8 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(`${verdictLine(result)}\n  ${shown(dir)}\n`);
   }
 
-  if (interrupts > 0 || results.length < scenarios.length || results.some((r) => r.verdict === "incomplete")) {
+  // A Ctrl-C that left nothing unfinished (every agent completed anyway) exits by verdict.
+  if (results.length < scenarios.length || results.some((r) => r.verdict === "incomplete")) {
     return EXIT_NOT_RUN;
   }
   return results.every((r) => r.verdict === "proven") ? EXIT_PROVEN : EXIT_NOT_PROVEN;
@@ -229,6 +251,14 @@ async function main(argv: string[]): Promise<number> {
  * Same rule as guardOutput() in cli/src/output.ts.
  */
 const READER_GONE: ReadonlySet<string> = new Set(["EPIPE", "ENOTCONN", "ECONNRESET"]);
+
+// A failure outside main's promise chain (a timer, a stream) still means the checks did not
+// run: stop the agents, clean up and exit 2, never 1.
+for (const event of ["uncaughtException", "unhandledRejection"] as const) {
+  process.on(event, (error: unknown) => {
+    quitNow(`internal error: ${error instanceof Error ? error.message : String(error)}`, EXIT_NOT_RUN);
+  });
+}
 for (const stream of [process.stdout, process.stderr]) {
   stream.on("error", (error: NodeJS.ErrnoException) => {
     if (!READER_GONE.has(error.code ?? "")) process.exitCode = EXIT_NOT_RUN;
