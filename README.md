@@ -10,7 +10,7 @@
 
 AI coding agents write code fast, but on anything bigger than a single prompt they lose the thread: requirements get guessed, plans live only in chat history, and nobody checks the result against what was asked. **Specbound** is a Claude Code plugin (also usable as native Agent Skills in OpenAI Codex and Cursor) that makes the spec the source of truth. Every step writes a plain Markdown artifact into a `context/` folder in your repo, and the next step reads it. Requirements, decisions and progress survive across sessions, agents and teammates.
 
-- **29 `/sdd-*` skills** covering the full lifecycle: discovery → PRD → tech stack → roadmap → research → plan → implement (TDD / E2E) → review → merge request → archive.
+- **30 `/sdd-*` skills** covering the full lifecycle: discovery → PRD → tech stack → roadmap → research → plan → implement (TDD / E2E) → review → merge request → archive.
 - **Greenfield and brownfield.** Start from an idea, or assess and evolve an existing codebase (stack assessment, health check, test rollout).
 - **Estimates before commitment (`/sdd-estimate`).** Compares a document, ticket or design with your code and answers in weeks for frontend, backend and mobile, without a shaping session.
 - **Agent Factory (`/sdd-run`).** Drives one change end-to-end: routes missing preparation, picks single-agent vs. multi-agent execution, sizes model/effort per phase, verifies independently, and resumes after interruption.
@@ -34,7 +34,7 @@ flowchart LR
 
 - [Quickstart](#quickstart)
 - [Install](#install) · [Renamed from sdd-toolkit](#renamed-from-sdd-toolkit) · [Update](#update) · [Local testing](#local-testing-no-install) · [Install for Cursor](#install-for-cursor) · [Install for Codex](#install-for-codex)
-- [The SDD skills](#the-sdd-skills)
+- [The SDD skills](#the-sdd-skills) · [The CLI (`specbound`)](#the-cli-specbound)
 - [The Agent Factory (`/sdd-run`)](#the-agent-factory-sdd-run)
 - [The Project Factory (`/sdd-project-run`)](#the-project-factory-sdd-project-run)
 - [Notes](#notes) · [License](#license)
@@ -61,7 +61,7 @@ Then, in any project:
 
 Unsure where you are? `/sdd-help <project>` reports the current stage and the single next command.
 
-This repo is a Claude Code plugin marketplace. It currently ships one plugin, **specbound**: the spec-driven development (SDD) skill family (29 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
+This repo is a Claude Code plugin marketplace. It currently ships one plugin, **specbound**: the spec-driven development (SDD) skill family (30 `sdd-*` skills), including two orchestration layers, the `/sdd-run` Agent Factory (one change) and the `/sdd-project-run` Project Factory (a whole project).
 
 ## Install
 
@@ -221,6 +221,30 @@ Listed roughly in pipeline order.
 | `sdd-lesson` | Capture a recurring rule / lesson |
 | `sdd-archive` | Archive a completed change |
 | `sdd-archive-project` | Archive a whole completed project (foundation folder) |
+| `sdd-cli` | Run the `specbound` command-line tool (a helper outside the chain): list context roots, show its version; see [The CLI](#the-cli-specbound) |
+
+## The CLI (`specbound`)
+
+`specbound` is a small command-line tool for the `context/` files the skills read and write. Agents parse its JSON, people read its text, and CI keys on its exit codes. Today it has `specbound roots` (list the context roots, their layout and apps, and mark the nearest) and `specbound --version`. Later releases add validation and change status.
+
+- **Needs:** Node.js 22 or later, on macOS or Linux (Windows through WSL). No dependencies.
+- **Offline, no telemetry.** It never opens a network connection and collects no usage data. This version never writes a file.
+- **Already installed with the skills.** The bundle lives in the `sdd-cli` skill folder, so the plugin and `sdd-*` folders copied into Codex or Cursor carry it. Run it by path:
+
+  ```
+  node skills/sdd-cli/scripts/specbound.mjs roots
+  ```
+
+- **Terminals and CI:** install it on PATH. This links the same bundled file; nothing is built.
+
+  ```
+  npm install -g github:norbertsuski/specbound
+  specbound roots --json
+  ```
+
+- **Updating:** `/plugin update` for the plugin, copy the `sdd-*` folders again for Codex and Cursor, or re-run the `npm install -g` line.
+
+Commands, JSON shapes and exit codes (`0` ok, `1` a check found problems, `2` did not run) are in [`skills/sdd-cli/SKILL.md`](skills/sdd-cli/SKILL.md).
 
 ## The Agent Factory (`/sdd-run`)
 
@@ -307,7 +331,7 @@ Attended runs preserve every composed skill's human gates. Unattended runs (`--a
 
 ## Notes
 
-- Versioning is manual — bump `version` in `.claude-plugin/plugin.json` before publishing an update.
+- Versioning is manual — bump `version` in `.claude-plugin/plugin.json` and `package.json` (they must match) before publishing an update, then `npm run bundle`.
 - A few skills reference `/sdd-*` commands that are not shipped here (the optional `sdd-contract`). `sdd-help` documents them as not-installed; the conceptual step still exists in the method, the command just isn't in this plugin.
 - Origin of these skills: extracted from an internal team plugin and genericized for standalone use.
 
@@ -319,7 +343,10 @@ Issues and pull requests are welcome. Before opening a PR, run the same checks C
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
+npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
+
+The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run bundle` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.
 
 If Specbound helps you ship, a ⭐ on GitHub helps other people find it.
 

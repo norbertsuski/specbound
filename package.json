@@ -1,0 +1,30 @@
+{
+  "name": "specbound",
+  "version": "0.8.0",
+  "description": "Command-line tool for Specbound, the spec-driven development skill family",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:norbertsuski/specbound",
+  "bin": {
+    "specbound": "skills/sdd-cli/scripts/specbound.mjs"
+  },
+  "files": [
+    "skills/sdd-cli/scripts/specbound.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bundle": "node cli/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test 'cli/test/*.test.ts'",
+    "check:bundle": "node cli/build.mjs --check",
+    "check:offline": "node cli/check-offline.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}

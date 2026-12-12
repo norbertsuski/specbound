@@ -57,9 +57,9 @@ TypeScript source in `cli/src` is type-checked with `tsc --noEmit` and bundled b
 
 | Phase | What it delivers | Key risk |
 | --- | --- | --- |
-| 1. CLI skeleton and build | Package, bundle, `--version`, output/exit contract, tests | A bundle that isn't reproducible makes the freshness check flaky |
-| 2. `specbound roots` | Discovery and layout matching skills and the F-01 checker | Small differences from the shell `find` lead skills and CLI to disagree |
-| 3. Skill, reference and docs | `sdd-cli` skill, `running-the-cli.md`, 30-skill docs, v0.8.0 | Version collision if another change bumps `main` first |
+| 1. CLI skeleton and build | Package, bundle, `--version`, output/exit contract, tests, minimal `sdd-cli` skill and 30-skill counts | A bundle that isn't reproducible makes the freshness check flaky |
+| 2. `specbound roots` | Discovery and layout matching skills and the F-01 checker; one "nearest" rule in CLI and reference | Small differences from the shell `find` lead skills and CLI to disagree |
+| 3. Skill, reference and docs | Full `sdd-cli` skill, `running-the-cli.md`, README CLI section, v0.8.0 | Version collision if another change bumps `main` first |
 | 4. CI and guards | 4-job matrix, install smoke test, offline guard, validator checks | macOS runner differences (case-insensitive disk, symlinks) |
 
 **Prerequisites:** F-01 (requirement tracing format, merged in PR #4); Node 22.18+ and npm for contributors.

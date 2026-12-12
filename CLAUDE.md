@@ -1,16 +1,19 @@
 # specbound
 
-Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: idea -> PRD -> roadmap -> plan -> implement -> review), published through the single-plugin **specbound** marketplace (both named `sdd-toolkit` / `sdd-skills` before 0.7.0; local clones may still use the old folder name). There is no application code: the product is Markdown skills plus a few shell helpers. Overview, skill table and install steps live in [README.md](README.md); do not duplicate them here.
+Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: idea -> PRD -> roadmap -> plan -> implement -> review), published through the single-plugin **specbound** marketplace (both named `sdd-toolkit` / `sdd-skills` before 0.7.0; local clones may still use the old folder name). The product is Markdown skills, a few shell helpers, and the `specbound` CLI (TypeScript in `cli/`, bundled into one committed file). Overview, skill table and install steps live in [README.md](README.md); do not duplicate them here.
 
 ## Layout
 
 - `.claude-plugin/plugin.json` — plugin manifest (name `specbound`, `version`).
 - `.claude-plugin/marketplace.json` — marketplace `specbound`; one plugin with `source: "./"` (repo root is the plugin).
-- `skills/sdd-*/SKILL.md` — one folder per skill (29 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
+- `skills/sdd-*/SKILL.md` — one folder per skill (30 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
 - `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
-- `.github/workflows/validate.yml` — CI; runs exactly those three scripts on push to `main` and on PRs.
-- No `tests/` dir, no package.json, no Makefile. `.claude/` is gitignored.
+- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs those three scripts; `cli` runs typecheck, tests, the bundle check, the offline guard and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
+- `package.json` (name `specbound`, `private`, zero runtime dependencies) and `package-lock.json` — the repo's only package. `bin.specbound` points at `skills/sdd-cli/scripts/specbound.mjs`.
+- `cli/src/` — CLI source (TypeScript, erasable syntax only); `cli/test/` — `node:test` tests that run the committed bundle; `cli/build.mjs` — esbuild bundler (`--check` compares instead of writing); `cli/check-offline.mjs` — fails if the bundle can reach the network or start processes.
+- `skills/sdd-cli/scripts/specbound.mjs` — the generated, committed bundle that the plugin, Codex/Cursor copies and `npm install -g github:norbertsuski/specbound` all run.
+- No `tests/` dir, no Makefile. `.claude/` and `node_modules/` are gitignored.
 
 ## Validate (run before every commit)
 
@@ -18,9 +21,10 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
+npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
 
-All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live with `claude --plugin-dir /path/to/specbound`.
+All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash and Python. Try the plugin live with `claude --plugin-dir /path/to/specbound`.
 
 ## Writing skills
 
@@ -28,13 +32,14 @@ All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live 
 - Shared material is referenced by relative path across skills, e.g. `../sdd-shape/references/context-resolution.md`, `plain-mode.md`, `prd-schema.md`. Those links must also work after users `cp -R` the `sdd-*` folders into Codex/Cursor skill dirs, so keep links relative, never absolute or plugin-root-based.
 - Skills read/write artifacts under the user's `$CONTEXT_ROOT` (the `context/` folder: `changes/`, `foundation/<slug>/`, `estimates/`, `archive/`). Path resolution is defined once in `sdd-shape/references/context-resolution.md`; reuse it instead of hardcoding paths.
 - Orchestration contracts live in `skills/sdd-run/references/` (execution profiles, run-result contract, verification freshness, worker contract, log format) and `skills/sdd-project-run/references/` (project state, project-log format, `eval-cases.md`). Layer boundary: `/sdd-run` = one change; `/sdd-project-run` = whole roadmap and the only caller of `/sdd-run`.
+- Never hand-edit `skills/sdd-cli/scripts/specbound.mjs`: change `cli/src`, run `npm run bundle`, and commit both. CI fails when the bundle and the source differ. Skills call the CLI only as `skills/sdd-cli/references/running-the-cli.md` says.
 - Bootstrapper config (`sdd-bootstrapper/references/bootstrapper-config.yaml`) must only name starters present in `sdd-tech-stack-selector/references/starter-registry.yaml`.
 
 ## Adding or changing a skill: keep these in sync
 
 `validate-structure.sh` enforces most of this; extend it when you add a new cross-skill contract.
 
-1. New skill folder -> bump the skill count (currently 29) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
+1. New skill folder -> bump the skill count (currently 30) in `README.md` (`(N \`sdd-*\` skills)` plus a table row `| \`sdd-name\` |`) and in `skills/sdd-help/SKILL.md` (`Installed in this repo (N)`, `All N commands`, and a mention of the skill).
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
@@ -42,7 +47,7 @@ All three must exit 0 (they print `FAIL:` lines otherwise). Try the plugin live 
 
 ## Versioning and release
 
-Versioning is manual: bump `version` in `.claude-plugin/plugin.json` (semver) in the same commit as a user-visible skill change, otherwise `/plugin update` will not pick it up. There is no CHANGELOG; history is in `git log`. Release = merge to `main`, then users run `/plugin marketplace update` and `/plugin update`.
+Versioning is manual: bump `version` in `.claude-plugin/plugin.json` and `package.json` (semver, kept equal) and run `npm run bundle` in the same commit as a user-visible skill change, otherwise `/plugin update` will not pick it up. There is no CHANGELOG; history is in `git log`. Release = merge to `main`, then users run `/plugin marketplace update` and `/plugin update`.
 
 ## Commit style
 

@@ -36,10 +36,16 @@ Each match's directory (its `dirname`) is a context root path.
 
 For a discovered root `R`:
 
-- If `grep -qE '^layout:[[:space:]]*flat' R/.sdd.yml` → **flat**.
-- Otherwise → **legacy** (app-partitioned). Confirm by structure: a direct
-  `R/foundation/` child is flat; `R/*/foundation/` subfolders are legacy.
-  Roots created before this feature have no `layout:` key and are legacy.
+- **flat** when a line of the marker starts with `layout:`, optional blanks and
+  `flat` (`grep -qE '^layout:[[:blank:]]*flat' R/.sdd.yml`), **or** `R` has a
+  direct `R/foundation/` child.
+- **legacy** (app-partitioned) otherwise. Its apps are the `R/*/` subfolders,
+  each with its own `foundation/`. Roots created before this feature have no
+  `layout:` key and are legacy unless they have a direct `foundation/`.
+
+The requirement-tracing checker uses this same rule, and so does the CLI:
+`specbound roots` (see `../../sdd-cli/SKILL.md`) runs Discovery and Layout
+detection and marks the nearest root as step 3 below defines.
 
 ## Resolution algorithm
 
@@ -48,8 +54,12 @@ For a discovered root `R`:
    (ask for a target dir; default is the repo root), then re-run discovery.
 3. **One or more found** → present the list as a pick (show each root's path and
    its layout). Pre-select the root nearest to the current working directory
-   (the deepest root that is an ancestor of, or equal to, cwd) as the default,
-   but always show the choice. The user picks one root `R`.
+   as the default, but always show the choice. The nearest root is the deepest
+   root whose parent folder (the folder that contains it) is cwd or an ancestor
+   of cwd; when cwd is inside a root, that root. From a repo's top folder its
+   `context/` is nearest; from `posting/src`, `posting/context` beats the top
+   `context/`. Two roots with the same parent and cwd in neither → no default.
+   The user picks one root `R`.
 4. **Set `CONTEXT_ROOT`:**
    - `R` is **flat** → `CONTEXT_ROOT = R` (e.g. `posting/context`).
    - `R` is **legacy** → resolve `<app>`: list `R/*/` subdirectories, have the

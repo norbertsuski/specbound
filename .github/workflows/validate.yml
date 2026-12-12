@@ -13,3 +13,40 @@ jobs:
       - run: bash scripts/validate-structure.sh
       - run: bash scripts/validate-orchestration-evals.sh
       - run: python3 scripts/validate-tracing-samples.py
+
+  cli:
+    name: cli (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        node: ['22', 'lts/*']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run check:bundle
+      - run: npm run check:offline
+      # Installs from git, the way users do. npm "prepares" a git dependency that has a
+      # build/prepare-style script (installs devDependencies, then builds); a global install
+      # that was prepared ends as a link into a deleted temp clone, while npm still exits 0.
+      # --offline with an empty cache keeps the install from fetching anything.
+      - name: Install smoke test
+        run: |
+          npm install -g "git+file://$PWD#$(git rev-parse HEAD)" --offline --cache "$RUNNER_TEMP/empty-npm-cache"
+          pkg="$(npm root -g)/specbound"
+          if [ -L "$pkg" ] || [ ! -d "$pkg" ]; then
+            echo "npm prepared the git install (devDependencies, build); see scripts/validate-structure.sh section 15"
+            exit 1
+          fi
+          expected=$(node -p 'require("./package.json").version')
+          actual=$(specbound --version)
+          echo "specbound --version: $actual (package.json: $expected)"
+          test "$actual" = "$expected"
+          specbound roots --json
