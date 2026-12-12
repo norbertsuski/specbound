@@ -16,8 +16,11 @@
 |---|---|---|---|---|---|---|
 | P1 Scenario format and grading | inline | standard | inherited / medium | done | 0 | 36b6032 |
 | P2 Agent driver and batch runner | inline | deep | inherited / high | done | 0 | 2d7251c |
+| P3 First scenarios and wiring | inline | standard | inherited / medium | done | 0 | 89fad8e |
 
 - Adaptation P2: Ctrl-C handling added (stop starting runs, finish in-flight, verdict incomplete with stop reason `interrupted`); a relative `--claude` path is made absolute because agents start inside the workspace copy (found by a demo batch, regression-tested).
+- Review triage (round 1, delegated to the factory by the operator): fixed F1–F8 and F10, and the removeWorkspace guard from F9. Process-group signalling was skipped because detached agents would outlive a closed terminal. The changed contracts are in plan.md "Review Addendum"; 133 tests pass, and each fix was mutation-tested.
+- Live run P3: help-recommends-plan proven 3 of 3 ($0.33), ps-01-no-root proven 3 of 3 ($0.25); every run changed no files and isolation checks passed.
 
 ### Execution profile decisions
 

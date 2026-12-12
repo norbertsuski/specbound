@@ -1,10 +1,11 @@
 // End-to-end tests of the runner against fake-claude.mjs, so no test spends tokens.
 import * as assert from "node:assert/strict";
 import * as childProcess from "node:child_process";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { after, test } from "node:test";
-import { runAgent, verifyIsolation } from "../agent.ts";
+import { agentEnv, runAgent, verifyIsolation } from "../agent.ts";
 import { makeResultsDir } from "../results.ts";
 import { cleanup, makeScenario, makeTree, validScenario } from "./helpers.ts";
 
@@ -20,6 +21,8 @@ interface LogEntry {
   argv: string[];
   cwd: string;
   apiKeySet: boolean;
+  envKeys: string[];
+  pluginParts: string[] | null;
   started: number;
   ended?: number;
 }
@@ -68,7 +71,15 @@ function runsOf(summary: Record<string, unknown>): Record<string, unknown>[] {
 
 test("every run gets the isolation flags, no API key and a fresh workspace", () => {
   const dir = makeScenario(validScenario({ runs: 1, model: "sonnet", allowed_tools: ["Read", "Bash(git diff *)"] }));
-  const outcome = runner([dir]);
+  const outcome = runner([dir], {
+    GITHUB_TOKEN: "secret",
+    AWS_SECRET_ACCESS_KEY: "secret",
+    ANTHROPIC_AUTH_TOKEN: "secret",
+    CLAUDE_CODE_USE_BEDROCK: "1",
+    MY_SERVICE_PASSWORD: "secret",
+    CLAUDE_CODE_OAUTH_TOKEN: "the-users-login",
+    AGENT_CHECKS_HARMLESS: "kept",
+  });
   assert.equal(outcome.code, 0, outcome.stderr);
   const entry = outcome.log[0];
   assert.ok(entry);
@@ -80,7 +91,6 @@ test("every run gets the isolation flags, no API key and a fresh workspace", () 
     ["--allowedTools", "Read,Bash(git diff *)"],
     ["--setting-sources", "project"],
     ["--settings", '{"autoMemoryEnabled":false}'],
-    ["--plugin-dir", REPO],
     ["--max-turns", "30"],
     ["--max-budget-usd", "0.5"],
     ["--model", "sonnet"],
@@ -94,6 +104,16 @@ test("every run gets the isolation flags, no API key and a fresh workspace", () 
     assert.ok(entry.argv.includes(flag), `missing ${flag}`);
   }
   assert.equal(entry.apiKeySet, false, "ANTHROPIC_API_KEY must not reach the agent");
+  for (const key of ["GITHUB_TOKEN", "AWS_SECRET_ACCESS_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK", "MY_SERVICE_PASSWORD"]) {
+    assert.ok(!entry.envKeys.includes(key), `${key} must not reach the agent`);
+  }
+  for (const key of ["CLAUDE_CODE_OAUTH_TOKEN", "AGENT_CHECKS_HARMLESS", "PATH", "HOME"]) {
+    assert.ok(entry.envKeys.includes(key), `${key} must reach the agent`);
+  }
+  // The agent loads a per-run copy of only the parts of the plugin Claude Code reads.
+  const pluginDir = entry.argv[entry.argv.indexOf("--plugin-dir") + 1];
+  assert.equal(pluginDir, path.join(path.dirname(entry.cwd), "plugin"));
+  assert.deepEqual(entry.pluginParts, [".claude-plugin", "skills"]);
   assert.match(path.basename(path.dirname(entry.cwd)), /^agent-check-/);
   assert.ok(!fs.existsSync(path.dirname(entry.cwd)), "the workspace is removed after the run");
 });
@@ -109,9 +129,35 @@ test("a passing batch is proven, exits 0 and saves its evidence", () => {
   assert.equal(summary.passes, 2);
   assert.equal(summary.required_passes, 2);
   assert.equal(summary.estimated_cost_usd, 0.02);
+  assert.equal(summary.runs_requested, 2);
+  assert.equal(summary.runs_finished, 2);
+  assert.equal(summary.fails, 0);
+  assert.equal(summary.errors, 0);
   const scenario = summary.scenario as Record<string, unknown>;
   assert.equal(scenario.id, "test-scenario");
-  assert.match(String(scenario.file_sha256), /^[0-9a-f]{64}$/);
+  assert.equal(scenario.prompt, "/specbound:sdd-help");
+  const fileSha = crypto.createHash("sha256").update(fs.readFileSync(path.join(dir, "scenario.json"))).digest("hex");
+  assert.equal(scenario.file_sha256, fileSha);
+  assert.deepEqual(summary.options, {
+    concurrency: 1,
+    batch_budget_usd: 1.5,
+    model: null,
+    allowed_tools: ["Read", "Glob"],
+    max_turns: 30,
+    timeout_seconds: 600,
+    max_budget_usd: 0.5,
+    keep_workspaces: false,
+  });
+  const first = runsOf(summary)[0] as Record<string, unknown>;
+  assert.equal(first.index, 1);
+  assert.equal(first.outcome, "pass");
+  assert.equal(first.error_reason, null);
+  assert.equal(first.cost_usd, 0.01);
+  assert.equal(first.turns, 2);
+  assert.equal(typeof first.duration_ms, "number");
+  assert.equal(first.permission_denials, 0);
+  assert.equal(first.changed_files, 0);
+  assert.equal(first.workspace, null);
   const plugin = summary.plugin as Record<string, unknown>;
   assert.equal(plugin.version, JSON.parse(fs.readFileSync(path.join(REPO, ".claude-plugin/plugin.json"), "utf8")).version);
   assert.match(String(plugin.commit), /^[0-9a-f]{40}$/);
@@ -332,4 +378,172 @@ test("verifyIsolation names every leak", () => {
   assert.match(verifyIsolation({ ...clean, cwd: "/elsewhere" }, cwd, REPO) ?? "", /ran in \/elsewhere/);
   assert.match(verifyIsolation({ ...clean, plugins: [] }, cwd, REPO) ?? "", /plugin under test did not load/);
   assert.match(verifyIsolation(undefined, cwd, REPO) ?? "", /no startup event/);
+  const { mcp_servers: _unused, ...noMcpList } = clean;
+  assert.match(verifyIsolation(noMcpList, cwd, REPO) ?? "", /does not list its MCP servers/);
+});
+
+test("agentEnv keeps the Claude login and drops keys, other providers and credentials", () => {
+  const env = agentEnv({
+    PATH: "/bin",
+    HOME: "/home/x",
+    CLAUDE_CODE_OAUTH_TOKEN: "login",
+    CLAUDE_CONFIG_DIR: "/home/x/.claude",
+    ANTHROPIC_API_KEY: "k",
+    ANTHROPIC_BASE_URL: "https://proxy.example",
+    CLAUDE_CODE_USE_VERTEX: "1",
+    GOOGLE_APPLICATION_CREDENTIALS: "/key.json",
+    AZURE_OPENAI_ENDPOINT: "x",
+    NPM_TOKEN: "t",
+    db_password: "p",
+    STRIPE_SECRET: "s",
+    OPENAI_API_KEY: "o",
+  });
+  assert.deepEqual(Object.keys(env).sort(), ["CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CONFIG_DIR", "HOME", "PATH"]);
+});
+
+/** Temporary folders left by a runner whose TMPDIR was `tmp`. */
+function leftovers(tmp: string): string[] {
+  return fs.readdirSync(tmp).filter((name) => name.startsWith("agent-check-"));
+}
+
+test("a run that writes into the plugin is an isolation error and the checkout is untouched", () => {
+  const dir = makeScenario(validScenario({ runs: 1 }));
+  const tmp = makeTree({});
+  const outcome = runner([dir], { FAKE_CLAUDE_MODE: "plugin-write", TMPDIR: tmp });
+  assert.equal(outcome.code, 1, outcome.stderr);
+  const run = runsOf(onlySummary(outcome))[0] as Record<string, unknown>;
+  assert.equal(run.outcome, "error");
+  assert.equal(run.error_reason, "isolation");
+  assert.match(String(run.error_detail), /changed the plugin under test: A skills\/planted\.md/);
+  assert.ok(!fs.existsSync(path.join(REPO, "skills", "planted.md")), "the real plugin is never written");
+  assert.deepEqual(leftovers(tmp), []);
+});
+
+test("a run that leaves unreadable files is still graded and cleaned up", () => {
+  const dir = makeScenario(validScenario({ runs: 2, checks: [{ type: "no-writes" }] }));
+  const tmp = makeTree({});
+  const outcome = runner([dir], { FAKE_CLAUDE_MODE: "lock,pass", TMPDIR: tmp });
+  assert.equal(outcome.code, 1, outcome.stderr);
+  const summary = onlySummary(outcome);
+  assert.equal(summary.runs_finished, 2, "the batch went on after the odd run");
+  const [locked, clean] = runsOf(summary) as Record<string, unknown>[];
+  assert.equal(locked?.outcome, "fail");
+  assert.match(String((locked?.failed_checks as string[])[0]), /no-writes: the run changed 2 file\(s\): A locked-dir\/, A locked\.txt/);
+  assert.equal(clean?.outcome, "pass");
+  assert.deepEqual(leftovers(tmp), []);
+});
+
+test("a transcript that cannot be saved marks the run instead of crashing", async () => {
+  const cwd = makeTree({});
+  const run = await runAgent({
+    claude: FAKE,
+    prompt: "x",
+    cwd,
+    pluginDir: REPO,
+    allowedTools: ["Read"],
+    maxTurns: 1,
+    maxBudgetUsd: 0.1,
+    model: undefined,
+    timeoutSeconds: 10,
+    transcriptFile: path.join(cwd, "missing", "t.jsonl"),
+    stderrFile: path.join(cwd, "missing", "e.txt"),
+  });
+  assert.match(run.ioError ?? "", /ENOENT/);
+  assert.ok(run.result, "the run itself still finished");
+});
+
+test("an unexpected failure exits 2 with an internal error, never 1", () => {
+  const dir = makeScenario(validScenario({ runs: 1 }));
+  const work = makeTree({ "not-a-folder": "x" });
+  const result = childProcess.spawnSync(process.execPath, [RUN, "--claude", FAKE, "--out", path.join(work, "not-a-folder"), dir], {
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 2, result.stderr);
+  assert.match(result.stderr, /eval:agents: internal error: /);
+});
+
+test("a reader that goes away does not stop the batch or its summary", () => {
+  const dir = makeScenario(validScenario({ runs: 3 }));
+  const work = makeTree({});
+  const out = path.join(work, "results");
+  const script = `"$0" "$@" | head -c 1 >/dev/null; exit "\${PIPESTATUS[0]}"`;
+  const result = childProcess.spawnSync("bash", ["-c", script, process.execPath, RUN, "--claude", FAKE, "--out", out, dir], {
+    encoding: "utf8",
+    env: { ...process.env, FAKE_CLAUDE_COUNTER: path.join(work, "counter"), FAKE_CLAUDE_DELAY_MS: "100" },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const folders = fs.readdirSync(out);
+  assert.equal(folders.length, 1);
+  const summary = JSON.parse(fs.readFileSync(path.join(out, folders[0] ?? "", "summary.json"), "utf8")) as Record<string, unknown>;
+  assert.equal(summary.verdict, "proven");
+});
+
+interface Background {
+  child: childProcess.ChildProcess;
+  out: string;
+  logFile: string;
+  closed: Promise<number | null>;
+}
+
+/**
+ * Starts a one-run batch of run.ts in the background with the fake in `mode`; resolves once
+ * the fake runs. One run means every run has started before any Ctrl-C arrives.
+ */
+async function hangingRunner(tmp: string, mode: "hang" | "stubborn"): Promise<Background> {
+  const dir = makeScenario(validScenario({ runs: 1 }));
+  const work = makeTree({});
+  const out = path.join(work, "results");
+  const counter = path.join(work, "counter");
+  const logFile = path.join(work, "fake.log");
+  const child = childProcess.spawn(process.execPath, [RUN, "--claude", FAKE, "--out", out, dir], {
+    env: { ...process.env, FAKE_CLAUDE_MODE: mode, FAKE_CLAUDE_COUNTER: counter, FAKE_CLAUDE_LOG: logFile, TMPDIR: tmp },
+    stdio: "ignore",
+  });
+  const closed = new Promise<number | null>((resolve) => child.on("close", (code) => resolve(code)));
+  const deadline = Date.now() + 10_000;
+  while (!fs.existsSync(counter)) {
+    if (Date.now() > deadline) throw new Error("the fake never started");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  return { child, out, logFile, closed };
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test("one Ctrl-C delivered twice (terminal and npm) still finishes gracefully", async () => {
+  const tmp = makeTree({});
+  const { child, out, closed } = await hangingRunner(tmp, "hang");
+  child.kill("SIGINT");
+  child.kill("SIGINT");
+  assert.equal(await closed, 2);
+  const folder = fs.readdirSync(out)[0] ?? "";
+  const summary = JSON.parse(fs.readFileSync(path.join(out, folder, "summary.json"), "utf8")) as Record<string, unknown>;
+  assert.equal(summary.stop_reason, "interrupted");
+  assert.equal(summary.verdict, "incomplete");
+  const run = runsOf(summary)[0] as Record<string, unknown>;
+  assert.equal(run.error_reason, "interrupted");
+  assert.deepEqual(leftovers(tmp), []);
+});
+
+test("a second Ctrl-C quits at once, stopping agents and removing workspaces", async () => {
+  const tmp = makeTree({});
+  // The stubborn fake ignores SIGINT, so the first press leaves its run in flight.
+  const { child, logFile, closed } = await hangingRunner(tmp, "stubborn");
+  child.kill("SIGINT");
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  child.kill("SIGINT");
+  assert.equal(await closed, 130);
+  const entry = JSON.parse(fs.readFileSync(logFile, "utf8").trim().split("\n")[0] ?? "{}") as { pid?: number };
+  assert.ok(entry.pid, "the fake logged its pid");
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(alive(entry.pid), false, "the agent was killed");
+  assert.deepEqual(leftovers(tmp), []);
 });

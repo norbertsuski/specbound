@@ -175,3 +175,23 @@ test("isWithin matches whole path segments only", () => {
   assert.ok(!isWithin("a/bc", "a/b"));
   assert.ok(!isWithin("a", "a/b"));
 });
+
+test("inputs that would break a live run are rejected before anything starts", () => {
+  assertProblem(makeScenario(validScenario({ prompt: "--version" })), `"prompt" must not start with "-"`);
+  assertProblem(
+    makeScenario(validScenario({ limits: { max_budget_usd: 0.5, batch_budget_usd: 1.5, timeout_seconds: 3601 } })),
+    `"limits.timeout_seconds" must be a whole number from 1 to 3600`,
+  );
+  assertProblem(
+    makeScenario(validScenario({ hidden_files: ["sdd.yml", "sdd.yml"] }), { "sdd.yml": "layout: flat\n" }),
+    `hidden_files: "sdd.yml" is listed twice`,
+  );
+});
+
+test("the scenario file is hashed when it is loaded", () => {
+  const dir = makeScenario(validScenario());
+  const scenario = loadScenario(dir);
+  fs.appendFileSync(path.join(dir, "scenario.json"), "\n");
+  assert.match(scenario.fileSha256, /^[0-9a-f]{64}$/);
+  assert.notEqual(scenario.fileSha256, loadScenario(dir).fileSha256, "a later edit is not attributed to an earlier load");
+});

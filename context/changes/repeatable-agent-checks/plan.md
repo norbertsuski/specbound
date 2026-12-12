@@ -364,6 +364,19 @@ None. Nothing user-facing changes, and existing `context/` folders, skills and t
 - CLI offline guard: `cli/check-offline.mjs`; prior decisions: `context/archive/2026-12-12-cli-base/plan-brief.md`
 - Headless Claude Code: code.claude.com/docs/en/headless.md and cli-reference.md, checked against `claude --help` on 2.1.309
 
+## Review Addendum (2026-12-12)
+
+Triage of `reviews/impl-review-1.md` changed these contracts; they supersede the matching lines above.
+
+- **Plugin under test:** each run's `--plugin-dir` is a fresh copy of the plugin's Claude Code parts (`.claude-plugin/`, `skills/`, `commands/`, `agents/`, `hooks/` and the like) inside the run's temporary folder. A run that changes that copy is an `isolation` error. Provenance (commit, dirty, version) still comes from the real plugin folder.
+- **Environment:** the child drops `ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `AZURE_*`, `GOOGLE_*`, `GCLOUD_*`, `CLOUDSDK_*` and names ending in `TOKEN`, `SECRET`, `PASSWORD`, `API_KEY`, `ACCESS_KEY`, `PRIVATE_KEY` or `CREDENTIALS`. It keeps `CLAUDE_CODE_OAUTH_TOKEN`, which is the Claude login itself.
+- **Isolation check:** the startup event must list `mcp_servers` as an array, and *any* `memory_paths` key fails the check, not just `auto`. Both fail closed.
+- **Error reasons:** two are added. `io` means the transcript or stderr could not be saved. `interrupted` means Ctrl-C cut the run short before it passed.
+- **Ctrl-C:** an interrupted batch records `stop_reason: "interrupted"` and the verdict `incomplete` unless it is already proven. One key press can arrive twice (terminal and npm), so a repeat within 1 s is ignored. A later second press kills the agents, removes their workspaces and exits 130 without a summary.
+- **Exit codes:** an unexpected failure exits 2, and a closed output pipe does not stop the batch.
+- **Validation:** `prompt` may not start with `-`, `limits.timeout_seconds` is at most 3600, and a `hidden_files` entry may not repeat. `file_sha256` is taken when the scenario is loaded.
+- **help-recommends-plan:** the output check is `Next move\W+/sdd-plan save-recipes` (flag `i`), so quoting the roadmap's Backlog Handoff row no longer passes.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -399,12 +412,12 @@ None. Nothing user-facing changes, and existing `context/` folders, skills and t
 
 #### Automated
 
-- [x] 3.1 Both scenario files are valid: `npm run eval:agents -- --dry-run`
-- [x] 3.2 Type checking and tests pass
-- [x] 3.3 The bundle and offline guard are unchanged
-- [x] 3.4 Repo validators pass, including the new section 17
+- [x] 3.1 Both scenario files are valid: `npm run eval:agents -- --dry-run` — 89fad8e
+- [x] 3.2 Type checking and tests pass — 89fad8e
+- [x] 3.3 The bundle and offline guard are unchanged — 89fad8e
+- [x] 3.4 Repo validators pass, including the new section 17 — 89fad8e
 
 #### Manual
 
-- [x] 3.5 A live run of both scenarios is proven within budget
-- [x] 3.6 The live run's summary.md is self-explanatory
+- [x] 3.5 A live run of both scenarios is proven within budget — 89fad8e
+- [x] 3.6 The live run's summary.md is self-explanatory — 89fad8e
