@@ -20,7 +20,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test 'cli/test/*.test.ts' 'scripts/agent-checks/test/*.test.ts'",
     "check:bundle": "node cli/build.mjs --check",
-    "check:offline": "node cli/check-offline.mjs"
+    "check:offline": "node cli/check-offline.mjs",
+    "eval:agents": "node scripts/agent-checks/run.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
