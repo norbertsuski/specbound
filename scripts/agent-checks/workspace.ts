@@ -95,13 +95,44 @@ export function prepareWorkspace(scenario: Scenario): PreparedWorkspace {
   return { root, cwd };
 }
 
-/** Copies the parts of `pluginDir` that Claude Code loads into the workspace's root. */
+/** Symlinks under `dir` whose target lies outside it, as paths relative to `dir`. */
+function linksLeaving(dir: string): string[] {
+  const leaving: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) {
+        const target = path.resolve(path.dirname(full), fs.readlinkSync(full));
+        const inside = path.relative(dir, target);
+        if (inside === ".." || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) {
+          leaving.push(path.relative(dir, full).split(path.sep).join("/"));
+        }
+      } else if (entry.isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+  walk(dir);
+  return leaving.sort();
+}
+
+/**
+ * Copies the parts of `pluginDir` that Claude Code loads into the workspace's root. Links
+ * are copied as they are, and a plugin with a link pointing outside itself is refused: a
+ * write through such a link would reach the real plugin without showing in the copy.
+ */
 export function copyPlugin(pluginDir: string, root: string): string {
   const target = path.join(root, "plugin");
   fs.mkdirSync(target);
   for (const part of PLUGIN_PARTS) {
     const source = path.join(pluginDir, part);
-    if (fs.existsSync(source)) fs.cpSync(source, path.join(target, part), { recursive: true });
+    if (fs.existsSync(source)) {
+      fs.cpSync(source, path.join(target, part), { recursive: true, verbatimSymlinks: true });
+    }
+  }
+  const leaving = linksLeaving(target);
+  if (leaving.length > 0) {
+    throw new Error(`the plugin under test has symlinks pointing outside it: ${leaving.join(", ")}`);
   }
   return target;
 }
@@ -138,6 +169,11 @@ export function removeWorkspace(root: string): void {
     }
   }
   live.delete(root);
+}
+
+/** Workspaces still on disk, so a forced quit can say where kept ones are. */
+export function liveWorkspaces(): string[] {
+  return [...live];
 }
 
 /** Removes every workspace still on disk; for a forced quit. */

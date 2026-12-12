@@ -112,6 +112,7 @@ export function summaryJson(result: ScenarioResult, origin: Provenance, options:
       claude_code_versions: distinct(records.map((r) => r.claudeVersion)),
       models: distinct(records.map((r) => r.model)),
       api_key_sources: distinct(records.map((r) => r.apiKeySource)),
+      builtin_plugins: distinct(records.flatMap((r) => r.builtinPlugins)),
     },
     options: {
       concurrency: options.concurrency,
@@ -150,7 +151,12 @@ export function verdictLine(result: ScenarioResult): string {
 }
 
 function summaryMarkdown(result: ScenarioResult, origin: Provenance, json: Record<string, unknown>): string {
-  const agent = json.agent as { claude_code_versions: string[]; models: string[]; api_key_sources: string[] };
+  const agent = json.agent as {
+    claude_code_versions: string[];
+    models: string[];
+    api_key_sources: string[];
+    builtin_plugins: string[];
+  };
   const lines = [
     `# Agent check: ${result.scenario.id}`,
     "",
@@ -162,6 +168,7 @@ function summaryMarkdown(result: ScenarioResult, origin: Provenance, json: Recor
     `- Estimated cost: ${money(result.spentUsd)} (budget ${money((json.options as { batch_budget_usd: number }).batch_budget_usd)})`,
     `- Plugin: ${origin.pluginVersion ?? "unknown version"} at ${origin.commit ?? "no git commit"}${origin.dirty ? " with uncommitted changes" : ""}`,
     `- Claude Code: ${agent.claude_code_versions.join(", ") || "unknown"}; model: ${agent.models.join(", ") || "unknown"}; API key source: ${agent.api_key_sources.join(", ") || "unknown"}`,
+    `- Built-in plugins: ${agent.builtin_plugins.join(", ") || "none"}`,
     `- Ran: ${result.startedAt} to ${result.finishedAt}`,
     "",
     "## Runs",

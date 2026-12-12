@@ -29,6 +29,8 @@ export interface RunRecord {
   claudeVersion: string | undefined;
   model: string | undefined;
   apiKeySource: string | undefined;
+  /** Claude Code's own plugins that loaded; they can differ by version and host. */
+  builtinPlugins: string[];
 }
 
 export interface BatchOptions {
@@ -160,6 +162,7 @@ async function runOne(scenario: Scenario, index: number, opts: BatchOptions): Pr
       claudeVersion: agent.init?.claude_code_version,
       model: agent.init?.model,
       apiKeySource: agent.init?.apiKeySource,
+      builtinPlugins: (agent.init?.plugins ?? []).flatMap((p) => (p.path === "builtin" && p.name !== undefined ? [p.name] : [])),
     };
   } finally {
     if (!opts.keepWorkspaces) removeWorkspace(prepared.root);

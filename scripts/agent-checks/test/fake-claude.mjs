@@ -9,7 +9,11 @@
 //   FAKE_CLAUDE_COST     total_cost_usd per run (default 0.01)
 //   FAKE_CLAUDE_DELAY_MS wait before the result (default 0)
 // Modes: pass, write, error, max-turns, hang, stubborn, breach, no-init, crash, silent,
-// plugin-write (writes into the plugin it was given), lock (leaves an unreadable file and folder).
+// plugin-write (writes into the plugin it was given), lock (leaves an unreadable file and folder),
+// deaf-pass (ignores SIGINT and passes after 1.5 s), slow-stop (takes 500 ms to stop after
+// SIGINT, like a real agent ending its turn), grandchild (exits with a result but leaves
+// a detached `sleep 30` holding its stdout).
+import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -146,6 +150,28 @@ switch (mode) {
     result({});
     finish(0);
     break;
+  case "slow-stop":
+    init();
+    process.on("SIGINT", () => setTimeout(() => finish(130), 500));
+    setInterval(() => {}, 1000);
+    break;
+  case "deaf-pass":
+    init();
+    process.on("SIGINT", () => {});
+    setTimeout(() => {
+      result({});
+      finish(0);
+    }, 1500);
+    break;
+  case "grandchild": {
+    init();
+    const holder = childProcess.spawn("sleep", ["30"], { detached: true, stdio: ["ignore", "inherit", "inherit"] });
+    holder.unref();
+    result({});
+    log({ grandchild: holder.pid });
+    process.exit(0);
+    break;
+  }
   case "silent":
     init();
     finish(0);

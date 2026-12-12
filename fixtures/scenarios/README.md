@@ -27,7 +27,7 @@ A live run needs Node.js 22.18 or later and Claude Code logged in. Every run spe
 
 The exit code is 0 when every scenario is proven, 1 when one is not proven, and 2 when the runner could not run. Not running covers a bad option, an invalid scenario, a missing `claude`, a batch cut short by its budget or by Ctrl-C, and any unexpected failure.
 
-Ctrl-C stops the runs in flight, starts no more and still writes each summary. Pressing it again more than a second later quits at once: the agents are killed, their working folders removed and no summary is written.
+Ctrl-C stops the runs in flight, starts no more and still writes each summary. A batch whose agents all finished anyway exits by its verdict. Pressing Ctrl-C again more than a second later quits at once: the agents are killed, their working folders removed (with `--keep-workspaces`, listed) and no summary is written. SIGTERM and SIGHUP quit the same way, so no agent outlives the runner.
 
 ## What a run costs
 
@@ -62,7 +62,7 @@ fixtures/scenarios/<id>/
   "hidden_files": ["context/sdd.yml"],
   "git": false,
   "checks": [
-    { "type": "output", "expect": "match", "pattern": "/sdd-plan save-recipes" },
+    { "type": "output", "expect": "match", "pattern": "Next move\\W+/sdd-plan save-recipes", "flags": "i" },
     { "type": "no-writes" }
   ]
 }
@@ -128,18 +128,27 @@ Each run starts `claude -p` in the copy with these settings:
 - `--setting-sources project` and `--strict-mcp-config`;
 - auto-memory turned off;
 - no session saved;
-- `--plugin-dir` set to a fresh copy of the plugin under test, holding only the parts Claude Code loads (`.claude-plugin/`, `skills/`, `commands/`, `agents/`, `hooks/` and the like).
+- `--plugin-dir` set to a fresh copy of the plugin under test, holding only the parts Claude Code loads (`.claude-plugin/`, `skills/`, `commands/`, `agents/`, `hooks/` and the like). Links are copied as they are, and a plugin with a link pointing outside itself is refused.
 
-Your own plugins, hooks, MCP servers, memory and `~/.claude/CLAUDE.md` stay out. The agent's environment loses API keys, other model providers (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `GOOGLE_*`, `AZURE_*`) and anything named like a credential (`*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_API_KEY` and similar), so an agent with Bash has none to print. `CLAUDE_CODE_OAUTH_TOKEN` is kept, because it is the Claude login itself.
+Your own plugins, hooks, MCP servers, memory and `~/.claude/CLAUDE.md` stay out.
+
+The agent's environment also loses:
+
+- API keys and other model providers (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `GOOGLE_*`, `AZURE_*`);
+- every other `CLAUDE*` variable, so a run started inside a Claude Code session behaves like one started from a terminal;
+- `GIT_*` and `SSH_*`;
+- anything named like a credential (`SECRET`, `TOKEN`, `PASSWORD`, `PASSPHRASE`, `CREDENTIAL` or `WEBHOOK` anywhere in the name; names ending in `_KEY`, `_PAT`, `_PWD`, `_AUTH` or `_DSN`; `DATABASE_URL` and the like).
+
+`CLAUDE_CONFIG_DIR` and `CLAUDE_CODE_OAUTH_TOKEN` are kept, because they are the Claude login. A denylist cannot know every secret, so allow a scenario only the tools its skill needs.
 
 The runner checks the agent's startup event on every run. The run is an `error`, never a pass, if any of these happened:
 
 - a plugin other than the plugin under test or Claude Code's built-in plugins loaded;
-- an MCP server or memory loaded;
+- an MCP server loaded, or memory, when the startup event reports it (Claude Code 2.1.309 does not report memory at all, so memory isolation rests on auto-memory being turned off);
 - the startup event did not list its MCP servers;
 - the run changed its copy of the plugin.
 
-Checks only see the working folder and the plugin copy. A write elsewhere through an absolute path (your home folder, say) is not caught, so keep `allowed_tools` as narrow as the skill allows.
+`summary.json` records Claude Code's own built-in plugins for every batch, since they can differ by version and host. Checks only see the working folder and the plugin copy. A write elsewhere through an absolute path (your home folder, say) is not caught, so keep `allowed_tools` as narrow as the skill allows.
 
 ## Results
 
