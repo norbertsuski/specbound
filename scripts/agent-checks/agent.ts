@@ -62,6 +62,8 @@ export interface AgentRun {
   durationMs: number;
   /** Set when the process could not be started at all. */
   spawnError: string | undefined;
+  /** Set when the transcript or stderr could not be saved, so the evidence is incomplete. */
+  ioError: string | undefined;
 }
 
 const DEFAULT_GRACE = { term: 15_000, kill: 5_000 };
@@ -71,6 +73,11 @@ const running = new Set<childProcess.ChildProcess>();
 
 export function interruptAll(): void {
   for (const child of running) child.kill("SIGINT");
+}
+
+/** Ends every agent at once; for a forced quit, when there is no time to wait. */
+export function killAll(): void {
+  for (const child of running) child.kill("SIGKILL");
 }
 
 /** The exact command line; the isolation of every run depends on it. */
@@ -94,10 +101,23 @@ export function agentArgs(opts: Omit<AgentOptions, "claude" | "cwd" | "timeoutSe
   return args;
 }
 
-/** The parent's environment without an API key, so the user's Claude login is used. */
-export function agentEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  delete env.ANTHROPIC_API_KEY;
+/** Kept although it looks like a secret: it is the user's own Claude login (`claude setup-token`). */
+const KEEP = new Set(["CLAUDE_CODE_OAUTH_TOKEN"]);
+/** API keys and other providers: the run must use the user's Claude login and nothing else. */
+const DROP_PREFIXES = ["ANTHROPIC_", "CLAUDE_CODE_USE_", "AWS_", "AZURE_", "GOOGLE_", "GCLOUD_", "CLOUDSDK_"];
+/** Credentials an agent with Bash could otherwise read and print into a transcript. */
+const DROP_SUFFIX = /(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|ACCESS_KEY|PRIVATE_KEY|CREDENTIALS)$/i;
+
+/**
+ * The parent's environment without API keys, other model providers or credentials, so the
+ * user's Claude login is used and an agent has no secrets to leak.
+ */
+export function agentEnv(source: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(source)) {
+    const drop = !KEEP.has(key) && (DROP_PREFIXES.some((prefix) => key.toUpperCase().startsWith(prefix)) || DROP_SUFFIX.test(key));
+    if (!drop) env[key] = value;
+  }
   return env;
 }
 
@@ -124,8 +144,10 @@ export function verifyIsolation(init: InitEvent | undefined, cwd: string, plugin
     problems.push(`plugin ${plugin.name ?? "?"} from ${plugin.path ?? "?"} loaded`);
   }
   if (!underTest) problems.push("the plugin under test did not load");
-  if ((init.mcp_servers ?? []).length > 0) {
-    const names = (init.mcp_servers ?? []).map((s) => (typeof s === "object" && s !== null && "name" in s ? String(s.name) : "?"));
+  if (!Array.isArray(init.mcp_servers)) {
+    problems.push("the startup event does not list its MCP servers");
+  } else if (init.mcp_servers.length > 0) {
+    const names = init.mcp_servers.map((s) => (typeof s === "object" && s !== null && "name" in s ? String(s.name) : "?"));
     problems.push(`MCP servers loaded: ${names.join(", ")}`);
   }
   const memory = init.memory_paths ? Object.keys(init.memory_paths) : [];
@@ -164,9 +186,13 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
     timedOut: false,
     durationMs: 0,
     spawnError: undefined,
+    ioError: undefined,
   };
+  // A failed write (a full disk, a removed results folder) marks the run, never crashes the batch.
   const transcript = fs.createWriteStream(opts.transcriptFile);
   const stderr = fs.createWriteStream(opts.stderrFile);
+  transcript.on("error", (error) => (run.ioError ??= `transcript: ${error.message}`));
+  stderr.on("error", (error) => (run.ioError ??= `stderr: ${error.message}`));
 
   return new Promise((resolve) => {
     const child = childProcess.spawn(opts.claude, agentArgs(opts), {
@@ -176,10 +202,11 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
     });
     running.add(child);
 
+    let settled = false;
     const decoder = new stringDecoder.StringDecoder("utf8");
     let pending = "";
     child.stdout.on("data", (chunk: Buffer) => {
-      transcript.write(chunk);
+      if (!settled) transcript.write(chunk);
       pending += decoder.write(chunk);
       let newline = pending.indexOf("\n");
       while (newline !== -1) {
@@ -204,7 +231,6 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       }, opts.timeoutSeconds * 1000),
     );
 
-    let settled = false;
     const finish = (): void => {
       if (settled) return;
       settled = true;
@@ -213,13 +239,20 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       pending += decoder.end();
       if (pending.trim() !== "") parseLine(pending, run);
       run.durationMs = Date.now() - started;
+      child.stderr.unpipe(stderr);
       let open = 2;
       const done = (): void => {
         open -= 1;
         if (open === 0) resolve(run);
       };
-      transcript.end(done);
-      stderr.end(done);
+      // 'close' follows both a clean finish and an error, so the run always resolves.
+      for (const stream of [transcript, stderr]) {
+        if (stream.closed) done();
+        else {
+          stream.once("close", done);
+          stream.end();
+        }
+      }
     };
 
     child.on("error", (error) => {

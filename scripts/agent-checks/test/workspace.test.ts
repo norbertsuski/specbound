@@ -69,6 +69,27 @@ test("removeWorkspace refuses folders it did not make", () => {
   const other = makeTree({ "keep.txt": "x" });
   assert.throws(() => removeWorkspace(other), /refusing to remove/);
   assert.ok(fs.existsSync(path.join(other, "keep.txt")));
+  // The right name in the wrong place is refused too.
+  const nested = makeTree({ "agent-check-x/keep.txt": "x" });
+  assert.throws(() => removeWorkspace(path.join(nested, "agent-check-x")), /refusing to remove/);
+  assert.ok(fs.existsSync(path.join(nested, "agent-check-x", "keep.txt")));
+});
+
+test("a locked file or folder is recorded, not thrown, and still removed", () => {
+  const prepared = prepareWorkspace(loadScenario(makeScenario(validScenario())));
+  try {
+    fs.writeFileSync(path.join(prepared.cwd, "locked.txt"), "x");
+    fs.chmodSync(path.join(prepared.cwd, "locked.txt"), 0o000);
+    fs.mkdirSync(path.join(prepared.cwd, "locked-dir"));
+    fs.writeFileSync(path.join(prepared.cwd, "locked-dir", "in.txt"), "x");
+    fs.chmodSync(path.join(prepared.cwd, "locked-dir"), 0o000);
+    const files = snapshot(prepared.cwd);
+    assert.equal(files.get("locked.txt"), "unreadable:EACCES");
+    assert.equal(files.get("locked-dir/"), "unreadable:EACCES");
+  } finally {
+    removeWorkspace(prepared.root);
+  }
+  assert.ok(!fs.existsSync(prepared.root), "the locked workspace was removed");
 });
 
 test("a snapshot diff finds added, changed and deleted files and ignores .git", () => {

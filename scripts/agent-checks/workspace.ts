@@ -8,6 +8,17 @@ import type { Scenario } from "./scenario.ts";
 
 export const WORKSPACE_PREFIX = "agent-check-";
 
+/**
+ * What Claude Code loads from a plugin folder. Each run gets its own copy of these, so a
+ * run that writes into the plugin cannot change the checkout and is caught by a snapshot.
+ */
+export const PLUGIN_PARTS = [
+  ".claude-plugin", "skills", "commands", "agents", "hooks", "output-styles", "bin", ".mcp.json", ".lsp.json", "settings.json",
+] as const;
+
+/** Workspaces not yet removed, so a forced quit can still clean them up. */
+const live = new Set<string>();
+
 export interface PreparedWorkspace {
   /** The temporary folder that holds the workspace; remove it with removeWorkspace. */
   root: string;
@@ -68,6 +79,7 @@ function initGit(cwd: string): void {
 /** Copies the scenario's fixture into a new temporary folder, ready for one run. */
 export function prepareWorkspace(scenario: Scenario): PreparedWorkspace {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), WORKSPACE_PREFIX)));
+  live.add(root);
   const cwd = path.join(root, "workspace");
   try {
     fs.cpSync(scenario.workspace, cwd, { recursive: true });
@@ -83,29 +95,90 @@ export function prepareWorkspace(scenario: Scenario): PreparedWorkspace {
   return { root, cwd };
 }
 
-/** Removes a folder made by prepareWorkspace; refuses anything else. */
-export function removeWorkspace(root: string): void {
-  if (!path.basename(root).startsWith(WORKSPACE_PREFIX)) {
-    throw new Error(`refusing to remove ${root}: not a workspace made by prepareWorkspace`);
+/** Copies the parts of `pluginDir` that Claude Code loads into the workspace's root. */
+export function copyPlugin(pluginDir: string, root: string): string {
+  const target = path.join(root, "plugin");
+  fs.mkdirSync(target);
+  for (const part of PLUGIN_PARTS) {
+    const source = path.join(pluginDir, part);
+    if (fs.existsSync(source)) fs.cpSync(source, path.join(target, part), { recursive: true });
   }
-  fs.rmSync(root, { recursive: true, force: true });
+  return target;
 }
 
-/** Maps every file under `cwd` (outside .git folders) to a digest of its content. */
+/** Makes every folder under `dir` writable again, so an agent's chmod cannot block removal. */
+function unlock(dir: string): void {
+  try {
+    fs.chmodSync(dir, 0o700);
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory()) unlock(path.join(dir, entry.name));
+    }
+  } catch {
+    // Best effort: whatever is still locked is reported by the removal below.
+  }
+}
+
+/**
+ * Removes a folder made by prepareWorkspace; refuses anything else. A folder that cannot
+ * be removed is reported on stderr, never thrown, so one odd run cannot end the batch.
+ */
+export function removeWorkspace(root: string): void {
+  const made = path.basename(root).startsWith(WORKSPACE_PREFIX) && path.dirname(root) === fs.realpathSync(os.tmpdir());
+  if (!made) {
+    throw new Error(`refusing to remove ${root}: not a workspace made by prepareWorkspace`);
+  }
+  try {
+    fs.rmSync(root, { recursive: true, force: true });
+  } catch {
+    unlock(root);
+    try {
+      fs.rmSync(root, { recursive: true, force: true });
+    } catch (error) {
+      process.stderr.write(`eval:agents: could not remove ${root}: ${(error as Error).message}\n`);
+    }
+  }
+  live.delete(root);
+}
+
+/** Removes every workspace still on disk; for a forced quit. */
+export function removeAllWorkspaces(): void {
+  for (const root of [...live]) removeWorkspace(root);
+}
+
+function errorCode(error: unknown): string {
+  return (error as NodeJS.ErrnoException).code ?? "error";
+}
+
+/**
+ * Maps every file under `cwd` (outside .git folders) to a digest of its content. Anything
+ * that cannot be read is recorded as unreadable rather than thrown, so a run that leaves a
+ * locked file behind still gets graded: the entry shows up as a change.
+ */
 export function snapshot(cwd: string): Map<string, string> {
   const files = new Map<string, string>();
   const walk = (dir: string): void => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      files.set(`${path.relative(cwd, dir).split(path.sep).join("/")}/`, `unreadable:${errorCode(error)}`);
+      return;
+    }
+    for (const entry of entries) {
       const full = path.join(dir, entry.name);
       const relative = path.relative(cwd, full).split(path.sep).join("/");
-      if (entry.isDirectory()) {
-        if (entry.name !== ".git") walk(full);
-      } else if (entry.isSymbolicLink()) {
-        files.set(relative, `link:${fs.readlinkSync(full)}`);
-      } else if (entry.isFile()) {
-        files.set(relative, crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
-      } else {
-        files.set(relative, "special");
+      try {
+        if (entry.isDirectory()) {
+          if (entry.name !== ".git") walk(full);
+        } else if (entry.isSymbolicLink()) {
+          files.set(relative, `link:${fs.readlinkSync(full)}`);
+        } else if (entry.isFile()) {
+          files.set(relative, crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex"));
+        } else {
+          files.set(relative, "special");
+        }
+      } catch (error) {
+        files.set(relative, `unreadable:${errorCode(error)}`);
       }
     }
   };

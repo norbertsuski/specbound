@@ -8,8 +8,10 @@
 //   FAKE_CLAUDE_TEXT     the final text (default "ok")
 //   FAKE_CLAUDE_COST     total_cost_usd per run (default 0.01)
 //   FAKE_CLAUDE_DELAY_MS wait before the result (default 0)
-// Modes: pass, write, error, max-turns, hang, stubborn, breach, no-init, crash, silent.
+// Modes: pass, write, error, max-turns, hang, stubborn, breach, no-init, crash, silent,
+// plugin-write (writes into the plugin it was given), lock (leaves an unreadable file and folder).
 import * as fs from "node:fs";
+import * as path from "node:path";
 
 const args = process.argv.slice(2);
 if (args[0] === "--version") {
@@ -34,7 +36,18 @@ const started = Date.now();
 
 function log(extra) {
   if (!process.env.FAKE_CLAUDE_LOG) return;
-  const entry = { mode, argv: args, cwd: process.cwd(), apiKeySet: "ANTHROPIC_API_KEY" in process.env, started, ...extra };
+  const pluginDir = option("--plugin-dir");
+  const entry = {
+    mode,
+    argv: args,
+    cwd: process.cwd(),
+    pid: process.pid,
+    apiKeySet: "ANTHROPIC_API_KEY" in process.env,
+    envKeys: Object.keys(process.env),
+    pluginParts: pluginDir && fs.existsSync(pluginDir) ? fs.readdirSync(pluginDir).sort() : null,
+    started,
+    ...extra,
+  };
   fs.appendFileSync(process.env.FAKE_CLAUDE_LOG, `${JSON.stringify(entry)}\n`);
 }
 
@@ -116,6 +129,22 @@ switch (mode) {
   case "crash":
     process.stderr.write("fake crash\n");
     finish(3);
+    break;
+  case "plugin-write":
+    init();
+    fs.writeFileSync(path.join(option("--plugin-dir"), "skills", "planted.md"), "written by a run\n");
+    result({});
+    finish(0);
+    break;
+  case "lock":
+    init();
+    fs.writeFileSync("locked.txt", "x");
+    fs.chmodSync("locked.txt", 0o000);
+    fs.mkdirSync("locked-dir");
+    fs.writeFileSync(path.join("locked-dir", "inside.txt"), "x");
+    fs.chmodSync("locked-dir", 0o000);
+    result({});
+    finish(0);
     break;
   case "silent":
     init();

@@ -2,6 +2,7 @@
 //
 // Validation is strict on purpose: an unknown key, check type or regex flag is an error,
 // so a typo can never quietly weaken a check. Every problem found is reported at once.
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -9,6 +10,8 @@ export const SCENARIO_SCHEMA_VERSION = 1;
 export const SCENARIO_FILE = "scenario.json";
 export const WORKSPACE_DIR = "workspace";
 export const MAX_RUNS = 50;
+/** One hour. Node timers overflow past about 24.8 days, and no read-only check needs more. */
+export const MAX_TIMEOUT_SECONDS = 3600;
 
 const ID_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 // "g" and "y" make RegExp.test stateful, so they are not allowed.
@@ -36,6 +39,8 @@ export interface Scenario {
   dir: string;
   /** Absolute path of scenario.json. */
   file: string;
+  /** SHA-256 of scenario.json as it was loaded, so later edits are not attributed to a batch. */
+  fileSha256: string;
   /** Absolute path of the fixture copied as each run's working folder. */
   workspace: string;
   description: string;
@@ -206,8 +211,11 @@ export function loadScenario(dirArg: string): Scenario {
   if (!ID_PATTERN.test(id)) problems.push(`folder name "${id}" must be kebab-case`);
 
   let raw: unknown;
+  let fileSha256 = "";
   try {
-    raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    const bytes = fs.readFileSync(file);
+    fileSha256 = crypto.createHash("sha256").update(bytes).digest("hex");
+    raw = JSON.parse(bytes.toString("utf8"));
   } catch (error) {
     const reason = (error as NodeJS.ErrnoException).code === "ENOENT" ? "is missing" : `cannot be read as JSON (${(error as Error).message})`;
     throw new ScenarioError(id, [...problems, `${SCENARIO_FILE} ${reason}`]);
@@ -229,6 +237,8 @@ export function loadScenario(dirArg: string): Scenario {
   }
   if (typeof raw.prompt !== "string" || raw.prompt.trim() === "") {
     problems.push(`"prompt" must be a non-empty string`);
+  } else if (raw.prompt.trimStart().startsWith("-")) {
+    problems.push(`"prompt" must not start with "-": claude would read it as an option`);
   }
 
   const runs = isPositiveInteger(raw.runs) && raw.runs <= MAX_RUNS ? raw.runs : 0;
@@ -268,8 +278,11 @@ export function loadScenario(dirArg: string): Scenario {
       else problems.push(`"limits.max_turns" must be a whole number of at least 1`);
     }
     if (rawLimits.timeout_seconds !== undefined) {
-      if (isPositiveInteger(rawLimits.timeout_seconds)) limits.timeoutSeconds = rawLimits.timeout_seconds;
-      else problems.push(`"limits.timeout_seconds" must be a whole number of at least 1`);
+      if (isPositiveInteger(rawLimits.timeout_seconds) && rawLimits.timeout_seconds <= MAX_TIMEOUT_SECONDS) {
+        limits.timeoutSeconds = rawLimits.timeout_seconds;
+      } else {
+        problems.push(`"limits.timeout_seconds" must be a whole number from 1 to ${MAX_TIMEOUT_SECONDS}`);
+      }
     }
     if (isPositiveNumber(rawLimits.max_budget_usd)) limits.maxBudgetUsd = rawLimits.max_budget_usd;
     else problems.push(`"limits.max_budget_usd" must be a number above 0`);
@@ -295,7 +308,13 @@ export function loadScenario(dirArg: string): Scenario {
   if (raw.hidden_files !== undefined && !Array.isArray(raw.hidden_files)) {
     problems.push(`"hidden_files" must be an array of paths`);
   }
+  const seenHidden = new Set<string>();
   for (const entry of hiddenFiles) {
+    if (typeof entry === "string" && seenHidden.has(entry)) {
+      problems.push(`hidden_files: "${entry}" is listed twice`);
+      continue;
+    }
+    if (typeof entry === "string") seenHidden.add(entry);
     if (typeof entry !== "string" || !isSafeRelative(entry)) {
       problems.push(`hidden_files: ${JSON.stringify(entry)} must be a relative path without "." or ".." segments`);
       continue;
@@ -331,6 +350,7 @@ export function loadScenario(dirArg: string): Scenario {
     id,
     dir,
     file,
+    fileSha256,
     workspace,
     description: raw.description as string,
     prompt: raw.prompt as string,

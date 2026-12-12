@@ -1,7 +1,6 @@
 // Saves a scenario's evidence: summary.json for tools, summary.md for people.
 // Results folders are new every time and never overwrite anything.
 import * as childProcess from "node:child_process";
-import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { RunRecord, ScenarioResult } from "./batch.ts";
@@ -88,7 +87,7 @@ export function summaryJson(result: ScenarioResult, origin: Provenance, options:
     schema_version: SUMMARY_SCHEMA_VERSION,
     scenario: {
       id: scenario.id,
-      file_sha256: crypto.createHash("sha256").update(fs.readFileSync(scenario.file)).digest("hex"),
+      file_sha256: scenario.fileSha256,
       description: scenario.description,
       prompt: scenario.prompt,
     },

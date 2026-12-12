@@ -5,10 +5,10 @@ import * as path from "node:path";
 import { runAgent, verifyIsolation, type AgentRun } from "./agent.ts";
 import { grade } from "./grade.ts";
 import { requiredFor, type Scenario } from "./scenario.ts";
-import { describeChanges, diffSnapshots, prepareWorkspace, removeWorkspace, snapshot, type Changes } from "./workspace.ts";
+import { copyPlugin, describeChanges, diffSnapshots, prepareWorkspace, removeWorkspace, snapshot, type Changes } from "./workspace.ts";
 
 export type Outcome = "pass" | "fail" | "error";
-export type ErrorReason = "timeout" | "agent-exit" | "agent-error" | "isolation" | "no-result";
+export type ErrorReason = "timeout" | "agent-exit" | "agent-error" | "isolation" | "no-result" | "io" | "interrupted";
 export type Verdict = "proven" | "not-proven" | "incomplete";
 export type StopReason = "done" | "budget" | "interrupted";
 
@@ -73,6 +73,7 @@ export function classify(
 ): { reason: ErrorReason; detail: string } | null {
   if (agent.timedOut) return { reason: "timeout", detail: `stopped after the time limit (${agent.signal ?? "exited"})` };
   if (agent.spawnError !== undefined) return { reason: "agent-exit", detail: `could not start: ${agent.spawnError}` };
+  if (agent.ioError !== undefined) return { reason: "io", detail: `could not save the run's evidence: ${agent.ioError}` };
   if (agent.result === undefined) {
     return agent.exitCode !== 0
       ? { reason: "agent-exit", detail: `exited with ${agent.exitCode ?? agent.signal ?? "?"} and no result` }
@@ -97,12 +98,16 @@ async function runOne(scenario: Scenario, index: number, opts: BatchOptions): Pr
   fs.mkdirSync(runDir);
   const prepared = prepareWorkspace(scenario);
   try {
+    // The agent loads a copy of the plugin, so a run that writes into it changes nothing
+    // real and is caught below.
+    const pluginDir = copyPlugin(opts.pluginDir, prepared.root);
+    const pluginBefore = snapshot(pluginDir);
     const before = snapshot(prepared.cwd);
     const agent = await runAgent({
       claude: opts.claude,
       prompt: scenario.prompt,
       cwd: prepared.cwd,
-      pluginDir: opts.pluginDir,
+      pluginDir,
       allowedTools: scenario.allowedTools,
       maxTurns: scenario.limits.maxTurns,
       maxBudgetUsd: scenario.limits.maxBudgetUsd,
@@ -116,13 +121,28 @@ async function runOne(scenario: Scenario, index: number, opts: BatchOptions): Pr
     const changeLines = describeChanges(changes);
     fs.writeFileSync(path.join(runDir, "changes.txt"), changeLines.length ? `${changeLines.join("\n")}\n` : "");
 
-    const error = classify(agent, verifyIsolation(agent.init, prepared.cwd, opts.pluginDir));
+    const pluginChanges = describeChanges(diffSnapshots(pluginBefore, snapshot(pluginDir)));
+    const breaches = [verifyIsolation(agent.init, prepared.cwd, pluginDir)];
+    if (pluginChanges.length > 0) {
+      const shown = pluginChanges.slice(0, 3).map((line) => line.replace("\t", " ")).join(", ");
+      const more = pluginChanges.length > 3 ? ` and ${pluginChanges.length - 3} more` : "";
+      breaches.push(`the run changed the plugin under test: ${shown}${more}`);
+    }
+    const isolation = breaches.filter((b) => b !== null).join("; ") || null;
+    let error = classify(agent, isolation);
     let outcome: Outcome = "error";
     let failedChecks: string[] = [];
     if (error === null) {
       const graded = grade(scenario.checks, { outputText: agent.result?.result ?? "", cwd: prepared.cwd, changes });
       outcome = graded.passed ? "pass" : "fail";
       failedChecks = graded.results.flatMap((r) => (r.reason === undefined ? [] : [r.reason]));
+    }
+    // A run cut short by Ctrl-C proves nothing either way, unless it had already passed.
+    if (opts.interrupted() && outcome !== "pass" && error?.reason !== "isolation") {
+      const was = error ? `${error.reason}: ${error.detail}` : "failed its checks";
+      error = { reason: "interrupted", detail: `stopped by Ctrl-C (${was})` };
+      outcome = "error";
+      failedChecks = [];
     }
     const cost = agent.result?.total_cost_usd;
     return {
@@ -188,11 +208,13 @@ export async function runScenario(scenario: Scenario, opts: BatchOptions): Promi
   }
   await Promise.all(active);
   if (failure !== undefined) throw failure;
-  if (stopReason === "done" && records.length < opts.runs) stopReason = opts.interrupted() ? "interrupted" : "budget";
+  if (opts.interrupted()) stopReason = "interrupted";
+  else if (stopReason === "done" && records.length < opts.runs) stopReason = "budget";
 
   records.sort((a, b) => a.index - b.index);
   const passes = records.filter((r) => r.outcome === "pass").length;
-  const verdict: Verdict = passes >= required ? "proven" : records.length < opts.runs ? "incomplete" : "not-proven";
+  const cutShort = records.length < opts.runs || stopReason === "interrupted";
+  const verdict: Verdict = passes >= required ? "proven" : cutShort ? "incomplete" : "not-proven";
   return {
     scenario,
     runsRequested: opts.runs,

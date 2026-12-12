@@ -1,7 +1,7 @@
 ---
 change_id: repeatable-agent-checks
 title: Repeatable agent checks
-status: implementing
+status: implemented
 created: 2026-12-12
 updated: 2026-12-12
 archived_at: null

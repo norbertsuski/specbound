@@ -7,15 +7,21 @@ import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as util from "node:util";
-import { interruptAll } from "./agent.ts";
+import { interruptAll, killAll } from "./agent.ts";
 import { runScenario, type ScenarioResult } from "./batch.ts";
 import { makeResultsDir, money, provenance, runLine, verdictLine, writeSummary } from "./results.ts";
 import { listScenarios, loadScenario, MAX_RUNS, requiredFor, ScenarioError, type Scenario } from "./scenario.ts";
+import { removeAllWorkspaces } from "./workspace.ts";
 
 const EXIT_PROVEN = 0;
 const EXIT_NOT_PROVEN = 1;
 const EXIT_NOT_RUN = 2;
 const MAX_CONCURRENCY = 4;
+/**
+ * One Ctrl-C can arrive twice: from the terminal and again forwarded by npm. A second
+ * SIGINT within this window is the same key press, not a request to quit now.
+ */
+const REPEAT_WINDOW_MS = 1000;
 
 const REPO = path.resolve(import.meta.dirname, "../..");
 const SCENARIOS = path.join(REPO, "fixtures", "scenarios");
@@ -158,11 +164,21 @@ async function main(argv: string[]): Promise<number> {
   const origin = provenance(pluginDir);
   process.stdout.write(`eval:agents: ${probe.stdout.trim()}; plugin ${origin.pluginVersion ?? "?"} at ${origin.commit?.slice(0, 7) ?? "no commit"}${origin.dirty ? " (uncommitted changes)" : ""}\n`);
 
-  // Ctrl-C: the terminal stops the agents in flight; start no more runs, then report.
+  // Ctrl-C: stop the agents in flight, start no more runs, then report.
+  // Ctrl-C again: kill the agents, remove their workspaces and quit without a report.
   let interrupts = 0;
+  let firstInterruptAt = 0;
   process.on("SIGINT", () => {
+    const now = Date.now();
+    if (interrupts > 0 && now - firstInterruptAt < REPEAT_WINDOW_MS) return;
     interrupts += 1;
-    if (interrupts > 1) process.exit(130);
+    if (interrupts > 1) {
+      process.stderr.write("eval:agents: quitting now; agents stopped, no summary written\n");
+      killAll();
+      if (values["keep-workspaces"] !== true) removeAllWorkspaces();
+      process.exit(130);
+    }
+    firstInterruptAt = now;
     process.stderr.write("\neval:agents: interrupted; finishing the runs in flight (Ctrl-C again to quit now)\n");
     interruptAll();
   });
@@ -207,4 +223,23 @@ async function main(argv: string[]): Promise<number> {
   return results.every((r) => r.verdict === "proven") ? EXIT_PROVEN : EXIT_NOT_PROVEN;
 }
 
-process.exitCode = await main(process.argv.slice(2));
+/**
+ * Error codes that mean the reader went away (`npm run eval:agents | head`). The batch
+ * keeps going and still writes its summary; any other output failure is exit 2.
+ * Same rule as guardOutput() in cli/src/output.ts.
+ */
+const READER_GONE: ReadonlySet<string> = new Set(["EPIPE", "ENOTCONN", "ECONNRESET"]);
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on("error", (error: NodeJS.ErrnoException) => {
+    if (!READER_GONE.has(error.code ?? "")) process.exitCode = EXIT_NOT_RUN;
+  });
+}
+
+try {
+  const code = await main(process.argv.slice(2));
+  if (process.exitCode === undefined || process.exitCode === 0) process.exitCode = code;
+} catch (error) {
+  // An unexpected failure means the checks did not run: exit 2, never 1.
+  process.stderr.write(`eval:agents: internal error: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.exitCode = EXIT_NOT_RUN;
+}

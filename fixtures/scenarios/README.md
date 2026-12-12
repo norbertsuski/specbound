@@ -23,9 +23,19 @@ Options:
 - `--out DIR` changes where results go (default: `.agent-runs/`).
 - `--keep-workspaces` keeps each run's working folder for inspection.
 
-A live run needs Node.js 22.18 or later and Claude Code logged in. Runs use your normal Claude login: the runner removes `ANTHROPIC_API_KEY` from the agent's environment, so an API key set in your shell is not billed. Every run spends usage, so CI only ever uses `--dry-run`.
+A live run needs Node.js 22.18 or later and Claude Code logged in. Every run spends usage, so CI only ever uses `--dry-run`.
 
-The exit code is 0 when every scenario is proven, 1 when one is not proven, and 2 when the runner could not run. Not running covers a bad option, an invalid scenario, a missing `claude` and a batch cut short by its budget.
+The exit code is 0 when every scenario is proven, 1 when one is not proven, and 2 when the runner could not run. Not running covers a bad option, an invalid scenario, a missing `claude`, a batch cut short by its budget or by Ctrl-C, and any unexpected failure.
+
+Ctrl-C stops the runs in flight, starts no more and still writes each summary. Pressing it again more than a second later quits at once: the agents are killed, their working folders removed and no summary is written.
+
+## What a run costs
+
+- Runs use your normal Claude login. The runner removes `ANTHROPIC_API_KEY` and other provider settings from the agent's environment (see Isolation), so a key set in your shell is not billed.
+- Costs are the agent's own estimate (`total_cost_usd`). On a subscription they measure usage against your plan's limits, not money billed.
+- A run whose cost is unknown (a timeout, a crash, no result) counts as its full `max_budget_usd` toward the batch cap, so the cap stays conservative.
+- Before each run starts, the batch adds what it has spent to `max_budget_usd` for every run still in flight, and starts no more once that reaches `batch_budget_usd`. Runs already going are allowed to finish.
+- `--dry-run` prints each scenario's worst case: `min(runs × max_budget_usd, batch_budget_usd)`. Runs in flight when the cap is reached can add up to `max_budget_usd` each on top of it.
 
 ## Layout
 
@@ -62,16 +72,16 @@ fixtures/scenarios/<id>/
 | --- | --- | --- |
 | `schema_version` | yes | Always `1`. |
 | `description` | yes | One sentence on what the scenario shows. |
-| `prompt` | yes | The prompt given to `claude -p`. Skills of the plugin under test are named `/specbound:<skill>`. |
+| `prompt` | yes | The prompt given to `claude -p`. Skills of the plugin under test are named `/specbound:<skill>`. It may not start with `-`, which `claude` would read as an option. |
 | `runs` | yes | How many runs, from 1 to 50. |
 | `required_passes` | no | `"all"` (default) or a number from 1 to `runs`. With `"all"`, `--runs N` needs N passes. |
 | `allowed_tools` | yes | Tools the agent may use, passed to `--allowedTools`. Anything else is refused, and so is every question to a person. No entry may contain a comma. |
 | `model` | no | Passed to `--model`. When absent, the agent's default model is used and recorded. |
 | `limits.max_turns` | no | Turn limit per run (default 30). |
-| `limits.timeout_seconds` | no | Wall-clock limit per run (default 600). |
+| `limits.timeout_seconds` | no | Wall-clock limit per run, at most 3600 (default 600). |
 | `limits.max_budget_usd` | yes | Estimated spend limit per run. |
 | `limits.batch_budget_usd` | yes | Once a batch's estimated spend reaches this, it starts no more runs. |
-| `hidden_files` | no | Files stored without their leading dot and renamed with one in each copy, such as `context/sdd.yml` → `context/.sdd.yml`. |
+| `hidden_files` | no | Files stored without their leading dot and renamed with one in each copy, such as `context/sdd.yml` → `context/.sdd.yml`. Each must be a file in `workspace/`, must not already start with a dot, must not be listed twice, and must not replace a file that already has the dotted name. |
 | `git` | no | `true` makes each copy a git repository with one commit of the fixture. Use it when the skill reads git history or diffs. |
 | `checks` | yes | How a finished run is graded (below). |
 
@@ -100,18 +110,36 @@ Each run ends as one of these:
   - `timeout`
   - `agent-exit`: the agent stopped with no result.
   - `agent-error`: the result reports an error, such as the turn or budget limit or a rate limit.
-  - `isolation`: the agent loaded something besides the plugin under test.
+  - `isolation`: the agent loaded something besides the plugin under test, or wrote into the plugin.
   - `no-result`
+  - `io`: the run's transcript or stderr could not be saved, so its evidence is incomplete.
+  - `interrupted`: Ctrl-C stopped the run before it passed.
 
 Only `pass` counts. Each scenario then gets a verdict:
 
 - `proven`: at least the required passes.
 - `not-proven`: every run finished, with too few passes.
-- `incomplete`: the batch budget stopped it before every run finished.
+- `incomplete`: the batch budget or Ctrl-C stopped it before every run finished.
 
 ## Isolation
 
-Each run starts `claude -p` in the copy with `--setting-sources project --strict-mcp-config`, auto-memory turned off, `--plugin-dir` set to the plugin under test and no session saved. Your own plugins, hooks, MCP servers, memory and `~/.claude/CLAUDE.md` stay out. The runner checks the agent's startup event on every run. If any plugin other than the plugin under test or Claude Code's built-in plugins loaded, or any MCP server or memory, the run is an `error`, never a pass.
+Each run starts `claude -p` in the copy with these settings:
+
+- `--setting-sources project` and `--strict-mcp-config`;
+- auto-memory turned off;
+- no session saved;
+- `--plugin-dir` set to a fresh copy of the plugin under test, holding only the parts Claude Code loads (`.claude-plugin/`, `skills/`, `commands/`, `agents/`, `hooks/` and the like).
+
+Your own plugins, hooks, MCP servers, memory and `~/.claude/CLAUDE.md` stay out. The agent's environment loses API keys, other model providers (`ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `AWS_*`, `GOOGLE_*`, `AZURE_*`) and anything named like a credential (`*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_API_KEY` and similar), so an agent with Bash has none to print. `CLAUDE_CODE_OAUTH_TOKEN` is kept, because it is the Claude login itself.
+
+The runner checks the agent's startup event on every run. The run is an `error`, never a pass, if any of these happened:
+
+- a plugin other than the plugin under test or Claude Code's built-in plugins loaded;
+- an MCP server or memory loaded;
+- the startup event did not list its MCP servers;
+- the run changed its copy of the plugin.
+
+Checks only see the working folder and the plugin copy. A write elsewhere through an absolute path (your home folder, say) is not caught, so keep `allowed_tools` as narrow as the skill allows.
 
 ## Results
 
