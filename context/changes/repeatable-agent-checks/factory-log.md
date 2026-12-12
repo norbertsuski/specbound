@@ -14,6 +14,7 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 Scenario format and grading | inline | standard | inherited / medium | done | 0 | 36b6032 |
 
 ### Execution profile decisions
 

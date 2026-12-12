@@ -1,0 +1,235 @@
+// Runs one isolated `claude -p` session in a prepared workspace.
+//
+// Isolation without --bare (which accepts only an API key): project-only setting
+// sources, no MCP servers, auto-memory off, no saved session, and the
+// plugin under test loaded with --plugin-dir. verifyIsolation then checks the agent's
+// own startup event, so a future Claude Code that loads more never yields a false pass.
+import * as childProcess from "node:child_process";
+import * as fs from "node:fs";
+import * as stringDecoder from "node:string_decoder";
+
+export interface PluginInfo {
+  name?: string;
+  path?: string;
+}
+
+/** The fields of the `system`/`init` event the runner uses. */
+export interface InitEvent {
+  cwd?: string;
+  plugins?: PluginInfo[];
+  mcp_servers?: unknown[];
+  memory_paths?: Record<string, unknown> | null;
+  model?: string;
+  claude_code_version?: string;
+  apiKeySource?: string;
+}
+
+/** The fields of the final `result` event the runner uses. */
+export interface ResultEvent {
+  subtype?: string;
+  is_error?: boolean;
+  result?: string;
+  errors?: string[];
+  num_turns?: number;
+  total_cost_usd?: number;
+  duration_ms?: number;
+  terminal_reason?: string;
+  permission_denials?: unknown[];
+}
+
+export interface AgentOptions {
+  claude: string;
+  prompt: string;
+  cwd: string;
+  pluginDir: string;
+  allowedTools: string[];
+  maxTurns: number;
+  maxBudgetUsd: number;
+  model: string | undefined;
+  timeoutSeconds: number;
+  transcriptFile: string;
+  stderrFile: string;
+  /** Milliseconds from SIGINT to SIGTERM, and from SIGTERM to SIGKILL. */
+  graceMs?: { term: number; kill: number };
+}
+
+export interface AgentRun {
+  init: InitEvent | undefined;
+  result: ResultEvent | undefined;
+  exitCode: number | null;
+  signal: NodeJS.Signals | null;
+  timedOut: boolean;
+  durationMs: number;
+  /** Set when the process could not be started at all. */
+  spawnError: string | undefined;
+}
+
+const DEFAULT_GRACE = { term: 15_000, kill: 5_000 };
+
+/** The child processes still running, so an interrupted batch can stop them. */
+const running = new Set<childProcess.ChildProcess>();
+
+export function interruptAll(): void {
+  for (const child of running) child.kill("SIGINT");
+}
+
+/** The exact command line; the isolation of every run depends on it. */
+export function agentArgs(opts: Omit<AgentOptions, "claude" | "cwd" | "timeoutSeconds" | "transcriptFile" | "stderrFile">): string[] {
+  const args = [
+    "-p", opts.prompt,
+    "--output-format", "stream-json",
+    "--verbose",
+    "--no-session-persistence",
+    "--permission-prompts", "none",
+    "--permission-mode", "dontAsk",
+    "--allowedTools", opts.allowedTools.join(","),
+    "--setting-sources", "project",
+    "--strict-mcp-config",
+    "--settings", JSON.stringify({ autoMemoryEnabled: false }),
+    "--plugin-dir", opts.pluginDir,
+    "--max-turns", String(opts.maxTurns),
+    "--max-budget-usd", String(opts.maxBudgetUsd),
+  ];
+  if (opts.model !== undefined) args.push("--model", opts.model);
+  return args;
+}
+
+/** The parent's environment without an API key, so the user's Claude login is used. */
+export function agentEnv(): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY;
+  return env;
+}
+
+function realpathOrSelf(value: string): string {
+  try {
+    return fs.realpathSync(value);
+  } catch {
+    return value;
+  }
+}
+
+/** Null when the run was isolated; otherwise why not. */
+export function verifyIsolation(init: InitEvent | undefined, cwd: string, pluginDir: string): string | null {
+  if (init === undefined) return "no startup event, so isolation cannot be checked";
+  const problems: string[] = [];
+  const pluginReal = realpathOrSelf(pluginDir);
+  let underTest = false;
+  for (const plugin of init.plugins ?? []) {
+    if (plugin.path === "builtin") continue;
+    if (plugin.path !== undefined && realpathOrSelf(plugin.path) === pluginReal) {
+      underTest = true;
+      continue;
+    }
+    problems.push(`plugin ${plugin.name ?? "?"} from ${plugin.path ?? "?"} loaded`);
+  }
+  if (!underTest) problems.push("the plugin under test did not load");
+  if ((init.mcp_servers ?? []).length > 0) {
+    const names = (init.mcp_servers ?? []).map((s) => (typeof s === "object" && s !== null && "name" in s ? String(s.name) : "?"));
+    problems.push(`MCP servers loaded: ${names.join(", ")}`);
+  }
+  const memory = init.memory_paths ? Object.keys(init.memory_paths) : [];
+  if (memory.length > 0) problems.push(`memory loaded: ${memory.join(", ")}`);
+  if (init.cwd === undefined || realpathOrSelf(init.cwd) !== realpathOrSelf(cwd)) {
+    problems.push(`the agent ran in ${init.cwd ?? "an unknown folder"}, not the workspace`);
+  }
+  return problems.length === 0 ? null : problems.join("; ");
+}
+
+function parseLine(line: string, run: AgentRun): void {
+  let event: unknown;
+  try {
+    event = JSON.parse(line);
+  } catch {
+    return; // Not every line has to be JSON; the transcript keeps it anyway.
+  }
+  if (typeof event !== "object" || event === null) return;
+  const record = event as Record<string, unknown>;
+  if (record.type === "system" && record.subtype === "init" && run.init === undefined) {
+    run.init = record as InitEvent;
+  } else if (record.type === "result") {
+    run.result = record as ResultEvent;
+  }
+}
+
+/** Starts the agent, saves its transcript and stderr, and enforces the timeout. */
+export function runAgent(opts: AgentOptions): Promise<AgentRun> {
+  const grace = opts.graceMs ?? DEFAULT_GRACE;
+  const started = Date.now();
+  const run: AgentRun = {
+    init: undefined,
+    result: undefined,
+    exitCode: null,
+    signal: null,
+    timedOut: false,
+    durationMs: 0,
+    spawnError: undefined,
+  };
+  const transcript = fs.createWriteStream(opts.transcriptFile);
+  const stderr = fs.createWriteStream(opts.stderrFile);
+
+  return new Promise((resolve) => {
+    const child = childProcess.spawn(opts.claude, agentArgs(opts), {
+      cwd: opts.cwd,
+      env: agentEnv(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    running.add(child);
+
+    const decoder = new stringDecoder.StringDecoder("utf8");
+    let pending = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      transcript.write(chunk);
+      pending += decoder.write(chunk);
+      let newline = pending.indexOf("\n");
+      while (newline !== -1) {
+        parseLine(pending.slice(0, newline), run);
+        pending = pending.slice(newline + 1);
+        newline = pending.indexOf("\n");
+      }
+    });
+    child.stderr.pipe(stderr, { end: false });
+
+    const timers: NodeJS.Timeout[] = [];
+    timers.push(
+      setTimeout(() => {
+        run.timedOut = true;
+        child.kill("SIGINT");
+        timers.push(
+          setTimeout(() => {
+            child.kill("SIGTERM");
+            timers.push(setTimeout(() => child.kill("SIGKILL"), grace.kill));
+          }, grace.term),
+        );
+      }, opts.timeoutSeconds * 1000),
+    );
+
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      for (const timer of timers) clearTimeout(timer);
+      running.delete(child);
+      pending += decoder.end();
+      if (pending.trim() !== "") parseLine(pending, run);
+      run.durationMs = Date.now() - started;
+      let open = 2;
+      const done = (): void => {
+        open -= 1;
+        if (open === 0) resolve(run);
+      };
+      transcript.end(done);
+      stderr.end(done);
+    };
+
+    child.on("error", (error) => {
+      run.spawnError = error.message;
+      finish();
+    });
+    child.on("close", (code, signal) => {
+      run.exitCode = code;
+      run.signal = signal;
+      finish();
+    });
+  });
+}

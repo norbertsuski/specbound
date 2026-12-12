@@ -372,28 +372,28 @@ None. Nothing user-facing changes, and existing `context/` folders, skills and t
 
 #### Automated
 
-- [x] 1.1 Type checking passes: `npm run typecheck`
-- [x] 1.2 All tests pass, including the new runner tests: `npm test`
-- [x] 1.3 The bundle is unchanged: `npm run check:bundle`
-- [x] 1.4 Repo validators pass
+- [x] 1.1 Type checking passes: `npm run typecheck` — 36b6032
+- [x] 1.2 All tests pass, including the new runner tests: `npm test` — 36b6032
+- [x] 1.3 The bundle is unchanged: `npm run check:bundle` — 36b6032
+- [x] 1.4 Repo validators pass — 36b6032
 
 #### Manual
 
-- [x] 1.5 Scenario README reads as a complete contract
+- [x] 1.5 Scenario README reads as a complete contract — 36b6032
 
 ### Phase 2: Agent driver and batch runner
 
 #### Automated
 
-- [ ] 2.1 Type checking passes: `npm run typecheck`
-- [ ] 2.2 All tests pass, including the fake-agent runner tests: `npm test`
-- [ ] 2.3 The bundle and offline guard are unchanged
-- [ ] 2.4 `.agent-runs/` is ignored
-- [ ] 2.5 Repo validators pass
+- [x] 2.1 Type checking passes: `npm run typecheck`
+- [x] 2.2 All tests pass, including the fake-agent runner tests: `npm test`
+- [x] 2.3 The bundle and offline guard are unchanged
+- [x] 2.4 `.agent-runs/` is ignored
+- [x] 2.5 Repo validators pass
 
 #### Manual
 
-- [ ] 2.6 Help text and run lines read clearly
+- [x] 2.6 Help text and run lines read clearly
 
 ### Phase 3: First scenarios and wiring
 
