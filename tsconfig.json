@@ -13,5 +13,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["cli/src", "cli/test"]
+  "include": ["cli/src", "cli/test", "scripts/agent-checks"]
 }

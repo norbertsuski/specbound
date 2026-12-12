@@ -1,0 +1,23 @@
+# Factory Log — repeatable-agent-checks
+
+> Append-only orchestration event ledger written by /sdd-run. Execution truth is plan.md ## Progress; retry, verification-source, and project-impact events are crash-safety inputs.
+
+## Run 1 — 2026-12-12
+
+- **Mode**: attended
+- **Entry state**: no change folder; created with /sdd-new, planned inline with /sdd-plan (research folded into planning), plan-review skipped by choice; 0/16 progress rows done
+- **Plan fingerprint**: `sha256:74ddc9af0985`
+- **Strategy**: single-agent
+- **Why**: Linear graph (no Depends on lines): P2's driver imports P1's scenario/workspace/grade modules and P3's scenarios and CI step need P2's runner. Write scopes overlap (package.json in P1 and P2) and each phase is moderate, so separate workers would cost more than they save. Attended, so execution is inline: a dispatched executor could not relay the per-phase manual pause or the commit-message approval.
+
+### Phases
+
+| Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
+|---|---|---|---|---|---|---|
+
+### Execution profile decisions
+
+- `P1 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=new pure-logic modules inside one repo-only subsystem, existing node:test/tsconfig patterns, no API/schema/security effect`
+- `P2 — profile=deep; tier=strong; model=inherited; effort=high; context=broad (carrier=inline, advisory); verification=independent; why=new integration with an external agent process (signals, stream parsing, isolation verification, concurrency, spend cap); a false pass would undermine S-03's proof`
+- `P3 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=fixtures, docs and validator/CI wiring following existing patterns, plus one live run`
+- `reviewer — profile=deep; tier=strong; model=to be resolved at dispatch; effort=high; context=broad; verification=independent; why=strongest implementation signal is deep (P2); no critical signal (no auth or secrets: credentials stay with the claude binary)`

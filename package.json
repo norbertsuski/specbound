@@ -18,7 +18,7 @@
   "scripts": {
     "bundle": "node cli/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test 'cli/test/*.test.ts'",
+    "test": "node --test 'cli/test/*.test.ts' 'scripts/agent-checks/test/*.test.ts'",
     "check:bundle": "node cli/build.mjs --check",
     "check:offline": "node cli/check-offline.mjs"
   },
