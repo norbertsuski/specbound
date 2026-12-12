@@ -1,6 +1,14 @@
 import * as assert from "node:assert/strict";
-import { test } from "node:test";
-import { packageVersion, run, runJson } from "./helpers.ts";
+import * as childProcess from "node:child_process";
+import * as path from "node:path";
+import { after, test } from "node:test";
+import { BUNDLE, makeTree, packageVersion, removeTree, run, runJson } from "./helpers.ts";
+
+const trees: string[] = [];
+
+after(() => {
+  for (const base of trees) removeTree(base);
+});
 
 test("--version prints the package.json version", () => {
   const result = run(["--version"]);
@@ -73,7 +81,56 @@ test("an unknown flag in --json mode exits 2 with an error document", () => {
 });
 
 test("a stray positional argument exits 2", () => {
-  const result = run(["--version", "extra"]);
+  const result = run(["roots", "extra"]);
   assert.equal(result.code, 2);
   assert.match(result.stderr, /unexpected argument 'extra'/);
+  // The first argument that is not an option names the command, wherever it stands.
+  const unknown = run(["--version", "extra"]);
+  assert.equal(unknown.code, 2);
+  assert.match(unknown.stderr, /unknown command 'extra'/);
+});
+
+test("options may come before the command", () => {
+  const result = run(["--json", "roots"]);
+  assert.equal(result.code, 0, result.stderr);
+  const doc = JSON.parse(result.stdout) as { command: string };
+  assert.equal(doc.command, "roots");
+});
+
+test("an option value error is a one-line message", () => {
+  const result = run(["roots", "--dir", "--json"]);
+  assert.equal(result.code, 2);
+  const doc = JSON.parse(result.stdout) as { command: string; error: { code: string; message: string } };
+  assert.equal(doc.command, "roots");
+  assert.equal(doc.error.code, "invalid-option-value");
+  assert.doesNotMatch(doc.error.message, /\n|\.\./);
+});
+
+test("too old a Node exits 2 with one 'specbound' prefix, in text and JSON", () => {
+  const base = makeTree({ "old-node.cjs": 'Object.defineProperty(process.versions, "node", { value: "20.1.0" });\n' });
+  trees.push(base);
+  const preload = path.join(base, "old-node.cjs");
+  const text = childProcess.spawnSync(process.execPath, ["-r", preload, BUNDLE, "--version"], { encoding: "utf8" });
+  assert.equal(text.status, 2);
+  assert.equal(text.stderr, "specbound needs Node.js 22 or later (found 20.1.0)\n");
+  const json = childProcess.spawnSync(process.execPath, ["-r", preload, BUNDLE, "--version", "--json"], { encoding: "utf8" });
+  assert.equal(json.status, 2);
+  assert.equal((JSON.parse(json.stdout) as { error: { code: string } }).error.code, "node-too-old");
+});
+
+test("a reader that closes early is not a crash", async () => {
+  // Enough roots that the JSON document is larger than a pipe buffer (64 KiB).
+  const spec: Record<string, string> = { ".git/": "" };
+  for (let index = 0; index < 1500; index += 1) spec[`project-${index}/context/.sdd.yml`] = "layout: flat\n";
+  const base = makeTree(spec);
+  trees.push(base);
+  const child = childProcess.spawn(process.execPath, [BUNDLE, "roots", "--json"], { cwd: base });
+  let stderr = "";
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    stderr += chunk;
+  });
+  child.stdout.once("data", () => child.stdout.destroy());
+  const code = await new Promise<number | null>((resolve) => child.on("close", (status) => resolve(status)));
+  assert.equal(code, 0, stderr);
+  assert.equal(stderr, "");
 });

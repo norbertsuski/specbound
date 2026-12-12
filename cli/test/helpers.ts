@@ -1,5 +1,5 @@
 // Test helpers. Tests run the committed bundle as a child process, because the bundle
-// is what users run. Rebuild it (`npm run build`) before running tests after a source change.
+// is what users run. Rebuild it (`npm run bundle`) before running tests after a source change.
 import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";

@@ -48,6 +48,8 @@ Verify with the Testing Strategy below. All four phases' automated checks run in
 - No runtime dependencies. A later slice may add a small pure-JS one if its plan justifies it.
 - No changes to the sibling `sdd-pm-toolkit` repo.
 - No stopping discovery at nested `.git` boundaries. Worktrees kept inside the repo (for example `.claude/worktrees/*`) show up as extra roots for both the skills' `find` and the CLI. Changing that needs the reference and the CLI changed together, in a later change.
+- No limit on how far `roots` walks. With no `.git` above cwd it walks everything under cwd, as the reference's `find` does; a guard for `$HOME` or `/` is a later change. (Added by the implementation review, F10.)
+- No support for folder names that are not valid UTF-8. On Linux such a folder is skipped with an `unreadable-folder` warning; `sdd-cli/SKILL.md` documents the limit. (Added by the implementation review, F10.)
 
 ## Implementation Approach
 
@@ -55,7 +57,7 @@ Get the build and output contract working first with the smallest command (`--ve
 
 ## Critical Implementation Details
 
-- **One file, three consumers.** `package.json` `bin.specbound` must point at `skills/sdd-cli/scripts/specbound.mjs`, the same committed file that skills and Codex/Cursor copies run. `files` must include it. There must be no `prepare`/`postinstall` script, so a git install never downloads devDependencies or builds anything.
+- **One file, three consumers.** `package.json` `bin.specbound` must point at `skills/sdd-cli/scripts/specbound.mjs`, the same committed file that skills and Codex/Cursor copies run. `files` must include it. There must be no script that makes npm prepare a git dependency (`build`, `prepare`, `prepack`, `preinstall`, `install`, `postinstall`) and no `workspaces`, so a git install never downloads devDependencies or builds anything. (The implementation review, F1, found that npm also prepares on `build`; the script is named `bundle`.)
 - **Deterministic bundle.** CI rebuilds and fails on any diff, so pin `esbuild` and `typescript` to exact versions with a committed `package-lock.json`, and bake the version from `package.json` into the bundle at build time (no timestamps or absolute paths in the output).
 - **Search start for `roots`.** Skills run `find .` from the repo root. The CLI is often run from a subfolder, so it starts at the nearest ancestor containing `.git` (file or folder, so worktrees count), or at `--dir` when given, or at the current folder when there is no `.git`. Otherwise the "nearest root" default could never pick an ancestor root.
 
@@ -73,7 +75,7 @@ Create the package, the TypeScript source layout, the bundle build and the share
 
 **Intent**: Make the repo root an npm package whose only installed file is the bundle, so `npm install -g github:norbertsuski/specbound` gives a `specbound` command without building anything.
 
-**Contract**: `name` `specbound`, `version` equal to `.claude-plugin/plugin.json` (0.8.0 after Phase 3), `private: true` (blocks accidental registry publish; git installs still work), `type: module`, `bin: { "specbound": "skills/sdd-cli/scripts/specbound.mjs" }`, `files: ["skills/sdd-cli/scripts/specbound.mjs"]`, `engines: { "node": ">=22" }`, no `dependencies`, exact-pinned `devDependencies` (`typescript`, `esbuild`, `@types/node`), and scripts `build`, `typecheck`, `test`, `check:bundle`. No `prepare`, `install` or `postinstall` script. `node_modules/` is already in `.gitignore`.
+**Contract**: `name` `specbound`, `version` equal to `.claude-plugin/plugin.json` (0.8.0 after Phase 3), `private: true` (blocks accidental registry publish; git installs still work), `type: module`, `bin: { "specbound": "skills/sdd-cli/scripts/specbound.mjs" }`, `files: ["skills/sdd-cli/scripts/specbound.mjs"]`, `engines: { "node": ">=22" }`, no `dependencies`, exact-pinned `devDependencies` (`typescript`, `esbuild`, `@types/node`), and scripts `bundle`, `typecheck`, `test`, `check:bundle`. No `build`, `prepare`, `prepack`, `preinstall`, `install` or `postinstall` script and no `workspaces`: npm prepares a git dependency that has any of them. `node_modules/` is already in `.gitignore`.
 
 #### 2. TypeScript config
 
@@ -104,7 +106,7 @@ Create the package, the TypeScript source layout, the bundle build and the share
 
 **Intent**: Produce the single file every consumer runs.
 
-**Contract**: esbuild with `bundle`, `platform: node`, `format: esm`, `target: node22`, a `#!/usr/bin/env node` banner and a one-line "generated from cli/src, do not edit" comment, the version injected through `define`, and no minification (so reviewers can read the diff). The output is committed with its executable bit set. `npm run check:bundle` rebuilds into a temporary path and fails if the result differs from the committed file.
+**Contract**: esbuild with `bundle`, `platform: node`, `format: esm`, `target: node22`, a `#!/usr/bin/env node` banner and a one-line "generated from cli/src, do not edit" comment, the version injected through `define`, and no minification (so reviewers can read the diff). The output is committed with its executable bit set. `npm run check:bundle` rebuilds in memory and fails if the result differs from the committed file or its executable bit is missing.
 
 #### 5. Unit tests for the contract
 
@@ -236,7 +238,7 @@ Make the CLI findable by people and agents, write the rule later skills use to c
 **Contract**:
 - **Lookup order:** `../sdd-cli/scripts/specbound.mjs` relative to the calling skill's folder, run as `node <path>`; else `specbound` on PATH; else not available.
 - **Node check:** `node --version` must report 22 or later; otherwise not available.
-- **Version match:** compare `specbound --version --json` with the version the skill expects, and warn without failing when they differ.
+- **Version match:** compare `specbound --version --json` with the version the skill expects, and warn without failing when it is older. A newer CLI gets no warning (the plugin's own bundle always moves ahead of the release a skill names); instead every result's `schema_version` must be `1`, and any other value counts as "did not run". (Reworded by the implementation review, F5: warning on every difference would warn on the plugin's own bundle after each release.)
 - **When not available:** the exact sentence skills print, naming the check that was skipped and how to install the CLI. Today's steps continue (FR-016).
 - **Output:** always call with `--json`, and treat exit 2 as "the check did not run", never as a pass.
 
@@ -292,7 +294,7 @@ Test the CLI on both promised platforms on every pull request, and make the repo
 
 **Intent**: Run the CLI's checks on Linux and macOS with the oldest and newest supported Node.
 
-**Contract**: A new `cli` job beside `validate-sdd-contracts`, with matrix `os: [ubuntu-latest, macos-latest]` × `node: ['22', 'lts/*']` and `fail-fast: false`. Steps: checkout, `actions/setup-node` with npm cache, `npm ci`, `npm run typecheck`, `npm test`, `npm run check:bundle`, `npm run check:offline`, then an install smoke test: `npm pack`, `npm install -g` of the tarball, `specbound --version` matches `package.json`, and `specbound roots --json` run in the repo exits 0.
+**Contract**: A new `cli` job beside `validate-sdd-contracts`, with matrix `os: [ubuntu-latest, macos-latest]` × `node: ['22', 'lts/*']` and `fail-fast: false`. Steps: checkout, `actions/setup-node` with npm cache, `npm ci`, `npm run typecheck`, `npm test`, `npm run check:bundle`, `npm run check:offline`, then an install smoke test: `npm install -g` from the checked-out commit as a git dependency (`git+file://`, `--offline` with an empty cache, so any attempt to prepare the package fails the step), `specbound --version` matches `package.json`, and `specbound roots --json` run in the repo exits 0. (The implementation review, F1, replaced the `npm pack` tarball, which skipped the git path users take.)
 
 #### 2. Offline guard
 
@@ -417,12 +419,12 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 
 #### Automated
 
-- [x] 4.1 All validators pass locally
-- [x] 4.2 Offline guard passes on the bundle
-- [x] 4.3 Offline guard catches an added `node:https` import
+- [x] 4.1 All validators pass locally — c8a00e7
+- [x] 4.2 Offline guard passes on the bundle — c8a00e7
+- [x] 4.3 Offline guard catches an added `node:https` import — c8a00e7
 - [ ] 4.4 All four `cli` matrix jobs and `validate-sdd-contracts` green on the pull request
 
 #### Manual
 
 - [ ] 4.5 `npm install -g github:norbertsuski/specbound` works on a clean machine after merge
-- [x] 4.6 A deliberate version mismatch makes `validate-structure.sh` fail clearly
+- [x] 4.6 A deliberate version mismatch makes `validate-structure.sh` fail clearly — c8a00e7

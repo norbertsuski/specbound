@@ -1,5 +1,5 @@
 // `specbound roots [--dir <path>] [--json]`: list context roots, read-only.
-import { type Command, EXIT_OK, SCHEMA_VERSION, printJson, printText, printWarning } from "../output.ts";
+import { type Command, EXIT_OK, SCHEMA_VERSION, printJson, printText, printWarning, printable } from "../output.ts";
 import { discover } from "../roots.ts";
 
 export const rootsCommand: Command = {
@@ -23,10 +23,13 @@ export const rootsCommand: Command = {
     }
 
     if (roots.length === 0) {
-      printText(`No context roots found under ${searchRoot}. Run /sdd-init to create one.`);
+      printText(`No context roots found under ${printable(searchRoot)}. Run /sdd-init to create one.`);
     } else {
-      const pathWidth = Math.max(...roots.map((root) => root.path.length));
-      const lines = roots.map((root) => {
+      // Folder names are escaped in text mode so a name cannot forge a line or a terminal
+      // escape. JSON output is escaped by JSON itself.
+      const shown = roots.map((root) => ({ ...root, path: printable(root.path), apps: root.apps.map(printable) }));
+      const pathWidth = Math.max(...shown.map((root) => root.path.length));
+      const lines = shown.map((root) => {
         const parts = [root.path.padEnd(pathWidth), root.layout.padEnd(6)];
         if (root.layout === "legacy") parts.push(`apps: ${root.apps.length > 0 ? root.apps.join(", ") : "(none)"}`);
         if (root.nearest) parts.push("(nearest)");
@@ -34,7 +37,7 @@ export const rootsCommand: Command = {
       });
       printText(lines.join("\n"));
     }
-    for (const warning of warnings) printWarning(`${warning.path}: ${warning.message}`);
+    for (const warning of warnings) printWarning(printable(`${warning.path}: ${warning.message}`));
     return EXIT_OK;
   },
 };

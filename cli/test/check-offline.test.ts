@@ -36,6 +36,13 @@ for (const line of [
   'export { request } from "node:http";',
   'const dns = await import("node:dns/promises");',
   'const cp = require("child_process");',
+  'return __require("https").get;',
+  'import { createRequire } from "node:module";',
+  'createRequire(import.meta.url)("child_process");',
+  'import * as inspector from "node:inspector";',
+  'import cluster from "node:cluster";',
+  'import { Worker } from "node:worker_threads";',
+  'process.binding("tcp_wrap");',
   'await fetch("https://example.com");',
   "new WebSocket(url);",
 ]) {

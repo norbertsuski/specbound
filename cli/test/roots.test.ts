@@ -1,9 +1,10 @@
 import * as assert from "node:assert/strict";
+import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { after, test } from "node:test";
-import { makeTree, removeTree, run, runJson } from "./helpers.ts";
+import { BUNDLE, makeTree, removeTree, run, runJson } from "./helpers.ts";
 
 interface RootDoc {
   path: string;
@@ -302,4 +303,89 @@ test("roots never writes: every path, size, mode and mtime is unchanged", () => 
   run(["roots", "--json"], base);
   run(["roots", "--dir", "teams"], base);
   assert.deepEqual(snapshot(), before);
+});
+
+test("symlink loops count as absent, never as an error", () => {
+  const base = tree({
+    ".git/": "",
+    "a/context/.sdd.yml": "",
+    "b/context/.sdd.yml": "",
+    "ok/context/.sdd.yml": FLAT,
+  });
+  fs.symlinkSync("loop", path.join(base, "a/context/loop"));
+  fs.symlinkSync("foundation", path.join(base, "b/context/foundation"));
+  const doc = roots(base);
+  assert.deepEqual(
+    doc.roots.map((root) => [root.path, root.layout, root.apps]),
+    [
+      ["a/context", "legacy", []],
+      ["b/context", "legacy", []],
+      ["ok/context", "flat", []],
+    ],
+  );
+  const bad = runJson(["roots", "--dir", path.join(base, "a/context/loop")], base);
+  assert.equal(bad.code, 2);
+  assert.equal(bad.doc.command, "roots");
+  assert.equal((bad.doc.error as { code: string }).code, "bad-dir");
+});
+
+test("a root folder that cannot be searched does not hide the other roots", (t) => {
+  if (process.getuid?.() === 0) {
+    t.skip("permissions do not apply when running as root");
+    return;
+  }
+  const base = tree({ ".git/": "", "team/context/.sdd.yml": FLAT, "team/context/foundation/": "", "ok/context/.sdd.yml": FLAT });
+  const locked = path.join(base, "team/context");
+  fs.chmodSync(locked, 0o444);
+  try {
+    const doc = roots(base);
+    assert.deepEqual(doc.roots.map((root) => root.path), ["ok/context", "team/context"]);
+    assert.ok(
+      doc.warnings.some((warning) => warning.code === "unreadable-marker" && warning.path === "team/context/.sdd.yml"),
+      JSON.stringify(doc.warnings),
+    );
+  } finally {
+    fs.chmodSync(locked, 0o755);
+  }
+});
+
+test("a marker that is not a regular file is not read", () => {
+  const base = tree({ ".git/": "", "context/foundation/": "" });
+  childProcess.execFileSync("mkfifo", [path.join(base, "context/.sdd.yml")]);
+  const result = childProcess.spawnSync(process.execPath, [BUNDLE, "roots", "--json"], {
+    cwd: base,
+    encoding: "utf8",
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 0, `exit ${String(result.status)} ${String(result.signal)} ${result.stderr}`);
+  const doc = JSON.parse(result.stdout) as RootsDoc;
+  assert.deepEqual(doc.roots, [{ path: "context", layout: "flat", apps: [], nearest: true }]);
+  assert.deepEqual(
+    doc.warnings.map((warning) => [warning.code, warning.path]),
+    [["unreadable-marker", "context/.sdd.yml"]],
+  );
+});
+
+test("--dir in the wrong letter case reports the stored case", (t) => {
+  const base = tree({ ".git/": "", "app/context/.sdd.yml": FLAT });
+  if (!fs.existsSync(path.join(base, "APP"))) {
+    t.skip("the file system is case-sensitive");
+    return;
+  }
+  const doc = roots(path.join(base, "app"), "--dir", path.join(base, "APP"));
+  assert.equal(doc.search_root, path.join(base, "app"));
+  assert.deepEqual(nearestOf(doc), ["context"]);
+});
+
+test("text output escapes control characters in folder names", () => {
+  const name = "x\nfake  flat  (nearest)\u001b[8m";
+  const base = tree({ ".git/": "" });
+  fs.mkdirSync(path.join(base, name, "context"), { recursive: true });
+  fs.writeFileSync(path.join(base, name, "context/.sdd.yml"), FLAT);
+  const text = run(["roots"], base);
+  assert.equal(text.code, 0, text.stderr);
+  assert.equal(text.stdout.trimEnd().split("\n").length, 1, text.stdout);
+  assert.ok(!text.stdout.includes("\u001b"));
+  assert.ok(text.stdout.includes("x\\x0afake  flat  (nearest)\\x1b[8m/context"), text.stdout);
+  assert.equal(roots(base).roots[0]?.path, `${name}/context`);
 });

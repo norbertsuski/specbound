@@ -23,7 +23,16 @@ description: >
 
 **What it is not (yet):** it does not validate `context/` folders or report the state of changes. Those commands come in later releases. Until then the skills do that work themselves, as they always have.
 
-The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run build`.
+The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run bundle`.
+
+## When invoked directly
+
+When the user asks for the CLI itself ("list context roots", "which specbound version is this"):
+
+1. Find the CLI as `references/running-the-cli.md` says: this skill's own `scripts/specbound.mjs` first, then `specbound` on PATH.
+2. Run the command they asked for with `--json`, from the user's project folder, not from this skill's folder. "List context roots" is `roots --json`.
+3. Summarise the result in a few lines: each root with its layout and apps, which one is nearest, and any warnings. On exit 2, report `error.message` and what would fix it.
+4. When the CLI is not available, say why (step 4 of the reference) and how to enable it.
 
 ## Running it
 
@@ -38,13 +47,13 @@ specbound --version
 
 The install downloads the repo and links the same bundled file as the `specbound` command. Nothing is built and no dependencies are installed. To pin a version, add `#<tag-or-commit>` to the URL.
 
-In GitHub Actions:
+In GitHub Actions, pin a commit (or a release tag) so a later change cannot alter your CI:
 
 ```yaml
 - uses: actions/setup-node@v4
   with:
     node-version: 22
-- run: npm install -g github:norbertsuski/specbound
+- run: npm install -g "github:norbertsuski/specbound#<commit-sha>"
 - run: specbound roots --json
 ```
 
@@ -58,7 +67,7 @@ Prints the version, for example `0.8.0`. With `--json`: `{ "schema_version": 1, 
 
 ### `specbound --help`, `specbound <command> --help`
 
-Prints usage to stdout and exits 0. Running `specbound` with no arguments does the same.
+Prints usage to stdout and exits 0. Running `specbound` with no arguments does the same. Options may go before or after the command name.
 
 ### `specbound roots [--dir <path>] [--json]`
 
@@ -77,7 +86,7 @@ context          flat    (nearest)
 posting/context  legacy  apps: assets, listing
 ```
 
-With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0. Warnings go to stderr.
+With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0. Warnings go to stderr. In text output, control characters in folder names are shown as `\xNN`, so a name cannot forge a line; JSON output carries the names unchanged.
 
 JSON output:
 
@@ -94,7 +103,12 @@ JSON output:
 }
 ```
 
-`path` is relative to `search_root`, with `/` separators (`.` is the search start itself). `search_root` is a real path, with symlinks resolved.
+`path` is relative to `search_root`, with `/` separators (`.` is the search start itself). `search_root` is a real path, with symlinks resolved and the letter case the file system stores.
+
+**Limits:**
+
+- With no `.git` above the current folder, the search starts at the current folder and walks everything below it, as the reference's `find` does. Run it from a project folder, or pass `--dir`, rather than from your home folder.
+- Folder names that are not valid UTF-8 are not supported. On Linux such a folder is skipped with an `unreadable-folder` warning, and roots below it are not listed.
 
 ## Output and exit codes
 
@@ -110,4 +124,4 @@ In text mode, results go to stdout, and errors and warnings to stderr. With `--j
 { "schema_version": 1, "command": "roots", "error": { "code": "bad-dir", "message": "--dir 'x' is not a folder" } }
 ```
 
-`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start`, `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (layout decided by folder structure).
+`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start` (the search folder or the current folder cannot be read), `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (the marker cannot be read or is not a regular file; layout decided by folder structure). A symlink loop or a folder that cannot be searched is treated as absent, never as an error.

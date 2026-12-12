@@ -317,7 +317,7 @@ plugin_version=$(json_version .claude-plugin/plugin.json)
 package_version=$( [[ -f package.json ]] && json_version package.json )
 [[ -n "$package_version" && "$package_version" == "$plugin_version" ]] \
   && ok "package.json version matches plugin.json ($plugin_version)" \
-  || err "package.json version '$package_version' does not match .claude-plugin/plugin.json '$plugin_version' (bump both, then npm run build)"
+  || err "package.json version '$package_version' does not match .claude-plugin/plugin.json '$plugin_version' (bump both, then npm run bundle)"
 grep -qF "\"specbound\": \"$BUNDLE\"" package.json 2>/dev/null \
   && ok "package.json bin.specbound points at $BUNDLE" \
   || err "package.json bin.specbound must be \"$BUNDLE\""
@@ -327,16 +327,22 @@ if [[ -f "$BUNDLE" ]]; then
     || err "$BUNDLE does not start with #!/usr/bin/env node"
   grep -qF "\"$package_version\"" "$BUNDLE" \
     && ok "$BUNDLE was built at version $package_version" \
-    || err "$BUNDLE does not carry version $package_version (run npm run build and commit it)"
+    || err "$BUNDLE does not carry version $package_version (run npm run bundle and commit it)"
 else
-  err "$BUNDLE is missing (run npm run build and commit it)"
+  err "$BUNDLE is missing (run npm run bundle and commit it)"
 fi
-grep -q '"dependencies"' package.json 2>/dev/null \
-  && err "package.json has runtime dependencies; the CLI must have none" \
+grep -qE '"(dependencies|optionalDependencies|peerDependencies|bundleDependencies|bundledDependencies)"[[:space:]]*:' package.json 2>/dev/null \
+  && err "package.json declares dependencies; the CLI must have none at runtime" \
   || ok "package.json has no runtime dependencies"
-grep -qE '"(prepare|preinstall|install|postinstall)"[[:space:]]*:' package.json 2>/dev/null \
-  && err "package.json has an install-time script; a git install must not build anything" \
-  || ok "package.json has no install-time scripts"
+# npm "prepares" a git dependency (installs devDependencies, runs scripts) when it has
+# any of these scripts or workspaces: see pacote's git fetcher.
+grep -qE '"(build|prepare|prepack|preinstall|install|postinstall|workspaces)"[[:space:]]*:' package.json 2>/dev/null \
+  && err "package.json has a script or workspaces that make npm build a git install (build, prepare, prepack, preinstall, install, postinstall)" \
+  || ok "package.json has nothing that makes a git install build"
+tests=$(find cli/test -name '*.test.ts' 2>/dev/null | wc -l | tr -d ' ')
+[[ "$tests" -gt 0 ]] \
+  && ok "cli/test has $tests test file(s) for npm test to run" \
+  || err "cli/test has no *.test.ts files; npm test would pass with zero tests"
 [[ ! -e bin ]] \
   && ok "no top-level bin/ (claude.ai and Cowork refuse plugins that have one)" \
   || err "top-level bin/ exists; claude.ai and Cowork refuse plugins that have one"

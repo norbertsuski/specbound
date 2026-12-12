@@ -16,7 +16,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node cli/build.mjs",
+    "bundle": "node cli/build.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test 'cli/test/*.test.ts'",
     "check:bundle": "node cli/build.mjs --check",

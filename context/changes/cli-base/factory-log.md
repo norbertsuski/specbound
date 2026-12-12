@@ -17,6 +17,7 @@
 | P1 CLI skeleton and build | inline | deep | inherited / high | done | 0 | bc29e60 |
 | P2 `specbound roots` | inline | standard | inherited / medium | done | 0 | 9326204 |
 | P3 Skill, shared reference and docs | inline | standard | inherited / medium | done | 0 | 8741bae |
+| P4 CI and guards | inline | standard | inherited / medium | done (4.4 pending CI, 4.5 after merge) | 0 | c8a00e7 |
 
 ### Execution profile decisions
 

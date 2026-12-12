@@ -29,7 +29,7 @@ const result = await esbuild.build({
   write: false,
   logLevel: "warning",
   banner: {
-    js: "#!/usr/bin/env node\n// Generated from cli/src by cli/build.mjs. Do not edit: change cli/src and run `npm run build`.",
+    js: "#!/usr/bin/env node\n// Generated from cli/src by cli/build.mjs. Do not edit: change cli/src and run `npm run bundle`.",
   },
   define: { __SPECBOUND_VERSION__: JSON.stringify(pkg.version) },
 });
@@ -44,13 +44,13 @@ if (check) {
     // reported below
   }
   if (committed === null) {
-    console.error(`check:bundle: ${outRel} is missing. Run \`npm run build\` and commit it.`);
+    console.error(`check:bundle: ${outRel} is missing. Run \`npm run bundle\` and commit it.`);
     process.exitCode = 1;
   } else if (committed !== text) {
-    console.error(`check:bundle: ${outRel} does not match cli/src. Run \`npm run build\` and commit it.`);
+    console.error(`check:bundle: ${outRel} does not match cli/src. Run \`npm run bundle\` and commit it.`);
     process.exitCode = 1;
   } else if ((fs.statSync(out).mode & 0o111) === 0) {
-    console.error(`check:bundle: ${outRel} is not executable. Run \`npm run build\` and commit it.`);
+    console.error(`check:bundle: ${outRel} is not executable. Run \`npm run bundle\` and commit it.`);
     process.exitCode = 1;
   } else {
     console.log(`check:bundle: ${outRel} matches cli/src (version ${pkg.version}).`);

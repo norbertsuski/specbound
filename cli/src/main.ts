@@ -6,6 +6,7 @@ import {
   CliError,
   EXIT_OK,
   SCHEMA_VERSION,
+  guardStdout,
   printJson,
   printText,
   reportError,
@@ -65,10 +66,11 @@ function commandHelpText(command: Command): string {
   );
 }
 
-/** Turns a parseArgs error into a usage error with a short message. */
+/** Turns a parseArgs error into a usage error with a short, one-line message. */
 function usageError(error: unknown): CliError {
   const code = (error as { code?: unknown }).code;
-  const message = error instanceof Error ? error.message : String(error);
+  const full = error instanceof Error ? error.message : String(error);
+  const message = (full.split("\n")[0] ?? full).replace(/\.$/, "");
   const quoted = /'([^']+)'/.exec(message)?.[1];
   const hint = "Run 'specbound --help' for usage.";
   if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
@@ -78,7 +80,7 @@ function usageError(error: unknown): CliError {
     return new CliError("unexpected-argument", `unexpected argument '${quoted ?? "?"}'. ${hint}`);
   }
   if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
-    return new CliError("invalid-option-value", `${message.split(". ")[0] ?? message}. ${hint}`);
+    return new CliError("invalid-option-value", `${message}. ${hint}`);
   }
   return new CliError("usage", `${message}. ${hint}`);
 }
@@ -97,8 +99,10 @@ export function main(argv: string[]): number {
     );
   }
 
-  const first = argv[0];
-  const named = first !== undefined && !first.startsWith("-") ? first : undefined;
+  // The command is the first argument that is not an option, so `specbound --json roots`
+  // works too. No global option takes a value, so nothing before it can be an option value.
+  const commandIndex = argv.findIndex((arg) => !arg.startsWith("-"));
+  const named = commandIndex === -1 ? undefined : argv[commandIndex];
   const command = named === undefined ? undefined : COMMANDS.find((candidate) => candidate.name === named);
   if (named !== undefined && command === undefined) {
     return reportError(
@@ -114,7 +118,7 @@ export function main(argv: string[]): number {
   let values: Record<string, string | boolean | undefined>;
   try {
     values = util.parseArgs({
-      args: command === undefined ? argv : argv.slice(1),
+      args: command === undefined ? argv : argv.filter((_, index) => index !== commandIndex),
       options,
       strict: true,
       allowPositionals: false,
@@ -153,11 +157,20 @@ export function main(argv: string[]): number {
     return EXIT_OK;
   }
 
+  let cwd: string;
   try {
-    return command.run({ values, json, cwd: process.cwd() });
+    cwd = process.cwd();
+  } catch {
+    return reportError(json, command.name, new CliError("unreadable-start", "the current folder no longer exists"));
+  }
+
+  try {
+    return command.run({ values, json, cwd });
   } catch (error) {
     if (error instanceof CliError) return reportError(json, command.name, error);
-    throw error;
+    // An unexpected failure means the command did not run: exit 2, never 1.
+    const message = error instanceof Error ? error.message : String(error);
+    return reportError(json, command.name, new CliError("internal-error", `internal error: ${message}`));
   }
 }
 
@@ -171,6 +184,7 @@ function run(argv: string[]): number {
   }
 }
 
+guardStdout();
 // exitCode, not process.exit(): stdout to a pipe is asynchronous on macOS, and exiting
 // early could cut the JSON document short.
 process.exitCode = run(process.argv.slice(2));

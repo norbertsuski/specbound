@@ -33,10 +33,18 @@ jobs:
       - run: npm test
       - run: npm run check:bundle
       - run: npm run check:offline
+      # Installs from git, the way users do. npm "prepares" a git dependency that has a
+      # build/prepare-style script (installs devDependencies, then builds); a global install
+      # that was prepared ends as a link into a deleted temp clone, while npm still exits 0.
+      # --offline with an empty cache keeps the install from fetching anything.
       - name: Install smoke test
         run: |
-          npm pack
-          npm install -g ./specbound-*.tgz
+          npm install -g "git+file://$PWD#$(git rev-parse HEAD)" --offline --cache "$RUNNER_TEMP/empty-npm-cache"
+          pkg="$(npm root -g)/specbound"
+          if [ -L "$pkg" ] || [ ! -d "$pkg" ] || [ -e "$pkg/node_modules" ]; then
+            echo "npm prepared the git install (devDependencies, build); see scripts/validate-structure.sh section 15"
+            exit 1
+          fi
           expected=$(node -p 'require("./package.json").version')
           actual=$(specbound --version)
           echo "specbound --version: $actual (package.json: $expected)"

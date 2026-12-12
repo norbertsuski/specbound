@@ -331,7 +331,7 @@ Attended runs preserve every composed skill's human gates. Unattended runs (`--a
 
 ## Notes
 
-- Versioning is manual — bump `version` in `.claude-plugin/plugin.json` and `package.json` (they must match) before publishing an update, then `npm run build`.
+- Versioning is manual — bump `version` in `.claude-plugin/plugin.json` and `package.json` (they must match) before publishing an update, then `npm run bundle`.
 - A few skills reference `/sdd-*` commands that are not shipped here (the optional `sdd-contract`). `sdd-help` documents them as not-installed; the conceptual step still exists in the method, the command just isn't in this plugin.
 - Origin of these skills: extracted from an internal team plugin and genericized for standalone use.
 
@@ -346,7 +346,7 @@ python3 scripts/validate-tracing-samples.py
 npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
 
-The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run build` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.
+The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run bundle` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.
 
 If Specbound helps you ship, a ⭐ on GitHub helps other people find it.
 

@@ -41,12 +41,31 @@ export function byteOrder(a: string, b: string): number {
   return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 }
 
+// Stat helpers never throw: a missing path, a symlink loop (ELOOP) or a folder we may not
+// search (EACCES) all read as "not there", so one bad entry never stops the whole walk.
 function lstat(target: string): fs.Stats | undefined {
-  return fs.lstatSync(target, { throwIfNoEntry: false });
+  try {
+    return fs.lstatSync(target, { throwIfNoEntry: false });
+  } catch {
+    return undefined;
+  }
+}
+
+function stat(target: string): fs.Stats | undefined {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false });
+  } catch {
+    return undefined;
+  }
 }
 
 function isFolder(target: string): boolean {
-  return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true;
+  return stat(target)?.isDirectory() === true;
+}
+
+/** Real path with the case the file system stores (macOS is case-insensitive). */
+function realPath(target: string): string {
+  return fs.realpathSync.native(target);
 }
 
 function isSameOrInside(child: string, parent: string): boolean {
@@ -76,30 +95,42 @@ export function searchStart(cwd: string, dir: string | undefined): string {
     }
     try {
       fs.accessSync(resolved, fs.constants.R_OK | fs.constants.X_OK);
+      return realPath(resolved);
     } catch {
       throw new CliError("bad-dir", `--dir '${dir}' cannot be read`);
     }
-    return fs.realpathSync(resolved);
   }
   let folder = cwd;
   for (;;) {
-    if (lstat(path.join(folder, ".git")) !== undefined) return fs.realpathSync(folder);
+    if (lstat(path.join(folder, ".git")) !== undefined) return realPath(folder);
     const parent = path.dirname(folder);
-    if (parent === folder) return fs.realpathSync(cwd);
+    if (parent === folder) return realPath(cwd);
     folder = parent;
   }
 }
 
 function readLayout(root: string, relative: string, warnings: Warning[]): Layout {
+  const marker = path.join(root, MARKER);
+  const markerPath = relative === "." ? MARKER : `${relative}/${MARKER}`;
   let text = "";
-  try {
-    text = fs.readFileSync(path.join(root, MARKER), "utf8");
-  } catch (error) {
+  const info = stat(marker);
+  // Only a regular file is read: a FIFO named .sdd.yml would block the read forever.
+  if (info === undefined || !info.isFile()) {
     warnings.push({
       code: "unreadable-marker",
-      path: relative === "." ? MARKER : `${relative}/${MARKER}`,
-      message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`,
+      path: markerPath,
+      message: `${info === undefined ? "cannot read the marker" : "the marker is not a regular file"}; layout decided by folder structure`,
     });
+  } else {
+    try {
+      text = fs.readFileSync(marker, "utf8");
+    } catch (error) {
+      warnings.push({
+        code: "unreadable-marker",
+        path: markerPath,
+        message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`,
+      });
+    }
   }
   return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
 }
@@ -147,8 +178,14 @@ function markNearest(roots: Root[], searchRoot: string, cwd: string): void {
 
 /** Finds every context root under the search start. Never writes anything. */
 export function discover(cwd: string, dir: string | undefined): Discovery {
+  // Resolve cwd first: once it resolves, so do its ancestors in searchStart.
+  let realCwd: string;
+  try {
+    realCwd = realPath(cwd);
+  } catch (error) {
+    throw new CliError("unreadable-start", `cannot resolve the current folder (${errorText(error)})`);
+  }
   const searchRoot = searchStart(cwd, dir);
-  const realCwd = fs.realpathSync(cwd);
   const roots: Root[] = [];
   const warnings: Warning[] = [];
 

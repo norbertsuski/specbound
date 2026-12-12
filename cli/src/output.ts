@@ -67,7 +67,25 @@ export function reportError(json: boolean, command: string | null, error: CliErr
       error: { code: error.code, message: error.message },
     });
   } else {
-    process.stderr.write(`specbound: ${error.message}\n`);
+    const message = error.message.startsWith("specbound ") ? error.message : `specbound: ${error.message}`;
+    process.stderr.write(`${message}\n`);
   }
   return EXIT_NOT_RUN;
+}
+
+/**
+ * Keeps a closed reader from turning into a crash. When stdout's reader goes away
+ * (`specbound roots --json | head -c 10`), the write fails with EPIPE: the result was
+ * produced, so keep the command's exit code and stop quietly. Any other stdout failure
+ * means the output did not arrive: exit 2.
+ */
+export function guardStdout(): void {
+  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
+    if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+  });
+}
+
+/** Makes a name safe for a terminal: control characters become \xNN (text mode only). */
+export function printable(text: string): string {
+  return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
 }

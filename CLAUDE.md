@@ -32,7 +32,7 @@ All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line nee
 - Shared material is referenced by relative path across skills, e.g. `../sdd-shape/references/context-resolution.md`, `plain-mode.md`, `prd-schema.md`. Those links must also work after users `cp -R` the `sdd-*` folders into Codex/Cursor skill dirs, so keep links relative, never absolute or plugin-root-based.
 - Skills read/write artifacts under the user's `$CONTEXT_ROOT` (the `context/` folder: `changes/`, `foundation/<slug>/`, `estimates/`, `archive/`). Path resolution is defined once in `sdd-shape/references/context-resolution.md`; reuse it instead of hardcoding paths.
 - Orchestration contracts live in `skills/sdd-run/references/` (execution profiles, run-result contract, verification freshness, worker contract, log format) and `skills/sdd-project-run/references/` (project state, project-log format, `eval-cases.md`). Layer boundary: `/sdd-run` = one change; `/sdd-project-run` = whole roadmap and the only caller of `/sdd-run`.
-- Never hand-edit `skills/sdd-cli/scripts/specbound.mjs`: change `cli/src`, run `npm run build`, and commit both. CI fails when the bundle and the source differ. Skills call the CLI only as `skills/sdd-cli/references/running-the-cli.md` says.
+- Never hand-edit `skills/sdd-cli/scripts/specbound.mjs`: change `cli/src`, run `npm run bundle`, and commit both. CI fails when the bundle and the source differ. Skills call the CLI only as `skills/sdd-cli/references/running-the-cli.md` says.
 - Bootstrapper config (`sdd-bootstrapper/references/bootstrapper-config.yaml`) must only name starters present in `sdd-tech-stack-selector/references/starter-registry.yaml`.
 
 ## Adding or changing a skill: keep these in sync
@@ -47,7 +47,7 @@ All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line nee
 
 ## Versioning and release
 
-Versioning is manual: bump `version` in `.claude-plugin/plugin.json` and `package.json` (semver, kept equal) and run `npm run build` in the same commit as a user-visible skill change, otherwise `/plugin update` will not pick it up. There is no CHANGELOG; history is in `git log`. Release = merge to `main`, then users run `/plugin marketplace update` and `/plugin update`.
+Versioning is manual: bump `version` in `.claude-plugin/plugin.json` and `package.json` (semver, kept equal) and run `npm run bundle` in the same commit as a user-visible skill change, otherwise `/plugin update` will not pick it up. There is no CHANGELOG; history is in `git log`. Release = merge to `main`, then users run `/plugin marketplace update` and `/plugin update`.
 
 ## Commit style
 

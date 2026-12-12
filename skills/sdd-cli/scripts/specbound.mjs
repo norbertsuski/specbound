@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generated from cli/src by cli/build.mjs. Do not edit: change cli/src and run `npm run build`.
+// Generated from cli/src by cli/build.mjs. Do not edit: change cli/src and run `npm run bundle`.
 
 // cli/src/main.ts
 import * as util from "node:util";
@@ -35,10 +35,19 @@ function reportError(json, command, error) {
       error: { code: error.code, message: error.message }
     });
   } else {
-    process.stderr.write(`specbound: ${error.message}
+    const message = error.message.startsWith("specbound ") ? error.message : `specbound: ${error.message}`;
+    process.stderr.write(`${message}
 `);
   }
   return EXIT_NOT_RUN;
+}
+function guardStdout() {
+  process.stdout.on("error", (error) => {
+    if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+  });
+}
+function printable(text) {
+  return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
 }
 
 // cli/src/roots.ts
@@ -51,10 +60,24 @@ function byteOrder(a, b) {
   return Buffer.compare(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 }
 function lstat(target) {
-  return fs.lstatSync(target, { throwIfNoEntry: false });
+  try {
+    return fs.lstatSync(target, { throwIfNoEntry: false });
+  } catch {
+    return void 0;
+  }
+}
+function stat(target) {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false });
+  } catch {
+    return void 0;
+  }
 }
 function isFolder(target) {
-  return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true;
+  return stat(target)?.isDirectory() === true;
+}
+function realPath(target) {
+  return fs.realpathSync.native(target);
 }
 function isSameOrInside(child, parent) {
   if (child === parent) return true;
@@ -76,29 +99,40 @@ function searchStart(cwd, dir) {
     }
     try {
       fs.accessSync(resolved, fs.constants.R_OK | fs.constants.X_OK);
+      return realPath(resolved);
     } catch {
       throw new CliError("bad-dir", `--dir '${dir}' cannot be read`);
     }
-    return fs.realpathSync(resolved);
   }
   let folder = cwd;
   for (; ; ) {
-    if (lstat(path.join(folder, ".git")) !== void 0) return fs.realpathSync(folder);
+    if (lstat(path.join(folder, ".git")) !== void 0) return realPath(folder);
     const parent = path.dirname(folder);
-    if (parent === folder) return fs.realpathSync(cwd);
+    if (parent === folder) return realPath(cwd);
     folder = parent;
   }
 }
 function readLayout(root, relative2, warnings) {
+  const marker = path.join(root, MARKER);
+  const markerPath = relative2 === "." ? MARKER : `${relative2}/${MARKER}`;
   let text = "";
-  try {
-    text = fs.readFileSync(path.join(root, MARKER), "utf8");
-  } catch (error) {
+  const info = stat(marker);
+  if (info === void 0 || !info.isFile()) {
     warnings.push({
       code: "unreadable-marker",
-      path: relative2 === "." ? MARKER : `${relative2}/${MARKER}`,
-      message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`
+      path: markerPath,
+      message: `${info === void 0 ? "cannot read the marker" : "the marker is not a regular file"}; layout decided by folder structure`
     });
+  } else {
+    try {
+      text = fs.readFileSync(marker, "utf8");
+    } catch (error) {
+      warnings.push({
+        code: "unreadable-marker",
+        path: markerPath,
+        message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`
+      });
+    }
   }
   return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
 }
@@ -132,8 +166,13 @@ function markNearest(roots, searchRoot, cwd) {
   if (best !== void 0 && !tied) best.nearest = true;
 }
 function discover(cwd, dir) {
+  let realCwd;
+  try {
+    realCwd = realPath(cwd);
+  } catch (error) {
+    throw new CliError("unreadable-start", `cannot resolve the current folder (${errorText(error)})`);
+  }
   const searchRoot = searchStart(cwd, dir);
-  const realCwd = fs.realpathSync(cwd);
   const roots = [];
   const warnings = [];
   try {
@@ -186,10 +225,11 @@ var rootsCommand = {
       return EXIT_OK;
     }
     if (roots.length === 0) {
-      printText(`No context roots found under ${searchRoot}. Run /sdd-init to create one.`);
+      printText(`No context roots found under ${printable(searchRoot)}. Run /sdd-init to create one.`);
     } else {
-      const pathWidth = Math.max(...roots.map((root) => root.path.length));
-      const lines = roots.map((root) => {
+      const shown = roots.map((root) => ({ ...root, path: printable(root.path), apps: root.apps.map(printable) }));
+      const pathWidth = Math.max(...shown.map((root) => root.path.length));
+      const lines = shown.map((root) => {
         const parts = [root.path.padEnd(pathWidth), root.layout.padEnd(6)];
         if (root.layout === "legacy") parts.push(`apps: ${root.apps.length > 0 ? root.apps.join(", ") : "(none)"}`);
         if (root.nearest) parts.push("(nearest)");
@@ -197,7 +237,7 @@ var rootsCommand = {
       });
       printText(lines.join("\n"));
     }
-    for (const warning of warnings) printWarning(`${warning.path}: ${warning.message}`);
+    for (const warning of warnings) printWarning(printable(`${warning.path}: ${warning.message}`));
     return EXIT_OK;
   }
 };
@@ -250,7 +290,8 @@ function commandHelpText(command) {
 }
 function usageError(error) {
   const code = error.code;
-  const message = error instanceof Error ? error.message : String(error);
+  const full = error instanceof Error ? error.message : String(error);
+  const message = (full.split("\n")[0] ?? full).replace(/\.$/, "");
   const quoted = /'([^']+)'/.exec(message)?.[1];
   const hint = "Run 'specbound --help' for usage.";
   if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
@@ -260,7 +301,7 @@ function usageError(error) {
     return new CliError("unexpected-argument", `unexpected argument '${quoted ?? "?"}'. ${hint}`);
   }
   if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") {
-    return new CliError("invalid-option-value", `${message.split(". ")[0] ?? message}. ${hint}`);
+    return new CliError("invalid-option-value", `${message}. ${hint}`);
   }
   return new CliError("usage", `${message}. ${hint}`);
 }
@@ -276,8 +317,8 @@ function main(argv) {
       )
     );
   }
-  const first = argv[0];
-  const named = first !== void 0 && !first.startsWith("-") ? first : void 0;
+  const commandIndex = argv.findIndex((arg) => !arg.startsWith("-"));
+  const named = commandIndex === -1 ? void 0 : argv[commandIndex];
   const command = named === void 0 ? void 0 : COMMANDS.find((candidate) => candidate.name === named);
   if (named !== void 0 && command === void 0) {
     return reportError(
@@ -290,7 +331,7 @@ function main(argv) {
   let values;
   try {
     values = util.parseArgs({
-      args: command === void 0 ? argv : argv.slice(1),
+      args: command === void 0 ? argv : argv.filter((_, index) => index !== commandIndex),
       options,
       strict: true,
       allowPositionals: false
@@ -326,11 +367,18 @@ function main(argv) {
     }
     return EXIT_OK;
   }
+  let cwd;
   try {
-    return command.run({ values, json, cwd: process.cwd() });
+    cwd = process.cwd();
+  } catch {
+    return reportError(json, command.name, new CliError("unreadable-start", "the current folder no longer exists"));
+  }
+  try {
+    return command.run({ values, json, cwd });
   } catch (error) {
     if (error instanceof CliError) return reportError(json, command.name, error);
-    throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    return reportError(json, command.name, new CliError("internal-error", `internal error: ${message}`));
   }
 }
 function run(argv) {
@@ -341,6 +389,7 @@ function run(argv) {
     return reportError(argv.includes("--json"), null, new CliError("internal-error", `internal error: ${message}`));
   }
 }
+guardStdout();
 process.exitCode = run(process.argv.slice(2));
 export {
   main
