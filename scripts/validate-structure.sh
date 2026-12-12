@@ -337,7 +337,11 @@ fi
 if command -v python3 >/dev/null 2>&1; then
   package_problems=$(python3 - <<'PY' 2>&1
 import json
-pkg = json.load(open("package.json"))
+try:
+    pkg = json.load(open("package.json"))
+except (OSError, ValueError) as error:
+    print(f"cannot be read as JSON ({type(error).__name__})")
+    raise SystemExit
 kinds = ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies", "bundledDependencies"]
 for kind in kinds:
     if pkg.get(kind):
@@ -359,7 +363,7 @@ else
 fi
 [[ -z "$package_problems" ]] \
   && ok "package.json has no runtime dependencies and nothing that makes a git install build" \
-  || err "package.json $(echo "$package_problems" | paste -sd ';' - | sed 's/;/; /g')"
+  || err "package.json ${package_problems//$'\n'/; }"
 # Same files as the npm test glob ('cli/test/*.test.ts'), which does not recurse.
 tests=$(find cli/test -maxdepth 1 -name '*.test.ts' 2>/dev/null | wc -l | tr -d ' ')
 [[ "$tests" -gt 0 ]] \

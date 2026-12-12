@@ -85,6 +85,11 @@ function usageError(error: unknown): CliError {
   return new CliError("usage", `${message}. ${hint}`);
 }
 
+/** `--name` forms of every command's own options, for a clear error when the command is missing. */
+const COMMAND_ONLY_OPTIONS: ReadonlySet<string> = new Set(
+  COMMANDS.flatMap((command) => Object.keys(command.options).map((name) => `--${name}`)),
+);
+
 /** `--name` and `-x` forms of every option, of any command, that takes a value. */
 const VALUE_OPTIONS: ReadonlySet<string> = new Set(
   COMMANDS.flatMap((command) =>
@@ -131,6 +136,19 @@ export function main(argv: string[]): number {
       null,
       new CliError("unknown-command", `unknown command '${named}'. Run 'specbound --help' for usage.`),
     );
+  }
+
+  if (command === undefined) {
+    const orphan = argv.find((arg) => COMMAND_ONLY_OPTIONS.has(arg.split("=")[0] ?? ""));
+    if (orphan !== undefined) {
+      const name = orphan.split("=")[0] ?? orphan;
+      const owner = COMMANDS.find((entry) => Object.keys(entry.options).some((key) => `--${key}` === name));
+      return reportError(
+        wantsJson,
+        null,
+        new CliError("usage", `'${name}' needs a command, as in 'specbound ${owner?.name ?? "<command>"} ${name} …'. Run 'specbound --help' for usage.`),
+      );
+    }
   }
 
   // No command takes `multiple` options, so every value is a string, a boolean or absent.

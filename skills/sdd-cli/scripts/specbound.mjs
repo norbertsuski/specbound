@@ -35,16 +35,17 @@ function reportError(json, command, error) {
       error: { code: error.code, message: error.message }
     });
   } else {
-    const message = error.message.startsWith("specbound ") ? error.message : `specbound: ${error.message}`;
-    process.stderr.write(`${message}
+    const text = printable(error.message);
+    process.stderr.write(`${text.startsWith("specbound ") ? text : `specbound: ${text}`}
 `);
   }
   return EXIT_NOT_RUN;
 }
+var READER_GONE = /* @__PURE__ */ new Set(["EPIPE", "ENOTCONN", "ECONNRESET"]);
 function guardOutput() {
   for (const stream of [process.stdout, process.stderr]) {
     stream.on("error", (error) => {
-      if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+      if (!READER_GONE.has(error.code ?? "")) process.exitCode = EXIT_NOT_RUN;
     });
   }
 }
@@ -320,6 +321,9 @@ function usageError(error) {
   }
   return new CliError("usage", `${message}. ${hint}`);
 }
+var COMMAND_ONLY_OPTIONS = new Set(
+  COMMANDS.flatMap((command) => Object.keys(command.options).map((name) => `--${name}`))
+);
 var VALUE_OPTIONS = new Set(
   COMMANDS.flatMap(
     (command) => Object.entries(command.options).filter(([, option]) => option.type === "string").flatMap(([name, option]) => [`--${name}`, ...option.short === void 0 ? [] : [`-${option.short}`]])
@@ -354,6 +358,18 @@ function main(argv) {
       null,
       new CliError("unknown-command", `unknown command '${named}'. Run 'specbound --help' for usage.`)
     );
+  }
+  if (command === void 0) {
+    const orphan = argv.find((arg) => COMMAND_ONLY_OPTIONS.has(arg.split("=")[0] ?? ""));
+    if (orphan !== void 0) {
+      const name = orphan.split("=")[0] ?? orphan;
+      const owner = COMMANDS.find((entry) => Object.keys(entry.options).some((key) => `--${key}` === name));
+      return reportError(
+        wantsJson,
+        null,
+        new CliError("usage", `'${name}' needs a command, as in 'specbound ${owner?.name ?? "<command>"} ${name} …'. Run 'specbound --help' for usage.`)
+      );
+    }
   }
   const options = command === void 0 ? GLOBAL_OPTIONS : { ...COMMAND_OPTIONS, ...command.options };
   let values;

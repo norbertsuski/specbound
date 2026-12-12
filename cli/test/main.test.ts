@@ -179,3 +179,36 @@ test("an unexpected failure is internal-error, exit 2, naming the command", () =
   const doc = JSON.parse(json.stdout) as { command: string; error: { code: string; message: string } };
   assert.deepEqual([doc.command, doc.error.code, doc.error.message], ["roots", "internal-error", "internal error: boom"]);
 });
+
+test("a command's option without the command names the command it needs", () => {
+  const result = run(["--dir", "x"]);
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /'--dir' needs a command, as in 'specbound roots --dir …'/);
+});
+
+test("text-mode error messages escape control characters from user input", () => {
+  const result = run(["roots", "--dir", "x\u001b[2Jy"]);
+  assert.equal(result.code, 2);
+  assert.ok(!result.stderr.includes("\u001b"), JSON.stringify(result.stderr));
+  assert.match(result.stderr, /x\\x1b\[2Jy/);
+});
+
+test("a reader that closes early never turns into exit 2 (repeated: macOS socketpairs vary)", async () => {
+  // A Node parent's stdio on macOS is a socketpair: a closed reader gives EPIPE, ENOTCONN or
+  // ECONNRESET at random. Repeat so a code the guard misses shows up here, not as a CI flake.
+  const base = makeTree({ ".git/": "" });
+  trees.push(base);
+  for (let index = 0; index < 1500; index += 1) {
+    const root = path.join(base, `p-${index}`, "context");
+    fs.mkdirSync(root, { recursive: true });
+    fs.symlinkSync("missing.yml", path.join(root, ".sdd.yml"));
+  }
+  const codes: (number | null)[] = [];
+  for (let round = 0; round < 15; round += 1) {
+    const child = childProcess.spawn(process.execPath, [BUNDLE, "roots"], { cwd: base, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.once("data", () => child.stdout.destroy());
+    child.stderr.once("data", () => child.stderr.destroy());
+    codes.push(await new Promise<number | null>((resolve) => child.on("close", (status) => resolve(status))));
+  }
+  assert.deepEqual(codes, codes.map(() => 0));
+});

@@ -67,22 +67,29 @@ export function reportError(json: boolean, command: string | null, error: CliErr
       error: { code: error.code, message: error.message },
     });
   } else {
-    const message = error.message.startsWith("specbound ") ? error.message : `specbound: ${error.message}`;
-    process.stderr.write(`${message}\n`);
+    // Messages can echo user input (a --dir value, a command name): escape it for the terminal.
+    const text = printable(error.message);
+    process.stderr.write(`${text.startsWith("specbound ") ? text : `specbound: ${text}`}\n`);
   }
   return EXIT_NOT_RUN;
 }
 
 /**
+ * Error codes that mean the reader went away. A pipe gives EPIPE; on macOS a Node parent's
+ * stdio is a socketpair, which can give ENOTCONN or ECONNRESET instead.
+ */
+const READER_GONE: ReadonlySet<string> = new Set(["EPIPE", "ENOTCONN", "ECONNRESET"]);
+
+/**
  * Keeps a closed reader from turning into a crash, on stdout and stderr alike. When the
- * reader goes away (`specbound roots --json | head -c 10`, or `2>&1 | head`), the write
- * fails with EPIPE: the result was produced, so keep the command's exit code and stop
- * quietly. Any other output failure means the output did not arrive: exit 2.
+ * reader goes away (`specbound roots --json | head -c 10`, or `2>&1 | head`), the result
+ * was produced, so keep the command's exit code and stop quietly. Any other output
+ * failure means the output did not arrive: exit 2.
  */
 export function guardOutput(): void {
   for (const stream of [process.stdout, process.stderr]) {
     stream.on("error", (error: NodeJS.ErrnoException) => {
-      if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+      if (!READER_GONE.has(error.code ?? "")) process.exitCode = EXIT_NOT_RUN;
     });
   }
 }

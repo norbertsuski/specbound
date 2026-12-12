@@ -198,3 +198,40 @@ All eight items below were fixed in the next commit, with tests (56 → 59), del
 - **Location**: cli/src/main.ts, cli/src/output.ts (`printable`)
 - **Fix**: A test forces an unexpected failure in text and JSON mode (exit 2, `internal-error`, command named); `printable` doubles backslashes.
 - **Decision**: FIXED
+
+## Third pass: delta review of e656955..626e730
+
+- **Date**: 2026-12-12
+- **Verdict**: NEEDS ATTENTION (W1, W2, O1–O6 all confirmed FIXED; one new warning)
+- **Evidence**: one independent reviewer agent; PR #7 CI at 626e730 red on `cli (macos-latest, node lts/*)` (the stderr early-close test exited 2).
+
+All four items below were fixed in the next commit (tests 59 → 62). This pass is stale after those fixes; a final review of that delta decides the verification snapshot.
+
+### N1 — On macOS a closed reader can give ENOTCONN, not EPIPE
+
+- **Severity**: ⚠️ WARNING (turned a required CI job red)
+- **Location**: cli/src/output.ts (`guardOutput`)
+- **Detail**: A Node parent's stdio on macOS is a socketpair; a closed reader gave ENOTCONN in about 5% of runs (reproduced 2/40 on stderr, 3/40 on stdout), which the guard turned into exit 2. Affects stdout as well as stderr.
+- **Fix**: EPIPE, ENOTCONN and ECONNRESET all mean "the reader went away"; a test repeats the early close 15 times on both streams (it caught an EPIPE-only guard 2 times in 3 locally).
+- **Decision**: FIXED
+
+### N2 — Validator message joining and invalid JSON
+
+- **Severity**: OBSERVATION
+- **Location**: scripts/validate-structure.sh section 15
+- **Fix**: Join problems with `; ` without touching their text; invalid or missing package.json gives one line ("cannot be read as JSON").
+- **Decision**: FIXED
+
+### N3 — `specbound --dir x` says "unknown option"
+
+- **Severity**: OBSERVATION
+- **Location**: cli/src/main.ts
+- **Fix**: A command's option with no command says which command it needs; test.
+- **Decision**: FIXED
+
+### N4 — Text-mode errors echo user input unescaped
+
+- **Severity**: OBSERVATION (pre-existing)
+- **Location**: cli/src/output.ts (`reportError`)
+- **Fix**: Text-mode error messages go through `printable`; test with an ESC in `--dir`.
+- **Decision**: FIXED
