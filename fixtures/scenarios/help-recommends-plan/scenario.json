@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "description": "/sdd-help on a project with a roadmap and no change yet names /sdd-plan for its one ready slice and writes nothing",
+  "prompt": "/specbound:sdd-help recipe-box",
+  "runs": 3,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Bash"],
+  "model": "sonnet",
+  "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.5, "batch_budget_usd": 1.5 },
+  "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
+  "checks": [
+    { "type": "output", "expect": "match", "pattern": "/sdd-plan save-recipes" },
+    { "type": "no-writes" }
+  ]
+}

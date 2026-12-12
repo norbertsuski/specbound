@@ -13,8 +13,9 @@
 # What this does NOT prove: that an agent following the skills makes these
 # decisions, or that a contradicting rule was not added elsewhere. The functions
 # are a hand-written model of the prose. Agent behaviour is described by the
-# prompt fixtures in skills/sdd-project-run/references/eval-cases.md, which
-# nothing runs automatically.
+# prompt fixtures in skills/sdd-project-run/references/eval-cases.md. Cases with
+# a scenario under fixtures/scenarios/ can be run against a real agent, on demand,
+# with npm run eval:agents.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1

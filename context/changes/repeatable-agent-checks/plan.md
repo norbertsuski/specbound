@@ -385,26 +385,26 @@ None. Nothing user-facing changes, and existing `context/` folders, skills and t
 
 #### Automated
 
-- [x] 2.1 Type checking passes: `npm run typecheck`
-- [x] 2.2 All tests pass, including the fake-agent runner tests: `npm test`
-- [x] 2.3 The bundle and offline guard are unchanged
-- [x] 2.4 `.agent-runs/` is ignored
-- [x] 2.5 Repo validators pass
+- [x] 2.1 Type checking passes: `npm run typecheck` — 2d7251c
+- [x] 2.2 All tests pass, including the fake-agent runner tests: `npm test` — 2d7251c
+- [x] 2.3 The bundle and offline guard are unchanged — 2d7251c
+- [x] 2.4 `.agent-runs/` is ignored — 2d7251c
+- [x] 2.5 Repo validators pass — 2d7251c
 
 #### Manual
 
-- [x] 2.6 Help text and run lines read clearly
+- [x] 2.6 Help text and run lines read clearly — 2d7251c
 
 ### Phase 3: First scenarios and wiring
 
 #### Automated
 
-- [ ] 3.1 Both scenario files are valid: `npm run eval:agents -- --dry-run`
-- [ ] 3.2 Type checking and tests pass
-- [ ] 3.3 The bundle and offline guard are unchanged
-- [ ] 3.4 Repo validators pass, including the new section 17
+- [x] 3.1 Both scenario files are valid: `npm run eval:agents -- --dry-run`
+- [x] 3.2 Type checking and tests pass
+- [x] 3.3 The bundle and offline guard are unchanged
+- [x] 3.4 Repo validators pass, including the new section 17
 
 #### Manual
 
-- [ ] 3.5 A live run of both scenarios is proven within budget
-- [ ] 3.6 The live run's summary.md is self-explanatory
+- [x] 3.5 A live run of both scenarios is proven within budget
+- [x] 3.6 The live run's summary.md is self-explanatory
