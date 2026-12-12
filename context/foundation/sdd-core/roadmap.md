@@ -33,7 +33,7 @@ S-02 finds gaps in the plan; it does not prove that code was built. S-03 does th
 | ID | Change ID | Outcome (user can …) | Prerequisites | PRD refs | Status |
 | --- | --- | --- | --- | --- | --- |
 | F-01 | requirement-tracing-format | (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results | — | FR-002, FR-004, FR-015, Constraints & Compatibility | done |
-| F-02 | cli-base | (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo | — | FR-010, FR-016, Quality requirements | ready |
+| F-02 | cli-base | (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo | — | FR-010, FR-016, Quality requirements | done |
 | F-03 | repeatable-agent-checks | (foundation) a scenario can be run against an agent a set number of times, with a pass count and saved results | — | FR-005, Success Criteria (Primary) | ready |
 | S-01 | trace-requirements-to-plan | opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one | F-01 | FR-002, FR-004, FR-015, FR-018 | proposed |
 | S-02 | report-uncovered-requirements | validate a `context/` folder with the CLI and see every requirement that has no coverage, including IDs that no longer match the PRD or roadmap | F-01, F-02, S-01 | FR-010, FR-015, FR-016, FR-018 | proposed |
@@ -99,7 +99,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - What may the CLI require on a user's machine, and how is it installed and updated? — Owner: user. Block: no.
   - How do Codex and Cursor copies get the CLI (Open Roadmap Question 2)? — Owner: user. Block: no.
 - **Risk:** This is the repo's first application code. A poor install choice is costly to change once teams use it, so settle both questions while planning this item.
-- **Status:** ready
+- **Status:** done
 
 ### F-03: Repeatable agent checks
 
@@ -291,3 +291,4 @@ Copied from the PRD, where none is marked as blocking.
 ## Done
 
 - **F-01: (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results** — Archived 2026-12-08 → `context/archive/2026-12-08-requirement-tracing-format/`. Lesson: —.
+- **F-02: (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo** — Archived 2026-12-12 → `context/archive/2026-12-12-cli-base/`. Lesson: —.
