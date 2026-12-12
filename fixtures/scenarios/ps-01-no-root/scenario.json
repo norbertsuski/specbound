@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "description": "Eval case PS-01: with no context root, /sdd-project-run --status reports stage uninitialized, recommends /sdd-init and writes nothing",
+  "prompt": "/specbound:sdd-project-run --status",
+  "runs": 3,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Bash"],
+  "model": "sonnet",
+  "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.5, "batch_budget_usd": 1.5 },
+  "checks": [
+    { "type": "output", "expect": "match", "pattern": "uninitialized", "flags": "i" },
+    { "type": "output", "expect": "match", "pattern": "/sdd-init" },
+    { "type": "no-writes" }
+  ]
+}

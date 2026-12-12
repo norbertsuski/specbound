@@ -348,6 +348,8 @@ npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check
 
 The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run bundle` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.
 
+Agent scenarios in `fixtures/scenarios/` check how a real agent behaves when it runs the skills. `npm run eval:agents` runs each one several times in isolated `claude -p` sessions and reports how many runs passed. It uses your own Claude login and counts against its usage, so it only runs when you start it; CI only checks the scenario files with `npm run eval:agents -- --dry-run`. Results go to the gitignored `.agent-runs/`. See `fixtures/scenarios/README.md`.
+
 If Specbound helps you ship, a ⭐ on GitHub helps other people find it.
 
 ## License

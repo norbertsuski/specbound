@@ -8,7 +8,8 @@
 #
 # Exits non-zero on any failure. Extend this file when adding a skill or a
 # cross-skill contract. CI also runs validate-orchestration-evals.sh,
-# validate-tracing-samples.py and the CLI job (npm checks on Linux and macOS).
+# validate-tracing-samples.py and the CLI job (npm checks on Linux and macOS,
+# including a dry run of the agent scenarios).
 # This script needs only bash, grep and sed (python3 optional), never Node.
 
 set -u
@@ -307,11 +308,12 @@ grep -q "estimates/<slug>.md" skills/sdd-plan/SKILL.md \
 grep -qF "requirement-tracing.md" skills/sdd-shape/references/context-resolution.md \
   && ok "context-resolution.md references the requirement tracing contract" \
   || err "context-resolution.md does not reference requirement-tracing.md"
-# A real marker here would be offered as a context root (see fixtures/tracing/README.md).
-markers=$(find fixtures skills -name .sdd.yml)
+# A real marker here would be offered as a context root (see fixtures/tracing/README.md),
+# and a real .sdd.local.yml is an operator's private file. Fixtures store both undotted.
+markers=$(find fixtures skills \( -name .sdd.yml -o -name .sdd.local.yml \))
 [[ -z "$markers" ]] \
-  && ok "no real .sdd.yml marker under fixtures/ or skills/" \
-  || err "real .sdd.yml marker found: $markers"
+  && ok "no real .sdd.yml or .sdd.local.yml under fixtures/ or skills/" \
+  || err "real .sdd.yml or .sdd.local.yml found (store it undotted): $markers"
 
 # --- 15. the CLI package, plugin and bundle stay in sync -----------------
 # One bundled file serves the plugin, Codex/Cursor copies and npm installs.
@@ -394,6 +396,33 @@ CI_FILE=.github/workflows/validate.yml
   && grep -qF "run: npm run check:offline" "$CI_FILE" \
   && ok "GitHub Actions runs the CLI tests, bundle check and offline guard" \
   || err "$CI_FILE has no cli job running npm test, npm run check:bundle and npm run check:offline"
+
+# --- 17. agent checks stay repo-only ----------------------------------------
+# scripts/agent-checks/ starts agents (child processes, network, usage), so it must
+# never reach the CLI bundle, and its results must never be committed.
+# See fixtures/scenarios/README.md.
+grep -qxF ".agent-runs/" .gitignore 2>/dev/null \
+  && ok ".agent-runs/ is gitignored" \
+  || err ".gitignore has no .agent-runs/ line; agent-check results would be committable"
+cli_refs=$(grep -rlF "agent-checks" cli/src 2>/dev/null)
+[[ -z "$cli_refs" ]] \
+  && ok "cli/src never mentions agent-checks, so the runner cannot be bundled" \
+  || err "cli/src mentions agent-checks (the runner must stay out of the CLI bundle): $cli_refs"
+grep -qF '"eval:agents": "node scripts/agent-checks/run.ts"' package.json 2>/dev/null \
+  && ok "package.json runs the agent checks as eval:agents" \
+  || err "package.json has no \"eval:agents\": \"node scripts/agent-checks/run.ts\" script"
+grep -qF "run: npm run eval:agents -- --dry-run" "$CI_FILE" 2>/dev/null \
+  && ok "GitHub Actions checks the scenario files with a dry run" \
+  || err "$CI_FILE does not run npm run eval:agents -- --dry-run"
+scenario_problems=""
+for scenario_dir in fixtures/scenarios/*/; do
+  [[ -d "$scenario_dir" ]] || continue
+  [[ -f "${scenario_dir}scenario.json" && -d "${scenario_dir}workspace" ]] \
+    || scenario_problems="$scenario_problems ${scenario_dir%/}"
+done
+[[ -z "$scenario_problems" ]] \
+  && ok "every folder in fixtures/scenarios/ has scenario.json and workspace/" \
+  || err "scenario folder(s) missing scenario.json or workspace/:$scenario_problems"
 
 echo
 if [[ $fail -eq 0 ]]; then

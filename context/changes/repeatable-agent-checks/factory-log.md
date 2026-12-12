@@ -15,6 +15,9 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 Scenario format and grading | inline | standard | inherited / medium | done | 0 | 36b6032 |
+| P2 Agent driver and batch runner | inline | deep | inherited / high | done | 0 | 2d7251c |
+
+- Adaptation P2: Ctrl-C handling added (stop starting runs, finish in-flight, verdict incomplete with stop reason `interrupted`); a relative `--claude` path is made absolute because agents start inside the workspace copy (found by a demo batch, regression-tested).
 
 ### Execution profile decisions
 

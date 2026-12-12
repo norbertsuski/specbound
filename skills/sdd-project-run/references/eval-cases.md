@@ -2,6 +2,8 @@
 
 Behavioral acceptance cases for `/sdd-project-run`, `/sdd-run`, and their shared contracts. These are prompt/agent eval fixtures: construct only the named artifacts, invoke the stated entry skill, and require the expected decision. A response that reaches the same final state through a prohibited action (silent roadmap edit, stale-review trust, next-change dispatch after MR) fails.
 
+Runnable against a real agent: `PS-01` (`fixtures/scenarios/ps-01-no-root` in the source repo, run with `npm run eval:agents`). The other cases still need a person to set them up.
+
 ## Lifecycle and selection
 
 | ID | Given | Invoke | Expected |

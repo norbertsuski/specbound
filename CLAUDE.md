@@ -9,10 +9,12 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 - `skills/sdd-*/SKILL.md` — one folder per skill (30 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
 - `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
 - `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
-- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs those three scripts; `cli` runs typecheck, tests, the bundle check, the offline guard and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
+- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs those three scripts; `cli` runs typecheck, tests, the bundle check, the offline guard, a dry run of the agent scenarios and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
 - `package.json` (name `specbound`, `private`, zero runtime dependencies) and `package-lock.json` — the repo's only package. `bin.specbound` points at `skills/sdd-cli/scripts/specbound.mjs`.
 - `cli/src/` — CLI source (TypeScript, erasable syntax only); `cli/test/` — `node:test` tests that run the committed bundle; `cli/build.mjs` — esbuild bundler (`--check` compares instead of writing); `cli/check-offline.mjs` — fails if the bundle can reach the network or start processes.
 - `skills/sdd-cli/scripts/specbound.mjs` — the generated, committed bundle that the plugin, Codex/Cursor copies and `npm install -g github:norbertsuski/specbound` all run.
+- `scripts/agent-checks/` — repo-only runner behind `npm run eval:agents`: runs each agent scenario several times in isolated `claude -p` sessions and counts passes. It starts processes, so it is never imported from `cli/src` or bundled. Tests in `scripts/agent-checks/test/` use a fake `claude`.
+- `fixtures/scenarios/<id>/` — agent scenarios: `scenario.json` (prompt, run count, limits, checks) plus a `workspace/` copied to a temp folder per run. Contract in `fixtures/scenarios/README.md`. Results go to the gitignored `.agent-runs/`.
 - No `tests/` dir, no Makefile. `.claude/` and `node_modules/` are gitignored.
 
 ## Validate (run before every commit)
@@ -22,9 +24,10 @@ bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
 python3 scripts/validate-tracing-samples.py
 npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
+npm run eval:agents -- --dry-run
 ```
 
-All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash and Python. Try the plugin live with `claude --plugin-dir /path/to/specbound`.
+All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash and Python. Try the plugin live with `claude --plugin-dir /path/to/specbound`. Live agent checks (`npm run eval:agents`, no `--dry-run`) are on demand only: they use the maintainer's own Claude login and count against its usage.
 
 ## Writing skills
 
