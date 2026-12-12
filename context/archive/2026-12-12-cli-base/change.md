@@ -1,14 +1,14 @@
 ---
 change_id: cli-base
 title: Create the installable CLI base
-status: impl_reviewed
+status: archived
 created: 2026-12-12
 updated: 2026-12-12
 verified_source: review:reviews/impl-review.md
 verified_verdict: APPROVED
 verified_fingerprint: sha256:1d326437e5ddd8ae615fc02df67e01629a8c6828eb3797d542a5953b6d478d69
 verified_at: 2026-12-12
-archived_at: null
+archived_at: 2026-12-12T16:25:36Z
 ---
 
 ## Notes
