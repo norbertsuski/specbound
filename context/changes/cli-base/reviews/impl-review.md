@@ -132,3 +132,69 @@ Success Criteria: locally, typecheck, 40/40 tests, check:bundle, check:offline a
 
 - Fixed: F1–F10 (10), in one follow-up commit, with regression tests (40 → 56) and validator mutation checks.
 - Verification is stale after fixes; change.md stays `implementing` until a fresh full review of the fixed code writes the snapshot.
+
+## Second pass: fresh review at e656955
+
+- **Date**: 2026-12-12
+- **Verdict**: APPROVED (at the limit: 2 warnings, 6 observations, no critical)
+- **Evidence**: one independent reviewer agent; local checks all green; PR #7 CI 5/5 green at e656955.
+- F1, F2, F3, F5–F10 confirmed FIXED with reproductions. F4 PARTIAL: the EPIPE guard covered stdout only.
+
+All eight items below were fixed in the next commit, with tests (56 → 59), deliberate-break checks and validator mutation checks. This pass is stale after those fixes; a short review of that delta decides the verification snapshot.
+
+### W1 — stderr EPIPE still crashes with exit 1 (completes F4)
+
+- **Severity**: ⚠️ WARNING
+- **Location**: cli/src/output.ts (`guardStdout`)
+- **Detail**: `roots 2>&1 | head -c 10` with thousands of warnings exited 1.
+- **Fix**: `guardOutput` guards stdout and stderr; test with a stderr reader that closes early.
+- **Decision**: FIXED
+
+### W2 — `process.getBuiltinModule("node:https")` passes the offline guard
+
+- **Severity**: ⚠️ WARNING
+- **Location**: cli/check-offline.mjs
+- **Fix**: Ban `getBuiltinModule`; test it.
+- **Decision**: FIXED
+
+### O1 — `specbound --dir x roots` misroutes
+
+- **Severity**: OBSERVATION
+- **Location**: cli/src/main.ts
+- **Fix**: Finding the command skips the values of value-taking options, so the docs' "options may go before or after the command" holds; test it.
+- **Decision**: FIXED
+
+### O2 — An unsearchable root can get the wrong layout silently
+
+- **Severity**: OBSERVATION
+- **Location**: cli/src/roots.ts (`readLayout`)
+- **Fix**: When the marker and `foundation/` are both hidden, the warning says the reported layout may be wrong; the test asserts the layout and the message.
+- **Decision**: FIXED
+
+### O3 — The prepare-trigger check scans all of package.json
+
+- **Severity**: OBSERVATION
+- **Location**: scripts/validate-structure.sh section 15
+- **Fix**: With python3 it reads `scripts`, `workspaces` and the dependency kinds from the JSON; without python3 it keeps the whole-file grep (errs on failing). A devDependency named `install` no longer fails.
+- **Decision**: FIXED
+
+### O4 — The test-file count recursed; the `npm test` glob does not
+
+- **Severity**: OBSERVATION
+- **Location**: scripts/validate-structure.sh section 15
+- **Fix**: `find cli/test -maxdepth 1`.
+- **Decision**: FIXED
+
+### O5 — Plan wording on `--offline`; a check that could never fire
+
+- **Severity**: OBSERVATION
+- **Location**: context/changes/cli-base/plan.md (Phase 4 contract), .github/workflows/validate.yml
+- **Fix**: The plan says what fails the step (the installed package is not a real folder); the dead `node_modules` check is gone.
+- **Decision**: FIXED
+
+### O6 — Untested internal-error path; backslashes unescaped in text
+
+- **Severity**: OBSERVATION
+- **Location**: cli/src/main.ts, cli/src/output.ts (`printable`)
+- **Fix**: A test forces an unexpected failure in text and JSON mode (exit 2, `internal-error`, command named); `printable` doubles backslashes.
+- **Decision**: FIXED

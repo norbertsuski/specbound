@@ -43,6 +43,7 @@ for (const line of [
   'import cluster from "node:cluster";',
   'import { Worker } from "node:worker_threads";',
   'process.binding("tcp_wrap");',
+  'const https = process.getBuiltinModule("node:https");',
   'await fetch("https://example.com");',
   "new WebSocket(url);",
 ]) {

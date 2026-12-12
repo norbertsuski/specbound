@@ -41,13 +41,18 @@ function reportError(json, command, error) {
   }
   return EXIT_NOT_RUN;
 }
-function guardStdout() {
-  process.stdout.on("error", (error) => {
-    if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
-  });
+function guardOutput() {
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on("error", (error) => {
+      if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+    });
+  }
 }
 function printable(text) {
-  return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
+  return text.replace(
+    /[\\\u0000-\u001f\u007f-\u009f]/g,
+    (char) => char === "\\" ? "\\\\" : `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`
+  );
 }
 
 // cli/src/roots.ts
@@ -75,6 +80,14 @@ function stat(target) {
 }
 function isFolder(target) {
   return stat(target)?.isDirectory() === true;
+}
+function probeFolder(target) {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true ? "yes" : "no";
+  } catch (error) {
+    const code = error.code;
+    return code === "ELOOP" || code === "ENOTDIR" || code === "ENAMETOOLONG" ? "no" : "unknown";
+  }
 }
 function realPath(target) {
   return fs.realpathSync.native(target);
@@ -116,25 +129,27 @@ function readLayout(root, relative2, warnings) {
   const marker = path.join(root, MARKER);
   const markerPath = relative2 === "." ? MARKER : `${relative2}/${MARKER}`;
   let text = "";
+  let problem;
   const info = stat(marker);
   if (info === void 0 || !info.isFile()) {
-    warnings.push({
-      code: "unreadable-marker",
-      path: markerPath,
-      message: `${info === void 0 ? "cannot read the marker" : "the marker is not a regular file"}; layout decided by folder structure`
-    });
+    problem = info === void 0 ? "cannot read the marker" : "the marker is not a regular file";
   } else {
     try {
       text = fs.readFileSync(marker, "utf8");
     } catch (error) {
-      warnings.push({
-        code: "unreadable-marker",
-        path: markerPath,
-        message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`
-      });
+      problem = `cannot read the marker (${errorText(error)})`;
     }
   }
-  return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
+  const foundation = probeFolder(path.join(root, "foundation"));
+  const layout = FLAT_LINE.test(text) || foundation === "yes" ? "flat" : "legacy";
+  if (problem !== void 0) {
+    warnings.push({
+      code: "unreadable-marker",
+      path: markerPath,
+      message: foundation === "unknown" ? `${problem}, and the folder cannot be searched; the layout reported (${layout}) may be wrong` : `${problem}; layout decided by folder structure`
+    });
+  }
+  return layout;
 }
 function readApps(root, relative2, warnings) {
   let entries;
@@ -305,6 +320,19 @@ function usageError(error) {
   }
   return new CliError("usage", `${message}. ${hint}`);
 }
+var VALUE_OPTIONS = new Set(
+  COMMANDS.flatMap(
+    (command) => Object.entries(command.options).filter(([, option]) => option.type === "string").flatMap(([name, option]) => [`--${name}`, ...option.short === void 0 ? [] : [`-${option.short}`]])
+  )
+);
+function findCommand(argv) {
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index] ?? "";
+    if (!arg.startsWith("-")) return index;
+    if (VALUE_OPTIONS.has(arg)) index += 1;
+  }
+  return -1;
+}
 function main(argv) {
   const wantsJson = argv.includes("--json");
   if (nodeMajor() < MIN_NODE_MAJOR) {
@@ -317,7 +345,7 @@ function main(argv) {
       )
     );
   }
-  const commandIndex = argv.findIndex((arg) => !arg.startsWith("-"));
+  const commandIndex = findCommand(argv);
   const named = commandIndex === -1 ? void 0 : argv[commandIndex];
   const command = named === void 0 ? void 0 : COMMANDS.find((candidate) => candidate.name === named);
   if (named !== void 0 && command === void 0) {
@@ -389,7 +417,7 @@ function run(argv) {
     return reportError(argv.includes("--json"), null, new CliError("internal-error", `internal error: ${message}`));
   }
 }
-guardStdout();
+guardOutput();
 process.exitCode = run(process.argv.slice(2));
 export {
   main

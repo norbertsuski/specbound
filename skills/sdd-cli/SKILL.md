@@ -86,7 +86,7 @@ context          flat    (nearest)
 posting/context  legacy  apps: assets, listing
 ```
 
-With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0. Warnings go to stderr. In text output, control characters in folder names are shown as `\xNN`, so a name cannot forge a line; JSON output carries the names unchanged.
+With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0. Warnings go to stderr. In text output, control characters in folder names are shown as `\xNN` and a backslash as `\\`, so a name cannot forge a line; JSON output carries the names unchanged.
 
 JSON output:
 
@@ -124,4 +124,4 @@ In text mode, results go to stdout, and errors and warnings to stderr. With `--j
 { "schema_version": 1, "command": "roots", "error": { "code": "bad-dir", "message": "--dir 'x' is not a folder" } }
 ```
 
-`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start` (the search folder or the current folder cannot be read), `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (the marker cannot be read or is not a regular file; layout decided by folder structure). A symlink loop or a folder that cannot be searched is treated as absent, never as an error.
+`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start` (the search folder or the current folder cannot be read), `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (the marker cannot be read or is not a regular file; layout decided by folder structure, and the message says when that structure is hidden too, so the layout may be wrong). A symlink loop or a folder that cannot be searched is treated as absent, never as an error.

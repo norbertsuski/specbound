@@ -74,18 +74,25 @@ export function reportError(json: boolean, command: string | null, error: CliErr
 }
 
 /**
- * Keeps a closed reader from turning into a crash. When stdout's reader goes away
- * (`specbound roots --json | head -c 10`), the write fails with EPIPE: the result was
- * produced, so keep the command's exit code and stop quietly. Any other stdout failure
- * means the output did not arrive: exit 2.
+ * Keeps a closed reader from turning into a crash, on stdout and stderr alike. When the
+ * reader goes away (`specbound roots --json | head -c 10`, or `2>&1 | head`), the write
+ * fails with EPIPE: the result was produced, so keep the command's exit code and stop
+ * quietly. Any other output failure means the output did not arrive: exit 2.
  */
-export function guardStdout(): void {
-  process.stdout.on("error", (error: NodeJS.ErrnoException) => {
-    if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
-  });
+export function guardOutput(): void {
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on("error", (error: NodeJS.ErrnoException) => {
+      if (error.code !== "EPIPE") process.exitCode = EXIT_NOT_RUN;
+    });
+  }
 }
 
-/** Makes a name safe for a terminal: control characters become \xNN (text mode only). */
+/**
+ * Makes a name safe for a terminal (text mode only): control characters become \xNN and
+ * a backslash becomes \\, so an escaped character never looks like a literal one.
+ */
 export function printable(text: string): string {
-  return text.replace(/[\u0000-\u001f\u007f-\u009f]/g, (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
+  return text.replace(/[\\\u0000-\u001f\u007f-\u009f]/g, (char) =>
+    char === "\\" ? "\\\\" : `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`,
+  );
 }

@@ -294,7 +294,7 @@ Test the CLI on both promised platforms on every pull request, and make the repo
 
 **Intent**: Run the CLI's checks on Linux and macOS with the oldest and newest supported Node.
 
-**Contract**: A new `cli` job beside `validate-sdd-contracts`, with matrix `os: [ubuntu-latest, macos-latest]` × `node: ['22', 'lts/*']` and `fail-fast: false`. Steps: checkout, `actions/setup-node` with npm cache, `npm ci`, `npm run typecheck`, `npm test`, `npm run check:bundle`, `npm run check:offline`, then an install smoke test: `npm install -g` from the checked-out commit as a git dependency (`git+file://`, `--offline` with an empty cache, so any attempt to prepare the package fails the step), `specbound --version` matches `package.json`, and `specbound roots --json` run in the repo exits 0. (The implementation review, F1, replaced the `npm pack` tarball, which skipped the git path users take.)
+**Contract**: A new `cli` job beside `validate-sdd-contracts`, with matrix `os: [ubuntu-latest, macos-latest]` × `node: ['22', 'lts/*']` and `fail-fast: false`. Steps: checkout, `actions/setup-node` with npm cache, `npm ci`, `npm run typecheck`, `npm test`, `npm run check:bundle`, `npm run check:offline`, then an install smoke test: `npm install -g` from the checked-out commit as a git dependency (`git+file://`, `--offline` with an empty cache, so it fetches nothing; a prepared install ends as a link into a deleted temp clone while npm still exits 0, so the step fails when the installed package is not a real folder), `specbound --version` matches `package.json`, and `specbound roots --json` run in the repo exits 0. (The implementation review, F1, replaced the `npm pack` tarball, which skipped the git path users take.)
 
 #### 2. Offline guard
 

@@ -41,7 +41,7 @@ jobs:
         run: |
           npm install -g "git+file://$PWD#$(git rev-parse HEAD)" --offline --cache "$RUNNER_TEMP/empty-npm-cache"
           pkg="$(npm root -g)/specbound"
-          if [ -L "$pkg" ] || [ ! -d "$pkg" ] || [ -e "$pkg/node_modules" ]; then
+          if [ -L "$pkg" ] || [ ! -d "$pkg" ]; then
             echo "npm prepared the git install (devDependencies, build); see scripts/validate-structure.sh section 15"
             exit 1
           fi

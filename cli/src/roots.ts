@@ -63,6 +63,16 @@ function isFolder(target: string): boolean {
   return stat(target)?.isDirectory() === true;
 }
 
+/** Like isFolder, but "unknown" when the answer is hidden (EACCES and the like). */
+function probeFolder(target: string): "yes" | "no" | "unknown" {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false })?.isDirectory() === true ? "yes" : "no";
+  } catch (error) {
+    const code = (error as { code?: unknown }).code;
+    return code === "ELOOP" || code === "ENOTDIR" || code === "ENAMETOOLONG" ? "no" : "unknown";
+  }
+}
+
 /** Real path with the case the file system stores (macOS is case-insensitive). */
 function realPath(target: string): string {
   return fs.realpathSync.native(target);
@@ -113,26 +123,31 @@ function readLayout(root: string, relative: string, warnings: Warning[]): Layout
   const marker = path.join(root, MARKER);
   const markerPath = relative === "." ? MARKER : `${relative}/${MARKER}`;
   let text = "";
+  let problem: string | undefined;
   const info = stat(marker);
   // Only a regular file is read: a FIFO named .sdd.yml would block the read forever.
   if (info === undefined || !info.isFile()) {
-    warnings.push({
-      code: "unreadable-marker",
-      path: markerPath,
-      message: `${info === undefined ? "cannot read the marker" : "the marker is not a regular file"}; layout decided by folder structure`,
-    });
+    problem = info === undefined ? "cannot read the marker" : "the marker is not a regular file";
   } else {
     try {
       text = fs.readFileSync(marker, "utf8");
     } catch (error) {
-      warnings.push({
-        code: "unreadable-marker",
-        path: markerPath,
-        message: `cannot read the marker (${errorText(error)}); layout decided by folder structure`,
-      });
+      problem = `cannot read the marker (${errorText(error)})`;
     }
   }
-  return FLAT_LINE.test(text) || isFolder(path.join(root, "foundation")) ? "flat" : "legacy";
+  const foundation = probeFolder(path.join(root, "foundation"));
+  const layout: Layout = FLAT_LINE.test(text) || foundation === "yes" ? "flat" : "legacy";
+  if (problem !== undefined) {
+    warnings.push({
+      code: "unreadable-marker",
+      path: markerPath,
+      message:
+        foundation === "unknown"
+          ? `${problem}, and the folder cannot be searched; the layout reported (${layout}) may be wrong`
+          : `${problem}; layout decided by folder structure`,
+    });
+  }
+  return layout;
 }
 
 /** What the shell glob `R/*\/` lists: non-hidden entries that are folders (or links to folders). */

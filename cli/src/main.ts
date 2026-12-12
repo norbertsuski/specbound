@@ -6,7 +6,7 @@ import {
   CliError,
   EXIT_OK,
   SCHEMA_VERSION,
-  guardStdout,
+  guardOutput,
   printJson,
   printText,
   reportError,
@@ -85,6 +85,29 @@ function usageError(error: unknown): CliError {
   return new CliError("usage", `${message}. ${hint}`);
 }
 
+/** `--name` and `-x` forms of every option, of any command, that takes a value. */
+const VALUE_OPTIONS: ReadonlySet<string> = new Set(
+  COMMANDS.flatMap((command) =>
+    Object.entries(command.options)
+      .filter(([, option]) => option.type === "string")
+      .flatMap(([name, option]) => [`--${name}`, ...(option.short === undefined ? [] : [`-${option.short}`])]),
+  ),
+);
+
+/**
+ * The index of the command name: the first argument that is neither an option nor the
+ * value of one (`specbound --json roots` and `specbound --dir x roots` both find `roots`).
+ * -1 when there is none.
+ */
+function findCommand(argv: string[]): number {
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index] ?? "";
+    if (!arg.startsWith("-")) return index;
+    if (VALUE_OPTIONS.has(arg)) index += 1;
+  }
+  return -1;
+}
+
 export function main(argv: string[]): number {
   const wantsJson = argv.includes("--json");
 
@@ -99,9 +122,7 @@ export function main(argv: string[]): number {
     );
   }
 
-  // The command is the first argument that is not an option, so `specbound --json roots`
-  // works too. No global option takes a value, so nothing before it can be an option value.
-  const commandIndex = argv.findIndex((arg) => !arg.startsWith("-"));
+  const commandIndex = findCommand(argv);
   const named = commandIndex === -1 ? undefined : argv[commandIndex];
   const command = named === undefined ? undefined : COMMANDS.find((candidate) => candidate.name === named);
   if (named !== undefined && command === undefined) {
@@ -184,7 +205,7 @@ function run(argv: string[]): number {
   }
 }
 
-guardStdout();
+guardOutput();
 // exitCode, not process.exit(): stdout to a pipe is asynchronous on macOS, and exiting
 // early could cut the JSON document short.
 process.exitCode = run(process.argv.slice(2));

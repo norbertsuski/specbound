@@ -1,5 +1,6 @@
 import * as assert from "node:assert/strict";
 import * as childProcess from "node:child_process";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import { after, test } from "node:test";
 import { BUNDLE, makeTree, packageVersion, removeTree, run, runJson } from "./helpers.ts";
@@ -90,11 +91,14 @@ test("a stray positional argument exits 2", () => {
   assert.match(unknown.stderr, /unknown command 'extra'/);
 });
 
-test("options may come before the command", () => {
+test("options may come before the command, values included", () => {
   const result = run(["--json", "roots"]);
   assert.equal(result.code, 0, result.stderr);
   const doc = JSON.parse(result.stdout) as { command: string };
   assert.equal(doc.command, "roots");
+  const withValue = run(["--dir", ".", "--json", "roots"]);
+  assert.equal(withValue.code, 0, withValue.stderr);
+  assert.equal((JSON.parse(withValue.stdout) as { command: string }).command, "roots");
 });
 
 test("an option value error is a one-line message", () => {
@@ -133,4 +137,45 @@ test("a reader that closes early is not a crash", async () => {
   const code = await new Promise<number | null>((resolve) => child.on("close", (status) => resolve(status)));
   assert.equal(code, 0, stderr);
   assert.equal(stderr, "");
+});
+
+test("a reader of stderr that closes early is not a crash", async () => {
+  // Enough warnings (dangling markers) that stderr outgrows a pipe buffer (64 KiB).
+  const base = makeTree({ ".git/": "" });
+  trees.push(base);
+  for (let index = 0; index < 3000; index += 1) {
+    const root = path.join(base, `project-${index}`, "context");
+    fs.mkdirSync(root, { recursive: true });
+    fs.symlinkSync("missing.yml", path.join(root, ".sdd.yml"));
+  }
+  const child = childProcess.spawn(process.execPath, [BUNDLE, "roots"], { cwd: base, stdio: ["ignore", "ignore", "pipe"] });
+  child.stderr.once("data", () => child.stderr.destroy());
+  const code = await new Promise<number | null>((resolve) => child.on("close", (status) => resolve(status)));
+  assert.equal(code, 0);
+});
+
+test("an unexpected failure is internal-error, exit 2, naming the command", () => {
+  const base = makeTree({
+    ".git/": "",
+    "a/context/.sdd.yml": "layout: flat\n",
+    "b/context/.sdd.yml": "layout: flat\n",
+    // Text output pads columns with padEnd; JSON output sorts roots with Buffer.compare.
+    "break-text.cjs": 'String.prototype.padEnd = function () { throw new Error("boom"); };\n',
+    "break-json.cjs": 'Buffer.compare = function () { throw new Error("boom"); };\n',
+  });
+  trees.push(base);
+  const text = childProcess.spawnSync(process.execPath, ["-r", path.join(base, "break-text.cjs"), BUNDLE, "roots"], {
+    cwd: base,
+    encoding: "utf8",
+  });
+  assert.equal(text.status, 2);
+  assert.equal(text.stderr, "specbound: internal error: boom\n");
+  const json = childProcess.spawnSync(
+    process.execPath,
+    ["-r", path.join(base, "break-json.cjs"), BUNDLE, "roots", "--json"],
+    { cwd: base, encoding: "utf8" },
+  );
+  assert.equal(json.status, 2);
+  const doc = JSON.parse(json.stdout) as { command: string; error: { code: string; message: string } };
+  assert.deepEqual([doc.command, doc.error.code, doc.error.message], ["roots", "internal-error", "internal error: boom"]);
 });

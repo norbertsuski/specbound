@@ -339,11 +339,16 @@ test("a root folder that cannot be searched does not hide the other roots", (t) 
   fs.chmodSync(locked, 0o444);
   try {
     const doc = roots(base);
-    assert.deepEqual(doc.roots.map((root) => root.path), ["ok/context", "team/context"]);
-    assert.ok(
-      doc.warnings.some((warning) => warning.code === "unreadable-marker" && warning.path === "team/context/.sdd.yml"),
-      JSON.stringify(doc.warnings),
+    assert.deepEqual(
+      doc.roots.map((root) => [root.path, root.layout]),
+      [
+        ["ok/context", "flat"],
+        // Marker and foundation/ are both hidden: reported as legacy, with a warning saying so.
+        ["team/context", "legacy"],
+      ],
     );
+    const warning = doc.warnings.find((entry) => entry.code === "unreadable-marker" && entry.path === "team/context/.sdd.yml");
+    assert.match(warning?.message ?? JSON.stringify(doc.warnings), /cannot be searched; the layout reported \(legacy\) may be wrong/);
   } finally {
     fs.chmodSync(locked, 0o755);
   }
@@ -377,7 +382,7 @@ test("--dir in the wrong letter case reports the stored case", (t) => {
   assert.deepEqual(nearestOf(doc), ["context"]);
 });
 
-test("text output escapes control characters in folder names", () => {
+test("text output escapes control characters and backslashes in folder names", () => {
   const name = "x\nfake  flat  (nearest)\u001b[8m";
   const base = tree({ ".git/": "" });
   fs.mkdirSync(path.join(base, name, "context"), { recursive: true });
@@ -388,4 +393,7 @@ test("text output escapes control characters in folder names", () => {
   assert.ok(!text.stdout.includes("\u001b"));
   assert.ok(text.stdout.includes("x\\x0afake  flat  (nearest)\\x1b[8m/context"), text.stdout);
   assert.equal(roots(base).roots[0]?.path, `${name}/context`);
+  // A literal backslash is doubled, so it cannot pass for an escape.
+  const literal = tree({ ".git/": "", "a\\x0ab/context/.sdd.yml": FLAT });
+  assert.ok(run(["roots"], literal).stdout.startsWith("a\\\\x0ab/context"));
 });

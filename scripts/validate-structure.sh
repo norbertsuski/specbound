@@ -331,15 +331,37 @@ if [[ -f "$BUNDLE" ]]; then
 else
   err "$BUNDLE is missing (run npm run bundle and commit it)"
 fi
-grep -qE '"(dependencies|optionalDependencies|peerDependencies|bundleDependencies|bundledDependencies)"[[:space:]]*:' package.json 2>/dev/null \
-  && err "package.json declares dependencies; the CLI must have none at runtime" \
-  || ok "package.json has no runtime dependencies"
 # npm "prepares" a git dependency (installs devDependencies, runs scripts) when it has
-# any of these scripts or workspaces: see pacote's git fetcher.
-grep -qE '"(build|prepare|prepack|preinstall|install|postinstall|workspaces)"[[:space:]]*:' package.json 2>/dev/null \
-  && err "package.json has a script or workspaces that make npm build a git install (build, prepare, prepack, preinstall, install, postinstall)" \
-  || ok "package.json has nothing that makes a git install build"
-tests=$(find cli/test -name '*.test.ts' 2>/dev/null | wc -l | tr -d ' ')
+# any of these scripts or workspaces: see pacote's git fetcher. With python3 the check
+# reads the JSON; without it, a whole-file grep that errs on the side of failing.
+if command -v python3 >/dev/null 2>&1; then
+  package_problems=$(python3 - <<'PY' 2>&1
+import json
+pkg = json.load(open("package.json"))
+kinds = ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies", "bundledDependencies"]
+for kind in kinds:
+    if pkg.get(kind):
+        print(f"declares {kind}; the CLI must have none at runtime")
+triggers = ["build", "prepare", "prepack", "preinstall", "install", "postinstall"]
+for name in triggers:
+    if name in pkg.get("scripts", {}):
+        print(f"has a '{name}' script, which makes npm build a git install")
+if "workspaces" in pkg:
+    print("has workspaces, which make npm build a git install")
+PY
+)
+else
+  package_problems=""
+  grep -qE '"(dependencies|optionalDependencies|peerDependencies|bundleDependencies|bundledDependencies)"[[:space:]]*:' package.json 2>/dev/null \
+    && package_problems="declares dependencies; the CLI must have none at runtime"
+  grep -qE '"(build|prepare|prepack|preinstall|install|postinstall|workspaces)"[[:space:]]*:' package.json 2>/dev/null \
+    && package_problems="${package_problems:+$package_problems; }has a script or workspaces that make npm build a git install (python3 unavailable, grep check)"
+fi
+[[ -z "$package_problems" ]] \
+  && ok "package.json has no runtime dependencies and nothing that makes a git install build" \
+  || err "package.json $(echo "$package_problems" | paste -sd ';' - | sed 's/;/; /g')"
+# Same files as the npm test glob ('cli/test/*.test.ts'), which does not recurse.
+tests=$(find cli/test -maxdepth 1 -name '*.test.ts' 2>/dev/null | wc -l | tr -d ' ')
 [[ "$tests" -gt 0 ]] \
   && ok "cli/test has $tests test file(s) for npm test to run" \
   || err "cli/test has no *.test.ts files; npm test would pass with zero tests"
