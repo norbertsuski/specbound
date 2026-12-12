@@ -422,7 +422,7 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 - [x] 4.1 All validators pass locally — c8a00e7
 - [x] 4.2 Offline guard passes on the bundle — c8a00e7
 - [x] 4.3 Offline guard catches an added `node:https` import — c8a00e7
-- [ ] 4.4 All four `cli` matrix jobs and `validate-sdd-contracts` green on the pull request
+- [x] 4.4 All four `cli` matrix jobs and `validate-sdd-contracts` green on the pull request — 41ab7be
 
 #### Manual
 

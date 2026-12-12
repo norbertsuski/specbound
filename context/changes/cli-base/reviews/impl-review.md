@@ -5,13 +5,12 @@
 - **Plan**: context/changes/cli-base/plan.md
 - **Scope**: Phases 1–4 of 4 (full plan; 4.4 waiting on CI, 4.5 after merge)
 - **Date**: 2026-12-12
-- **Verdict**: NEEDS ATTENTION
-- **Findings**: 0 critical, 5 warnings, 5 observations
-- **Reviewed at**: c8a00e7 (two independent reviewer agents: plan drift; safety, quality and patterns)
+- **Verdict**: APPROVED (final pass at 41ab7be; the passes before it are kept below as history)
+- **First pass**: NEEDS ATTENTION at c8a00e7 — 0 critical, 5 warnings, 5 observations (two independent reviewer agents: plan drift; safety, quality and patterns)
 
-> All ten findings were fixed in the follow-up commit (`fix(cli-base): …`, after c8a00e7). This report describes c8a00e7 and is **stale after those fixes**: a fresh full review of the fixed code decides the verification snapshot.
+> Four passes, each reviewing the fixes of the one before: c8a00e7 (NEEDS ATTENTION, F1–F10) → e656955 (APPROVED at the limit, W1–W2, O1–O6) → 626e730 (NEEDS ATTENTION, N1–N4) → **41ab7be (APPROVED)**. The verification snapshot in `change.md` selects this file and the final pass's verdict.
 
-## Verdicts
+## Verdicts (first pass, c8a00e7)
 
 | Dimension           | Verdict |
 | ------------------- | ------- |
@@ -235,3 +234,32 @@ All four items below were fixed in the next commit (tests 59 → 62). This pass 
 - **Location**: cli/src/output.ts (`reportError`)
 - **Fix**: Text-mode error messages go through `printable`; test with an ESC in `--dir`.
 - **Decision**: FIXED
+
+## Final pass: delta review of 626e730..41ab7be
+
+- **Date**: 2026-12-12
+- **Verdict**: APPROVED (no critical, no warnings, 2 observations)
+- **Evidence**: one independent reviewer agent. N1 stress-tested: 300/300 and 6×100/100 early-close runs exit 0 (the 626e730 bundle gave exit 2 in 2/100 under the same harness); shell pipes 4×50/50. N2–N4 confirmed. `npm test` twice (62/62), typecheck, check:bundle, check:offline, both validators under `/bin/bash` 3.2. PR #7 CI 5/5 green at 41ab7be.
+
+| Dimension           | Verdict |
+| ------------------- | ------- |
+| Plan Adherence      | PASS    |
+| Scope Discipline    | PASS    |
+| Safety & Quality    | PASS    |
+| Architecture        | PASS    |
+| Pattern Consistency | PASS    |
+| Success Criteria    | PASS    |
+
+### P1 — Docs do not say text-mode error messages are escaped
+
+- **Severity**: OBSERVATION
+- **Location**: skills/sdd-cli/SKILL.md (Output and exit codes)
+- **Detail**: `roots --dir 'a\b'` prints `--dir 'a\\b' is not a folder` in text mode (JSON keeps `a\b`), matching how folder names are shown, but the docs only describe escaping for folder names.
+- **Decision**: DEFERRED to `follow-ups/review-fixes.md` (any edit would reopen verification; cosmetic)
+
+### P2 — A package.json that is valid JSON but the wrong shape gives a traceback
+
+- **Severity**: OBSERVATION
+- **Location**: scripts/validate-structure.sh section 15
+- **Detail**: A JSON array or `"scripts": null` still fails the check, but with a Python traceback joined into one FAIL line.
+- **Decision**: DEFERRED to `follow-ups/review-fixes.md` (still fails closed; cosmetic)
