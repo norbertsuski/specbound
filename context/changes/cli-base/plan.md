@@ -426,5 +426,5 @@ None for users: no existing skill or `context/` file changes behaviour. The one 
 
 #### Manual
 
-- [ ] 4.5 `npm install -g github:norbertsuski/specbound` works on a clean machine after merge
+- [x] 4.5 `npm install -g github:norbertsuski/specbound` works on a clean machine after merge — f88f111
 - [x] 4.6 A deliberate version mismatch makes `validate-structure.sh` fail clearly — c8a00e7
