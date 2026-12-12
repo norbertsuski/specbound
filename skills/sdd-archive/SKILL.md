@@ -5,7 +5,7 @@ description: Archive a completed change by moving its folder into $CONTEXT_ROOT/
 
 # /sdd-archive — Close a Change
 
-Move a completed change folder from `$CONTEXT_ROOT/changes/<change-id>/` to `$CONTEXT_ROOT/archive/<created-date>-<change-id>/` (the same root's archive), stamp `change.md` with `status: archived` + `archived_at`, use `git mv` so file history follows, and — if a per-project roadmap `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` under that root carries a roadmap item whose `Change ID` equals `<change-id>` — close that item too: flip its `Status` to `done` and append an entry to the roadmap's `## Done` section.
+Move a completed change folder from `$CONTEXT_ROOT/changes/<change-id>/` to `$CONTEXT_ROOT/archive/<created-date>-<change-id>/` (the same root's archive), stamp `change.md` with `status: archived` + `archived_at`, use `git mv` so file history follows, and — if a per-project roadmap `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` under that root carries a roadmap item whose `Change ID` equals `<change-id>` — close that item too: flip its `Status` to `done`, mark its `## Backlog Handoff` row `done`, and append an entry to the roadmap's `## Done` section.
 
 `CONTEXT_ROOT` is resolved per `../sdd-shape/references/context-resolution.md` (see "Resolution" below): discover every `context/.sdd.yml` in the repo, and — when more than one is found — let the user pick which root to archive under. A **flat** root resolves `CONTEXT_ROOT` straight to that `context/` directory. A **legacy** (app-partitioned) root additionally resolves `<app>` (e.g. `assets`, `campaigns`, `crm`) and folds it into `CONTEXT_ROOT` (`context/<app>`) — legacy roots stay fully readable and writable by this skill; only new roots are flat.
 
@@ -172,12 +172,13 @@ If no warnings were queued, skip the prompt and proceed directly.
    3. Read `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md`. Look for `<change-id>` used as a `Change ID`:
 
       - in the `## At a glance` table — the row whose **Change ID** column cell equals `<change-id>` exactly;
-      - and in the `## Foundations` / `## Slices` bodies — the `### <ID>: …` block that contains a `- **Change ID:** <change-id>` line.
+      - in the `## Foundations` / `## Slices` bodies — the `### <ID>: …` block that contains a `- **Change ID:** <change-id>` line;
+      - and in the `## Backlog Handoff` table — the row whose **Change ID** column cell equals `<change-id>` exactly.
 
       `<ID>` is that item's roadmap-local id (`F-NN` or `S-NN`); `<Outcome>` is the text of its `- **Outcome:**` line (keep a leading `(foundation) ` if present).
 
    4. **No match** → print `ℹ $CONTEXT_ROOT/foundation/<project-slug>/roadmap.md has no item with Change ID "<change-id>" — roadmap left untouched.` and skip the rest of this step. Match is exact-string only; a roadmap slice can spawn several changes, so a near-miss is intentionally _not_ closed.
-   5. **Match found** → apply the three edits below using file editing operations. Each is independent and best effort: if a target isn't where the `/sdd-roadmap` template puts it (hand-edited roadmap, older format), skip that sub-edit, keep going, and note what was skipped — never abort the archive over roadmap shape. Touch only the fields named here; leave `Outcome`, `Prerequisites`, `Parallel with`, `Risk`, etc. alone.
+   5. **Match found** → apply the four edits below using file editing operations. Each is independent and best effort: if a target isn't where the `/sdd-roadmap` template puts it (hand-edited roadmap, older format), skip that sub-edit, keep going, and note what was skipped — never abort the archive over roadmap shape. Touch only the fields named here; leave `Outcome`, `Prerequisites`, `Parallel with`, `Risk`, etc. alone.
 
       1. **`## At a glance`** — in the matched table row, set the **Status** column cell to `done`.
       2. **Item body** — in the `### <ID>: …` block, rewrite the `- **Status:**` line to `- **Status:** done`.
@@ -188,6 +189,8 @@ If no warnings were queued, skip the prompt and proceed directly.
          ```
 
          `<today>` is `date -u +%F` (`YYYY-MM-DD`); `<CREATED>` is the value computed in step 1 of "Compute archive destination". If the roadmap has no `## Done` heading, append the heading and this bullet at the end of the file.
+
+      4. **`## Backlog Handoff`** — in the matched row, set the ``Ready for `/sdd-plan` `` cell to `done` and the `Notes` cell to ``Archived <today> → `$CONTEXT_ROOT/archive/<CREATED>-<change-id>/` ``. Leave `Roadmap ID`, `Change ID` and `Suggested issue title` alone. Without this, the row keeps saying `yes` / "Run `/sdd-plan <change-id>`", and anything that reads the table (a person, `/sdd-help`, a backlog sync) is told to plan work that is already done.
 
    6. Bump the roadmap frontmatter: set `updated: <today as YYYY-MM-DD>`. Leave every other key (`created`, `version`, `status`, `prd_version`, `main_goal`, `top_blocker`, …) untouched. If the file has no YAML frontmatter, skip this sub-step.
    7. **Stage it into the archive commit** — only if `git` is available **and** `ROADMAP_PREDIRTY` (sub-step 2) was empty. Then run a bash command `git add "$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md"` so the roadmap close lands in the same commit as the rename + stamp. If `ROADMAP_PREDIRTY` was non-empty, the file already had uncommitted edits; leave the roadmap close in the working tree and print `⚠ $CONTEXT_ROOT/foundation/<project-slug>/roadmap.md had pre-existing uncommitted changes — closed roadmap item <ID> in the working tree but did NOT stage it. Commit it yourself.` If `git` is unavailable, the edit just stays in the working tree (the pre-flight already warned).
@@ -232,7 +235,7 @@ change.md updated:
   archived_at:  <ISO datetime>
   updated:      <today>
 
-roadmap.md:     closed <ID> "<Outcome>"  →  Status: done, entry added to ## Done    ← print only when a roadmap item matched; omit this line otherwise
+roadmap.md:     closed <ID> "<Outcome>"  →  Status: done, handoff row done, entry added to ## Done    ← print only when a roadmap item matched; omit this line otherwise
 
 Committed as: <short SHA> chore(<app>|archive): archive <change-id>    ← scope is <app> for a legacy root, "archive" for a flat root
 
@@ -250,6 +253,6 @@ The folder is now read-only by convention. To start a new change: /sdd-new <new-
 - Does not append SHAs to Progress items — `/sdd-implement` is the sole writer of the SHA suffix at phase end. The archive gate enforces SHA presence as a warn-only signal (see soft-warning check 4); it never rewrites a SHA-less row.
 - Does not run `pnpm test` / `pnpm build` / `pnpm ci:local` as a gate — the gate is lenient warn-only by design.
 - Does not push. The archive commit lands locally; `git push` is the user's call.
-- Does not rewrite the roadmap beyond closing the one matched item. When the located per-project roadmap `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` has an item whose `Change ID` equals the archived `<change-id>`, this skill flips only that item's `Status` (table cell + `### <ID>:` body line), appends one `## Done` bullet, and bumps the `updated:` date. It never reorders slices, recomputes the dependency graph, edits other items, or creates a roadmap that doesn't exist. No match (or no roadmap file) → roadmap untouched.
+- Does not rewrite the roadmap beyond closing the one matched item. When the located per-project roadmap `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` has an item whose `Change ID` equals the archived `<change-id>`, this skill flips only that item's `Status` (table cell + `### <ID>:` body line), marks its `## Backlog Handoff` row `done`, appends one `## Done` bullet, and bumps the `updated:` date. It never reorders slices, recomputes the dependency graph, edits other items, or creates a roadmap that doesn't exist. No match (or no roadmap file) → roadmap untouched.
 - Does not write to `$CONTEXT_ROOT/archive/<...>/` after the move; archived folders are read-only by convention. Other sdd skills (`/sdd-research`, `/sdd-frame`, `/sdd-plan`, `/sdd-plan-review`, `/sdd-implement`, `/sdd-impl-review`, `/sdd-tdd`, `/sdd-goal-implement`) refuse when a resolved path matches `$CONTEXT_ROOT/archive/…` (or, for a legacy root, `context/*/archive/…`).
 - Does not unarchive. To revisit an archived change, open a new change with `/sdd-new` and reference the archived folder for context.
