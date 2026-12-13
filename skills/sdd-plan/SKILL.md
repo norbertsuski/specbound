@@ -416,6 +416,8 @@ Once aligned on approach:
        description: "Split some phases — there are hidden complexities."
        multiSelect: false
 
+   When `change.md` already lists requirements (see "Listed requirements" in `../sdd-shape/references/tracing-in-skills.md`), add the IDs each phase would cover to its outline line, e.g. `1. [Phase name] - [what it accomplishes] (covers FR-002, US-01)`.
+
 ### Step 4: Detailed Plan Writing
 
 After structure approval:
@@ -427,6 +429,7 @@ After structure approval:
    - Refuse if the resolved path falls under the root's `archive/` folder (legacy: `context/<app>/archive/`) — print: "This change is archived. Open a new change with `/sdd-new` instead." and STOP.
    - Update `change.md`: set `status: planned` and `updated: <today>`.
    - **Resolve `audience`.** Per `../sdd-shape/references/plain-mode.md` (`## Audience resolution`): read `audience:` from `$CONTEXT_ROOT/.sdd.local.yml`; if present, use it. Else ask the operator the plain question from the contract, then write the answer as `audience: <plain|technical>` into `$CONTEXT_ROOT/.sdd.local.yml` (creating it if needed, and ensuring `$CONTEXT_ROOT/.gitignore` contains a `.sdd.local.yml` line first). Default `technical` if unanswered. This value governs how the rest of this run questions and reports; downstream skills (`/sdd-implement`, `/sdd-goal-implement`) re-resolve it the same way from `$CONTEXT_ROOT/.sdd.local.yml` rather than inheriting it. Do NOT write `audience:` into `change.md` frontmatter — it is a per-operator preference, never a committed field.
+   - **Requirement coverage (traced folders only).** When `change.md` lists requirements, follow "Uncovered requirements" in `../sdd-shape/references/tracing-in-skills.md` before writing `plan.md`: match the listed IDs to the approved phases and, when a must-have is in no phase, ask once, in plain words when `audience: plain`. Then write a `**Covers**:` line in each phase that delivers a listed requirement, as its "Covers lines" section says. A change with no list gets no `**Covers**:` line.
 2. **Use this template structure** (Phase blocks contain plain bullets — `- ` not `- [ ]` — and a single canonical `## Progress` section at the bottom owns the checkbox state, see `references/progress-format.md` for the contract):
 
 ```markdown
@@ -475,6 +478,8 @@ If none apply, omit the section entirely. A plan without it is not incomplete; a
 ## Phase 1: [Descriptive Name]
 
 **Depends on**: — <!-- OPTIONAL line. Omit entirely for the default (each phase depends on the previous one). Write `**Depends on**: Phase X[, Phase Y]` to declare exact prerequisites, or `**Depends on**: —` to mark the phase independent of all earlier phases. Declare independence ONLY when the phases touch disjoint files and share no contracts — /sdd-run uses this to parallelize. -->
+
+**Covers**: FR-002, US-01 <!-- OPTIONAL line. Write it only when change.md lists requirements: the listed IDs this phase delivers, per "Covers lines" in ../sdd-shape/references/tracing-in-skills.md. Omit it for a phase that delivers none, and in every untraced folder. -->
 
 ### Overview
 
@@ -636,6 +641,17 @@ For non-software: structure, workflow, key dependencies.]
 **Prerequisites:** [What must be true before starting — dependencies, access, prior work]
 **Estimated effort:** [Rough size: e.g., "~2-3 sessions across 3 phases" or "8 weeks, 2-person team"]
 
+## Requirement Coverage
+
+[OPTIONAL section. Only when change.md lists requirements; omit it otherwise. Layout and rules: "Coverage table" in ../sdd-shape/references/tracing-in-skills.md.]
+
+Coverage shows where the work is planned. It does not show that the work is built.
+
+| Requirement      | Priority     | Phase(s)                      |
+| ---------------- | ------------ | ----------------------------- |
+| [ID short title] | must-have    | [1, 3]                        |
+| [ID short title] | nice-to-have | [not covered, and the reason] |
+
 ## Open Risks & Assumptions
 
 - [Risk or assumption that could change the plan]
@@ -660,7 +676,7 @@ For non-software: structure, workflow, key dependencies.]
 
    - `ls "$CONTEXT_ROOT/changes/<change-id>/plan.md" "$CONTEXT_ROOT/changes/<change-id>/plan-brief.md"` should both exist.
 
-   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate.
+   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate. When a listed requirement is in no phase, add one plain sentence that names what the plan leaves out.
 
 2. **Copy quick start command to clipboard**:
 
@@ -684,6 +700,8 @@ For non-software: structure, workflow, key dependencies.]
    📄 Full plan: `$CONTEXT_ROOT/changes/<change-id>/plan.md`
 
    → /sdd-implement <change-id> phase 1 (✓ copied)
+
+   Not covered by any phase: FR-003 (nice-to-have), FR-005 (must-have, left out on purpose)   ← only when a listed requirement is in no phase
 
    Review the brief first, then check the full plan for anything that needs adjustment:
    - Are the phases properly scoped?
