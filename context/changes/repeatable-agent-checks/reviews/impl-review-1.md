@@ -1,5 +1,7 @@
 <!-- IMPL-REVIEW-REPORT -->
 
+> **Superseded** by `reviews/impl-review.md` (final review, 2026-12-12). Kept as the record of this round's triage.
+
 # Implementation Review: Repeatable Agent Checks
 
 - **Plan**: context/changes/repeatable-agent-checks/plan.md

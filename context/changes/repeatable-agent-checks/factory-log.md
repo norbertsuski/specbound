@@ -30,3 +30,11 @@
 - `P2 — profile=deep; tier=strong; model=inherited; effort=high; context=broad (carrier=inline, advisory); verification=independent; why=new integration with an external agent process (signals, stream parsing, isolation verification, concurrency, spend cap); a false pass would undermine S-03's proof`
 - `P3 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (carrier=inline, advisory); verification=independent; why=fixtures, docs and validator/CI wiring following existing patterns, plus one live run`
 - `reviewer — profile=deep; tier=strong; model=to be resolved at dispatch; effort=high; context=broad; verification=independent; why=strongest implementation signal is deep (P2); no critical signal (no auth or secrets: credentials stay with the claude binary)`
+
+Review-fix commits (attended triage delegated to the factory, inline, after P3): dab5d5a (round 1, F1–F10), 0b4295c (round 2, R1–R10). Plan fingerprint after the Review Addendum: `sha256:f6681b57182f`.
+
+- **Reviewer profile**: deep — two independent general-purpose reviewer agents per pass (plan drift; safety, quality and patterns), three full passes — model inherited — effort default — why: P2 integrates an external agent process with signals, isolation and a spend cap; a false pass would undermine S-03
+- **Verification**: impl-review: NEEDS ATTENTION (`reviews/impl-review.md`, final pass at 0b4295c, 0 critical / 6 warnings / 4 observations, recorded as-is and queued in `follow-ups/review-fixes.md`; earlier passes NEEDS ATTENTION and NEEDS ATTENTION, every finding fixed). Fingerprint over 30 paths: each path hashed with its content, digests streamed into one sha256.
+- **Human interventions**: plan review skipped by choice; live runs approved (3 per scenario on 89fad8e, 1-run smokes on dab5d5a and 0b4295c, $1.04 in all); operator confirmed the manual rows; triage of both review rounds delegated to the factory; operator chose to record the final verdict as-is unless critical
+- **Project impact**: none
+- **Result**: complete
