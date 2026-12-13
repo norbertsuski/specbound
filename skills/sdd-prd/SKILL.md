@@ -203,7 +203,7 @@ Populate every required frontmatter field per the schema:
 
 - `project` — extract from input frontmatter `project:` if present; otherwise from a Title heading (`# <Project>`); otherwise `# TODO: project — see Open Questions`.
 - `app` — _(workspace repos only)_ copy verbatim from the input shape-notes frontmatter `app:` when present; otherwise (raw-notes path) set it from the `<app>` resolved in Step 1. This is a real schema field and a location key — place it immediately after `project`. Do NOT route it to Open Questions: it is resolved (from the input path or cwd), not a product prior to be discovered. Omit the field entirely in repos with no workspace layout that use the flat layout. (`app` is the deliberate exception to the "stack-shaped fields stay out of PRD frontmatter" rule below — it is a path/location key, not a technology choice.)
-- `version` — `1` for the first PRD this skill writes. The collision step (Step 4) bumps this if the user picks a versioned save.
+- `version` — `1` for the first PRD this skill writes. The collision step (Step 4) sets it to the target file's version: `M+1` for a versioned save, `M` when overwriting the current PRD.
 - `status` — `draft`. Never promote to `reviewed`/`locked`; that's a downstream decision.
 - `created` — today's date in `YYYY-MM-DD` (use `date +%Y-%m-%d` in a shell).
 - `context_type` — `greenfield` or `brownfield` (from Step 1.5).
@@ -262,6 +262,8 @@ For each section:
 - **If the input has no matching content** — emit just the heading plus `# TODO: <section name> — see Open Questions`, and add a matching numbered entry under `## Open Questions`.
 
 If shape-notes.md carried Socrates blockquotes under FRs, preserve them verbatim — they're load-bearing for downstream review.
+
+A line that mentions a requirement without defining it (dropped, deferred, out of the MVP) must not start with the ID: a line that starts with the ID and a colon defines it, and a list item that starts with the ID in any other way is reported as malformed. Put the ID later in the line: `- Not in the MVP: FR-003.` or `- Dropped: FR-009.`, per the FR rules in `../sdd-shape/references/prd-schema.md`.
 
 If shape-notes.md carried a `## Quality cross-check` block (from Step 7 of `/sdd-shape`), mirror each gap into `## Open Questions` as a numbered entry naming the missing element and its consequence.
 
@@ -330,25 +332,27 @@ If all checks pass, proceed to Step 4 with the validated content in hand.
 
 ### Step 4: Collision check
 
-Resolve all paths inside the input's project subfolder (`OUTPUT_DIR`, from Step 1):
+Resolve all paths inside the input's project subfolder (`OUTPUT_DIR`, from Step 1). Look for **any** PRD there — `prd.md` or a versioned save — not only `prd.md`:
 
 ```bash
-test -f "<OUTPUT_DIR>/prd.md"
+ls "<OUTPUT_DIR>" 2>/dev/null | grep -E '^prd(-v[0-9]+)?\.md$'
 ```
 
-If the file does not exist, write to `<OUTPUT_DIR>/prd.md` and proceed to Step 5.
+Only `prd.md` and `prd-v<number>.md` count. A file such as `prd-v2-draft.md` is not a PRD.
 
-If the file exists, ask:
+If there is none, write to `<OUTPUT_DIR>/prd.md` and proceed to Step 5.
 
-Ask the user: "`<OUTPUT_DIR>/prd.md` already exists. How would you like to proceed?" with options:
+Otherwise find the **current PRD** per `../sdd-shape/references/prd-schema.md` ("Current PRD"): the `prd-vN.md` with the highest N compared as a number, or `prd.md` when there is no `prd-vN.md`. Call its file name `<CURRENT>` and its version `M` (from the file name; `prd.md` is 1). Then ask:
 
-- "Save as prd-vN.md (Recommended)" (description: "Preserve history. The new PRD lands at the next available prd-vN.md slot in the same project subfolder. The unversioned prd.md is unchanged.")
-- "Overwrite prd.md" (description: "Replace the existing prd.md. The prior version is lost (unless you've committed it).")
+Ask the user: "`<OUTPUT_DIR>` already has a PRD; the current one is `<CURRENT>` (version M). How would you like to proceed?" with options:
+
+- "Save as prd-v<M+1>.md (Recommended)" (description: "Preserve history. The new PRD becomes the current one; the earlier files stay unchanged.")
+- "Overwrite <CURRENT>" (description: "Replace the current PRD in place and keep its version. The prior text is lost (unless you've committed it).")
 - "Abort" (description: "Exit without writes. No collision resolution.")
 
-On "Save as prd-vN.md": pick `N` by scanning `<OUTPUT_DIR>/` for files matching `prd-v*.md`. Treat the unversioned `prd.md` as v1. The next slot is `N = (max existing N or 1) + 1`. Write the validated content to `<OUTPUT_DIR>/prd-v<N>.md` and bump the in-content `version:` frontmatter field to `<N>`. Proceed to Step 5.
+On "Save as prd-v<M+1>.md": let `N = M + 1`. Write the validated content to `<OUTPUT_DIR>/prd-v<N>.md` and set the in-content `version:` frontmatter field to `<N>`. Proceed to Step 5.
 
-On "Overwrite prd.md": write the validated content to `<OUTPUT_DIR>/prd.md`. Keep `version: 1` (overwriting is a replacement, not a new version). Proceed to Step 5.
+On "Overwrite <CURRENT>": write the validated content to `<OUTPUT_DIR>/<CURRENT>` and set `version:` to `M` (overwriting is a replacement, not a new version). Proceed to Step 5. Never offer to overwrite a PRD file that is not the current one: every reader ignores older files, so the new text would be lost from view.
 
 On "Abort": STOP without writes.
 

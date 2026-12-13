@@ -66,7 +66,7 @@ The shaping/PRD skills apply two defaults, auto-adapted per repo:
         [greenfield] · /sdd-stack-assess → /sdd-health-check [brownfield])
                    │
             ┌──────▼──────┐
-            │/sdd-roadmap │  prd.md ──▶ roadmap.md      (vertical slices in dependency order)
+            │/sdd-roadmap │  PRD ──▶ roadmap.md         (vertical slices in dependency order)
             └──────┬──────┘
                    │  (pick a slice's Change ID)
        (optional per-change prep, all before /sdd-plan: /sdd-new opens the
@@ -111,7 +111,7 @@ Every artifact lives under a resolved **`CONTEXT_ROOT`** — a `context/` direct
 | `/sdd-bootstrapper` | `tech-stack.md` + the starter registry | scaffolded project files beside the context root + `<CONTEXT_ROOT>/changes/bootstrap-verification/verification.md` | Greenfield: the stack is picked and you want the starter scaffolded and audited | Brownfield (use `/sdd-health-check`); no `tech-stack.md` yet |
 | `/sdd-stack-assess` | `prd.md` (brownfield) + existing code | `<CONTEXT_ROOT>/foundation/stack-assessment.md` | Brownfield: score an existing stack against the 4 agent-friendly gates before the roadmap | Greenfield (use `/sdd-tech-stack-selector`) |
 | `/sdd-health-check` | an existing project | `<CONTEXT_ROOT>/foundation/health-check.md` | Brownfield: audit deps/security/tests/CI after the stack assessment | Greenfield (use `/sdd-tech-stack-selector`) |
-| `/sdd-roadmap` | `prd.md`                       | `<CONTEXT_ROOT>/foundation/<slug>/roadmap.md` (sibling of prd.md) | The PRD is populated and you want to know what to build first | The PRD is hollow (firm it up first); you want to plan a *single* change |
+| `/sdd-roadmap` | the current PRD (`prd.md` or the highest `prd-vN.md`) | `<CONTEXT_ROOT>/foundation/<slug>/roadmap.md` (sibling of the PRD) | The PRD is populated and you want to know what to build first | The PRD is hollow (firm it up first); you want to plan a *single* change |
 | `/sdd-test-plan` | `prd.md` + `roadmap.md` (brownfield) | `<CONTEXT_ROOT>/foundation/test-plan.md`; drives new→research→plan→implement per phase | You want a phased test-rollout strategy for an existing product | Greenfield; a single change (use `/sdd-plan`) |
 | `/sdd-new`     | a new `<change-id>`            | `<CONTEXT_ROOT>/changes/<change-id>/change.md` (folder + identity file) | You want to open a change folder up-front — e.g. a change not traced to a roadmap slice | You're planning a roadmap slice — `/sdd-plan` creates the folder for you |
 | `/sdd-frame`   | a "bug + proposed fix", scope question, or design choice | `<CONTEXT_ROOT>/changes/<change-id>/frame.md` | The *what* is in doubt (right fix? right scope?) — run BEFORE `/sdd-plan` | The what is settled and you only need the *how* |
@@ -147,8 +147,8 @@ Within a resolved `CONTEXT_ROOT`, shape/PRD/roadmap outputs are grouped **per pr
 │   └── <project-slug>/
 │       ├── shape-notes.md        # /sdd-shape
 │       ├── prd.md                # /sdd-prd
-│       ├── prd-vN.md             # versioned PRD saves (collision resolution)
-│       └── roadmap.md            # /sdd-roadmap (sibling of prd.md, per project)
+│       ├── prd-vN.md             # versioned PRD saves; the highest N is the current PRD
+│       └── roadmap.md            # /sdd-roadmap (sibling of the PRD, per project)
 ├── estimates/                     # /sdd-estimate (requests not yet approved)
 │   ├── <slug>.md                 # one estimate per request
 │   └── calibration.md            # how long finished work really took
@@ -235,16 +235,15 @@ For **each discovered root `R`**, resolve its scan target(s):
 Then, for every resolved `CONTEXT_ROOT` (across all discovered roots), run:
 
 ```bash
-# Which projects have been shaped / have a PRD / have a roadmap?
-ls -1 "$CONTEXT_ROOT"/foundation/*/shape-notes.md 2>/dev/null
-ls -1 "$CONTEXT_ROOT"/foundation/*/prd.md 2>/dev/null
-ls -1 "$CONTEXT_ROOT"/foundation/*/roadmap.md 2>/dev/null
+# Which projects have been shaped / have a PRD (prd.md or any prd-vN.md) / have a roadmap?
+find "$CONTEXT_ROOT/foundation" -mindepth 2 -maxdepth 2 -type f 2>/dev/null \
+  | grep -E '/(shape-notes|prd(-v[0-9]+)?|roadmap)\.md$' | sort
 
 # Which changes exist?
 ls -d "$CONTEXT_ROOT"/changes/*/ 2>/dev/null
 ```
 
-Each artifact's path is `<CONTEXT_ROOT>/foundation/<project-slug>/…` or `<CONTEXT_ROOT>/changes/<change-id>/…` — flat, no extra segment inside a resolved `CONTEXT_ROOT` (a legacy root's `<app>` is already folded into `CONTEXT_ROOT` above). For each project found, determine its stage from which artifacts exist. Where a `shape-notes.md` exists, you may read its frontmatter `checkpoint:` block to report the phase and quality-check status; where a `prd.md` exists, read its frontmatter `status` and count `## Open Questions` / `# TODO` entries to gauge readiness. Keep reads light — this skill orients, it doesn't audit.
+Each artifact's path is `<CONTEXT_ROOT>/foundation/<project-slug>/…` or `<CONTEXT_ROOT>/changes/<change-id>/…` — flat, no extra segment inside a resolved `CONTEXT_ROOT` (a legacy root's `<app>` is already folded into `CONTEXT_ROOT` above). For each project found, determine its stage from which artifacts exist. A project "has a PRD" when its folder holds `prd.md` **or** any `prd-vN.md` (`prd-v<number>.md` only; `prd-v2-draft.md` is not a PRD), and the PRD to read is its **current PRD** per `../sdd-shape/references/prd-schema.md` ("Current PRD": the highest `prd-vN.md` with N compared as a number, else `prd.md`). Where a `shape-notes.md` exists, you may read its frontmatter `checkpoint:` block to report the phase and quality-check status; where a PRD exists, read the current PRD's frontmatter `status` and count `## Open Questions` / `# TODO` entries to gauge readiness. Keep reads light — this skill orients, it doesn't audit.
 
 Then print a state report and a single recommended next move (mirroring the family's "one recommendation, not a menu" posture), reporting **per root**:
 
@@ -266,9 +265,9 @@ Then print a state report and a single recommended next move (mirroring the fami
 Recommendation logic (first match wins, per project the user is asking about — or the most recently touched one if unspecified). `CONTEXT_ROOT` is read from the artifact's path. This ladder mirrors the canonical stage derivation in `../sdd-project-run/references/project-state.md` §1 — the acting sibling `/sdd-project-run` routes on the same rows; if the two ever disagree, that reference wins and this list should be corrected:
 
 1. No root discovered anywhere → recommend `/sdd-init`.
-2. Neither `shape-notes.md` nor `prd.md` for the project → recommend `/sdd-shape` (it resolves `CONTEXT_ROOT`, picking among roots if several exist). A hand-written `prd.md` without shape-notes is legitimate — PRD presence wins, so fall through.
-3. `shape-notes.md` present, no `prd.md` → if its frontmatter `checkpoint.current_phase < 8`, shaping is unfinished → recommend `/sdd-shape` (it resumes from its checkpoint); otherwise recommend `/sdd-prd`.
-4. `prd.md` present, no `<CONTEXT_ROOT>/foundation/<slug>/roadmap.md` → check the stack signal (root-level file presence: greenfield → `foundation/tech-stack.md`; brownfield → `foundation/stack-assessment.md`). Signal absent → recommend the stack step: brownfield → `/sdd-stack-assess` (then `/sdd-health-check`); greenfield → `/sdd-tech-stack-selector` — noting the user may choose to skip it. Signal present (or the user skipped) → recommend `/sdd-roadmap`.
+2. Neither `shape-notes.md` nor a PRD (`prd.md` or any `prd-vN.md`) for the project → recommend `/sdd-shape` (it resolves `CONTEXT_ROOT`, picking among roots if several exist). A hand-written PRD without shape-notes is legitimate — PRD presence wins, so fall through.
+3. `shape-notes.md` present, no PRD → if its frontmatter `checkpoint.current_phase < 8`, shaping is unfinished → recommend `/sdd-shape` (it resumes from its checkpoint); otherwise recommend `/sdd-prd`.
+4. A PRD present, no `<CONTEXT_ROOT>/foundation/<slug>/roadmap.md` → check the stack signal (root-level file presence: greenfield → `foundation/tech-stack.md`; brownfield → `foundation/stack-assessment.md`). Signal absent → recommend the stack step: brownfield → `/sdd-stack-assess` (then `/sdd-health-check`); greenfield → `/sdd-tech-stack-selector` — noting the user may choose to skip it. Signal present (or the user skipped) → recommend `/sdd-roadmap`.
 5. `roadmap.md` present, but no planned change covers a `ready` slice → recommend `/sdd-plan <change-id>`, naming a `ready` slice's `Change ID` from the roadmap's `## Backlog Handoff` table (prefer the north-star slice, else the highest fan-out `ready` one). To check what's already planned, look at `<CONTEXT_ROOT>/changes/*/` for existing `plan.md` files and cross-reference their `change.md` against the roadmap.
 6. A plan exists for the slice (`<CONTEXT_ROOT>/changes/<change-id>/plan.md`) with `## Progress` rows still unchecked → recommend `/sdd-implement <change-id> phase 1` (or the next unchecked phase). Read the plan's `## Progress` section to find the first `- [ ]` and name the phase it sits under.
 7. The plan's Automated Progress is fully `[x]`, but the snapshot from `../sdd-run/references/verification-freshness.md` is absent/stale/ambiguous → recommend `/sdd-impl-review <change-id>`. Phase reviews and old unselected evidence never count.

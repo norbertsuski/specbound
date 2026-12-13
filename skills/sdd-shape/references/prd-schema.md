@@ -1,6 +1,6 @@
 # PRD Schema (canonical reference)
 
-This doc is the single source of truth for the shape of the `prd.md` produced by `/sdd-prd`, and for the `checkpoint:` block written into the `shape-notes.md` by `/sdd-shape`. Both skills load this file by relative path (`skills/sdd-shape/references/prd-schema.md`) and conform to it.
+This doc is the single source of truth for the shape of the PRD (`prd.md` or a versioned `prd-vN.md`) produced by `/sdd-prd`, and for the `checkpoint:` block written into the `shape-notes.md` by `/sdd-shape`. Both skills load this file by relative path (`skills/sdd-shape/references/prd-schema.md`) and conform to it.
 
 # Output paths ($CONTEXT_ROOT convention)
 
@@ -10,8 +10,8 @@ Every artifact path is written relative to the resolved **`CONTEXT_ROOT`** (see 
 $CONTEXT_ROOT/foundation/<project-slug>/
 ├── shape-notes.md      # written by /sdd-shape
 ├── prd.md              # written by /sdd-prd
-├── prd-vN.md           # versioned PRD saves (collision resolution)
-└── roadmap.md          # written by /sdd-roadmap (sibling of prd.md)
+├── prd-vN.md           # versioned PRD saves; the highest N is the current PRD
+└── roadmap.md          # written by /sdd-roadmap (sibling of the PRD)
 ```
 
 **Legacy app-partitioned layout.** Repos set up before `CONTEXT_ROOT` (or still on a multi-app/workspace layout with no `layout: flat` marker) partition artifacts by **application** first: `context/<app>/foundation/<project-slug>/…`. `<app>` is the resolved workspace directory's name (e.g. `assets`, `campaigns`, `crm`); `CONTEXT_ROOT` resolves to `context/<app>` for that root. `/sdd-shape` resolves it once — auto-detecting from cwd when invoked inside a workspace dir, otherwise asking the user — then persists it as the `app:` frontmatter field and as the leading path segment. Downstream skills (`/sdd-prd`, `/sdd-roadmap`, `/sdd-plan`, …) never re-run root/app resolution; they operate on the `CONTEXT_ROOT` (or artifact path) they are handed. **Flat roots** (single-package, greenfield, or any root marked `layout: flat`) omit the `<app>` segment entirely and use `$CONTEXT_ROOT/{foundation,changes,archive}/…`; in that case `app:` is omitted from frontmatter.
@@ -20,11 +20,26 @@ $CONTEXT_ROOT/foundation/<project-slug>/
 
 Per-change artifacts live under the same root: `$CONTEXT_ROOT/changes/<change-id>/` (`change.md`, `plan.md`, research, frame, reviews). Completed changes archive to `$CONTEXT_ROOT/archive/<created-date>-<change-id>/`. (Legacy: `context/<app>/changes/<change-id>/` and `context/<app>/archive/<created-date>-<change-id>/`.)
 
-`/sdd-shape` creates `$CONTEXT_ROOT/foundation/<project-slug>/` up front and writes `shape-notes.md` into it. `/sdd-prd` writes `prd.md` as a **sibling of its input** (the same subfolder the `shape-notes.md` lives in). Downstream skills that consume `prd.md` receive the subfolder path explicitly rather than assuming a fixed top-level location.
+`/sdd-shape` creates `$CONTEXT_ROOT/foundation/<project-slug>/` up front and writes `shape-notes.md` into it. `/sdd-prd` writes `prd.md` as a **sibling of its input** (the same subfolder the `shape-notes.md` lives in). Downstream skills consume the project's **current PRD** (below) and receive the subfolder path explicitly rather than assuming a fixed top-level location.
+
+**Current PRD.** A project folder can hold `prd.md` and any number of versioned saves `prd-vN.md`. Only one of them is current:
+
+- The current PRD is the `prd-vN.md` with the highest N, or `prd.md` when the folder has no `prd-vN.md`. Compare N **as a number**, so `prd-v10.md` is newer than `prd-v9.md`. A plain `ls | tail -1` sorts them as text and gets this wrong.
+- Its version is the number in the file name, and `prd.md` is version 1. The frontmatter `version` mirrors the file name but never decides it.
+- A folder that holds `prd.md` **or** any `prd-vN.md` has a PRD. A folder with only `prd-v2.md` is still a project with a PRD.
+- Every skill that finds or reads a PRD uses the current one, and `/sdd-prd` either saves the next version after it or overwrites the current file itself. `requirement-tracing.md` applies the same rule. The one exception: when you hand `/sdd-roadmap` an older PRD file and confirm it, that roadmap is built from the older file and tracing reports it as `roadmap-outdated`.
+- Only `prd.md` and `prd-v<number>.md` count. A file such as `prd-v2-draft.md` is not a PRD.
+
+A shell way to find it in a project folder `$DIR`:
+
+```bash
+n=$(ls "$DIR" | sed -n 's/^prd-v\([0-9][0-9]*\)\.md$/\1/p' | sort -n | tail -1)
+if [ -n "$n" ]; then PRD="$DIR/prd-v$n.md"; else PRD="$DIR/prd.md"; fi
+```
 
 Two contracts live here:
 
-1. **PRD frontmatter + required sections (10 greenfield / 11 brownfield)** — what `prd.md` must contain.
+1. **PRD frontmatter + required sections (10 greenfield / 11 brownfield)** — what a PRD (`prd.md` or `prd-vN.md`) must contain.
 2. **shape-notes.md checkpoint format** — what `shape-notes.md` must carry so a session can resume from disk.
 
 Renames or restructurings of either contract are load-bearing. Update this doc _first_, then both skill bodies, then any sibling change folder that points at it.
@@ -39,7 +54,7 @@ Every PRD declares this YAML frontmatter block. Field order is suggested, not lo
 ---
 project: <string> # human-readable project name, e.g. "Recipe Fridge"
 app: <string> # legacy app-partitioned roots only: the resolved workspace dir name (e.g. assets). First path segment context/<app>/… (CONTEXT_ROOT resolves to context/<app>). Omit for flat roots (app: absent).
-version: <integer> # 1 for first PRD; bumped only when a versioned save lands (prd-v2.md → version: 2)
+version: <integer> # mirrors the file name: 1 in prd.md, N in prd-vN.md (the file name decides — see Current PRD)
 status: <enum> # draft | reviewed | locked
 created: <YYYY-MM-DD> # date the PRD was first written
 context_type: <enum> # greenfield | brownfield
@@ -57,7 +72,7 @@ Field semantics:
 
 - **`project`** — short proper-noun name. The skill never invents this; if the user did not name the project, `/sdd-shape` asks before `/sdd-prd` runs.
 - **`app`** — _(legacy app-partitioned roots only)_ the workspace this project belongs to, equal to its resolved directory name (e.g. `assets`, `campaigns`). Load-bearing for legacy roots: it is the first path segment of every artifact (`context/<app>/…`, i.e. `CONTEXT_ROOT = context/<app>`). `/sdd-shape` resolves it once (cwd auto-detect → confirm, or asks) and writes it here; `/sdd-prd` and all downstream skills copy it through and derive paths from the handed-in `CONTEXT_ROOT` rather than re-resolving it. Never inferred from the project name. Omitted for **flat roots**, which use `$CONTEXT_ROOT/{foundation,changes,archive}/` with no `<app>` segment — this is the frontmatter rule downstream skills must follow: `app:` present only when the root is legacy/app-partitioned, absent for flat roots.
-- **`version`** — starts at `1`. Versioned saves (`prd-v2.md`, `prd-v3.md`) increment this so downstream tooling can sort by recency.
+- **`version`** — `1` in `prd.md`; a versioned save `prd-vN.md` writes `N`. It only mirrors the file name: skills and checks take the version from the file name (see **Current PRD** above), so a hand edit of this field changes nothing.
 - **`context_type`** — `greenfield` for new projects built from scratch; `brownfield` for changes to existing systems. Determines which section list (10 greenfield vs 11 brownfield) the PRD uses. Set by `/sdd-shape`'s auto-detection; `/sdd-prd` reads it from `shape-notes.md` frontmatter.
 - **`audience` is NOT a committed field.** It never appears in PRD frontmatter (or in `shape-notes.md`, `roadmap.md`, or `change.md` frontmatter). It is a per-operator preference — plain vs technical voice — read from the gitignored `$CONTEXT_ROOT/.sdd.local.yml`, never from a committed artifact. It governs conversation and summaries only, never the on-disk schema, and each audience-aware skill resolves it independently rather than inheriting it through frontmatter. See `skills/sdd-shape/references/plain-mode.md` (`## Audience resolution`) for the resolution order and default.
 - **`status`** — `draft` on first write. `/sdd-prd` does not promote past `draft`; downstream skills (review, sign-off) flip it.
@@ -91,7 +106,7 @@ timeline_budget:
 
 # Required PRD sections (in order)
 
-A conforming `prd.md` contains a set of `##`-level headings determined by `context_type`. Greenfield uses 10 sections; brownfield uses 11 sections. Section names are the contract — downstream parsers split on them. Subsection (`###`) structure is documented per section below.
+A conforming PRD contains a set of `##`-level headings determined by `context_type`. Greenfield uses 10 sections; brownfield uses 11 sections. Section names are the contract — downstream parsers split on them. Subsection (`###`) structure is documented per section below.
 
 Entities, fields, and their lifecycles are intentionally NOT a PRD concern. They emerge from Functional Requirements and User Stories (which name the nouns the product manipulates) and are pinned down later — during stack selection and implementation planning. A PRD that ships with a column-level data model has already over-committed.
 
@@ -154,6 +169,8 @@ Each FR is a single line in this exact format:
 `NNN` is a zero-padded three-digit index. Group thematically with `###` subheadings (e.g., `### Authentication`, `### Recipe matching`) when there are more than ~6 FRs.
 
 `must-have` is binding for the MVP; `nice-to-have` is explicitly out of MVP scope and noted as such in `## Non-Goals` if it would otherwise be assumed.
+
+A note about a requirement that is not its definition (dropped, deferred, out of the MVP) must not start with the ID. A line that starts with the ID and a colon defines that ID, and a list item that starts with the ID in any other way is reported as malformed when the PRD has no definition for it. Put the ID later in the line: `- Not in the MVP: FR-003.` or `- Dropped: FR-009.`
 
 If `/sdd-shape` ran a Socratic round, each FR may carry a `> Socratic:` blockquote underneath capturing the strongest counter-argument and the user's resolution.
 

@@ -46,7 +46,7 @@ The result is `<project-slug>`.
 
 ## Resolution
 
-1. Resolve `<project-slug>` to a foundation folder. If the argument was a full path, it reveals the root directly — use it. Otherwise **discover every context root** per `../sdd-shape/references/context-resolution.md` (find each `context/.sdd.yml`, excluding vendor/build dirs) and search each root for `<CONTEXT_ROOT>/foundation/<project-slug>/` — a flat root `R` checks `R/foundation/<project-slug>/`; a legacy root `R` checks each `R/<app>/foundation/<project-slug>/`. Never match under `…/foundation/archive/…`. Repos predating the `.sdd.yml` marker fall back to the legacy globs `context/*/foundation/<project-slug>/` and flat `context/foundation/<project-slug>/`. A valid project folder contains at least one of `shape-notes.md`, `prd.md`, `roadmap.md`.
+1. Resolve `<project-slug>` to a foundation folder. If the argument was a full path, it reveals the root directly — use it. Otherwise **discover every context root** per `../sdd-shape/references/context-resolution.md` (find each `context/.sdd.yml`, excluding vendor/build dirs) and search each root for `<CONTEXT_ROOT>/foundation/<project-slug>/` — a flat root `R` checks `R/foundation/<project-slug>/`; a legacy root `R` checks each `R/<app>/foundation/<project-slug>/`. Never match under `…/foundation/archive/…`. Repos predating the `.sdd.yml` marker fall back to the legacy globs `context/*/foundation/<project-slug>/` and flat `context/foundation/<project-slug>/`. A valid project folder contains at least one of `shape-notes.md`, `prd.md`, any `prd-vN.md`, `roadmap.md` — a folder whose only PRD is `prd-v2.md` is still a project.
    - **Exactly one match (across all roots)** → use it. Set `CONTEXT_ROOT` to that root (and derive `<app>` when the match is a legacy root — every `context/<app>/…` path below then reads as `$CONTEXT_ROOT/…`).
    - **More than one match** → the same slug exists under multiple roots/apps. Ask the user which to archive, then proceed with the chosen path.
    - **Zero matches** → it may already be archived. Check every discovered root's `foundation/archive/` (plus the legacy fallback `context/*/foundation/archive/`) for a directory named exactly `<YYYY-MM-DD>-<project-slug>` (any date; a longer slug that merely ends with `-<project-slug>` is a different project). If found, print `error: project "<project-slug>" is already archived at <path>.` and STOP. Otherwise print `error: no project folder named <project-slug> found under any discovered context root. Run `ls -d "$CONTEXT_ROOT"/foundation/*/ | grep -v /foundation/archive/` (per root) to list active projects.` and STOP.
@@ -102,7 +102,7 @@ If `git` is not available or the repo is not a git repo, print `warning: not a g
 Collect these, then present all at once with a single confirmation prompt.
 
 1. **Unfinished slices**: if `roadmap.md` exists, parse its `## At a glance` table and count rows whose **Status** column is not `done`. If any, queue: `<N> roadmap slices not done: <comma-separated "<Change ID> (<Status>)" tokens, truncated to 5 with "…">.`
-2. **Open PRD items**: if `prd.md` exists, check its `## Open Questions` section for entries and scan for `# TODO` markers. If any remain, queue: `PRD still has <N> open item(s) (Open Questions / TODO).`
+2. **Open PRD items**: if the project has a PRD, read its **current PRD** per `../sdd-shape/references/prd-schema.md` ("Current PRD": the highest `prd-vN.md` with N compared as a number, else `prd.md`) and check its `## Open Questions` section for entries and scan for `# TODO` markers. If any remain, queue: `PRD still has <N> open item(s) (Open Questions / TODO).`
 3. **No roadmap**: if `roadmap.md` is absent, queue: `Project has no roadmap.md — it was never roadmapped.`
 
 If at least one warning was queued, print:
@@ -133,7 +133,7 @@ If no warnings were queued, skip the prompt and proceed directly.
 ## Move and stamp
 
 1. **Compute the archive destination.**
-   - `DATE` = the project's created date: read `created:` frontmatter from `shape-notes.md`, else `roadmap.md`, else `prd.md` (first that exists and has a `YYYY-MM-DD` value). If none is found, use today: `date -u +%F`.
+   - `DATE` = the project's created date: read `created:` frontmatter from `shape-notes.md`, else `roadmap.md`, else the oldest PRD — `prd.md`, else the `prd-vN.md` with the lowest N — because `/sdd-prd` dates each versioned save on the day it is written (first that exists and has a `YYYY-MM-DD` value). If none is found, use today: `date -u +%F`.
    - `DEST="context/<app>/foundation/archive/${DATE}-<project-slug>"`.
    - If `$DEST` already exists, print `error: archive destination "<DEST>" already exists. Inspect manually.` and STOP.
 
