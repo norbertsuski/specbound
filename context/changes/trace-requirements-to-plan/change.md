@@ -5,6 +5,8 @@ status: implementing
 created: 2026-12-12
 updated: 2026-12-13
 archived_at: null
+project_slug: sdd-core
+requirements: [FR-002, FR-004, FR-015, FR-018]
 ---
 
 ## Notes
