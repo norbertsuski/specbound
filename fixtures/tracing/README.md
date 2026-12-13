@@ -22,6 +22,7 @@ Small `context/` folders with the result that a tracing check must give for each
 | `bad-date` | The same for a date in the wrong format | `fail` |
 | `unusual-files` | Unusual Markdown and YAML, such as a comment that is never closed, formatting around a Change ID or a repeated key, can't hide a gap | `fail` |
 | `covers-typo` | Only a line that starts with exactly `**Covers**:` covers a requirement. `**Covers:**` and `Covers:` cover nothing | `fail` |
+| `skill-written` | Files written exactly as `/sdd-new` and `/sdd-plan` say pass: a list from the roadmap, `**Covers**:` lines (one after `**Depends on**:`), and `requirements: none` for an item with only NFR refs | `pass` |
 
 ## Use a sample
 

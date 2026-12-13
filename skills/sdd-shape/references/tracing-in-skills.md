@@ -2,18 +2,22 @@
 
 This is the procedure that the `sdd-*` skills follow to write the requirement-tracing
 fields. The format, and every rule for reading it, is in `requirement-tracing.md`.
-This file links to those rules and never restates them.
+This file links to those rules rather than defining them.
 
 - `/sdd-new`, `/sdd-plan`, `/sdd-research` and `/sdd-frame` follow it when they create
   `change.md`.
-- `/sdd-plan` also follows "Backfill and drift" before it plans an existing change.
+- `/sdd-plan` also follows "Backfill and drift" before it plans an existing change, and
+  the plan sections ("Covers lines", "Coverage table" and "Uncovered requirements")
+  when it writes the plan.
+- `/sdd-plan-review` checks a plan against the plan sections.
 
 Everything here runs only in a folder that has opted in. In any other folder, skip
 this file: write nothing new, ask nothing new and print nothing new.
 
-It asks a question in only three cases: a Change ID is in several roadmaps, an
-existing list differs from the roadmap, or an existing value is invalid. Ask in the
-calling skill's voice, in plain words when its audience is `plain` (`plain-mode.md`).
+It asks a question in only four cases: a Change ID is in several roadmaps, an existing
+list differs from the roadmap, an existing value is invalid, or a must-have is in no
+phase. Ask in the calling skill's voice, in plain words when its audience is `plain`
+(`plain-mode.md`).
 
 ## Is the folder traced
 
@@ -106,6 +110,84 @@ counts, and act on what it holds:
 - **Anything else** (an empty list, an entry that is not an FR or US ID, `none` without
   a reason, any other value): say that a check reports it as `requirements-missing`,
   and offer to rewrite it from the roadmap.
+
+## Listed requirements
+
+The plan sections below apply only when the change lists requirements:
+
+- With `requirements: [ … ]`, the listed IDs are the ones in the list. Each one's
+  priority comes from the current PRD of the project that `project_slug` names.
+- With `requirements: own`, they are the FR lines under `## Requirements` in
+  `change.md`, which also give their priorities.
+- With `none`, no key or an invalid value, nothing is listed. The plan gets no
+  `**Covers**:` line and the brief gets no coverage table.
+
+Priorities follow "Projects, PRDs and roadmaps" in `requirement-tracing.md`. A US is
+always a must-have, and so is an FR with no valid priority.
+
+## Covers lines
+
+Each phase that delivers a listed requirement, or part of one, gets one line naming it:
+
+```markdown
+## Phase 2: Tag a recipe
+
+**Depends on**: Phase 1
+
+**Covers**: FR-003, US-01
+
+### Overview
+```
+
+- The line starts at the beginning of the line with exactly `**Covers**:`. It goes after
+  the `## Phase N: ` heading, after the `**Depends on**:` line when there is one, and
+  before `### Overview`, with a blank line around it.
+- Name only listed IDs, spelled as they are listed and separated by commas. Never name
+  an NFR, a section name or an ID that the change doesn't list, because a check reports
+  that as `plan-extra`.
+- A phase that delivers no listed requirement, such as one that only prepares the
+  ground, gets no line. Several phases may name the same requirement.
+
+## Coverage table
+
+`plan-brief.md` gets a `## Requirement Coverage` section right after
+`## Phases at a Glance`:
+
+```markdown
+## Requirement Coverage
+
+Coverage shows where the work is planned. It does not show that the work is built.
+
+| Requirement | Priority | Phase(s) |
+| --- | --- | --- |
+| FR-001 Add a recipe with a title and ingredients | must-have | 1 |
+| US-01 Add a recipe | must-have | 1 |
+| FR-003 Tag a recipe | nice-to-have | not covered: tags wait for user feedback |
+```
+
+- One row per listed ID, in the order of the list. The first column is the ID and a
+  short title from its definition.
+- `Phase(s)` holds the numbers of the phases whose `**Covers**:` line names it, or
+  `not covered`, followed by the reason when there is one.
+
+## Uncovered requirements
+
+Before you write `plan.md`, match the listed IDs to the approved phases.
+
+- **A must-have that no phase covers.** List every such must-have together and ask
+  once, for all of them:
+  - add it to a phase (recommended): name the phase that should deliver it, or a new
+    phase;
+  - or leave it uncovered with a reason. Record the reason in `## What We're NOT Doing`
+    as `- Not covered: FR-005, because <reason>.` and in the coverage table.
+
+  Say that a tracing check still reports an uncovered must-have as a `plan-gap` error,
+  so leaving it out is a decision that a reviewer will see. In plain words that is,
+  for example: "The plan doesn't include <requirement>, which the product requirements
+  say the first version must have. Should I add it, or leave it out for now? If you
+  leave it out, tell me why, so a reviewer can see it."
+- **A nice-to-have that no phase covers.** Don't ask. Show it as `not covered` in the
+  coverage table and name it in the hand-off.
 
 ## Old copies
 

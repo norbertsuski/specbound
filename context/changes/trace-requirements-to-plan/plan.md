@@ -497,30 +497,30 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 
 #### Automated
 
-- [x] 3.1 Structure checks pass, including links to the new reference
-- [x] 3.2 Tracing samples pass
-- [x] 3.3 All four change creators link the procedure
-- [x] 3.4 The `/sdd-new` template names the fields
+- [x] 3.1 Structure checks pass, including links to the new reference — 4f572fd
+- [x] 3.2 Tracing samples pass — 4f572fd
+- [x] 3.3 All four change creators link the procedure — 4f572fd
+- [x] 3.4 The `/sdd-new` template names the fields — 4f572fd
 
 #### Manual
 
-- [x] 3.5 In an opted-in copy of `upgraded-complete`, `/sdd-new` for the unstarted item writes its `project_slug` and IDs without asking anything new, and the checker reports `change-not-planned` for it and `pass` overall
-- [x] 3.6 In the same copy, `/sdd-new` with an ID on no roadmap writes no fields and prints the one-line notice; in an untraced copy of `old-flat`, `/sdd-new` writes the same `change.md` as today
-- [x] 3.7 `/sdd-plan` on a change created without a list adds it, and after a hand edit that drops an ID, shows the difference and asks
+- [x] 3.5 In an opted-in copy of `upgraded-complete`, `/sdd-new` for the unstarted item writes its `project_slug` and IDs without asking anything new, and the checker reports `change-not-planned` for it and `pass` overall — 4f572fd
+- [x] 3.6 In the same copy, `/sdd-new` with an ID on no roadmap writes no fields and prints the one-line notice; in an untraced copy of `old-flat`, `/sdd-new` writes the same `change.md` as today — 4f572fd
+- [x] 3.7 `/sdd-plan` on a change created without a list adds it, and after a hand edit that drops an ID, shows the difference and asks — 4f572fd
 
 ### Phase 4: Show coverage in the plan
 
 #### Automated
 
-- [ ] 4.1 Tracing samples pass, including `skill-written`
-- [ ] 4.2 Structure checks pass
-- [ ] 4.3 Orchestration checks pass
-- [ ] 4.4 The plan template and plan review mention coverage
+- [x] 4.1 Tracing samples pass, including `skill-written`
+- [x] 4.2 Structure checks pass
+- [x] 4.3 Orchestration checks pass
+- [x] 4.4 The plan template and plan review mention coverage
 
 #### Manual
 
-- [ ] 4.5 `/sdd-plan` on the change created in Phase 3's manual check writes `**Covers**:` lines and the brief's coverage table, and asks once after a must-have is deliberately left out of every phase
-- [ ] 4.6 `/sdd-plan-review` on that plan, after one `**Covers**:` line is deleted, reports a CRITICAL coverage finding
+- [x] 4.5 `/sdd-plan` on the change created in Phase 3's manual check writes `**Covers**:` lines and the brief's coverage table, and asks once after a must-have is deliberately left out of every phase
+- [x] 4.6 `/sdd-plan-review` on that plan, after one `**Covers**:` line is deleted, reports a CRITICAL coverage finding
 
 ### Phase 5: Guard, release and opt this repo in
 

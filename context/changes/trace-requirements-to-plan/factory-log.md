@@ -16,6 +16,7 @@
 |---|---|---|---|---|---|---|
 | P1 Use the current PRD everywhere | inline | deep | inherited / inherited | done | 0 | e91ebce |
 | P2 Opt in with /sdd-init --tracing | inline | standard | inherited / inherited | done | 0 | d8f31b7 |
+| P3 Carry requirement IDs into the change | inline | deep | inherited / inherited | done | 0 | 4f572fd |
 
 ### Execution profile decisions
 
