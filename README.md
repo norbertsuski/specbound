@@ -127,6 +127,10 @@ That's it — Cursor picks them up on the next start. Invoke a skill by typing `
 in Agent chat and picking it, or let the agent auto-select based on the skill's
 `description`.
 
+After every upgrade, copy all the `sdd-*` folders again, not only the ones that
+changed. Do it before you opt a `context/` folder in to requirement tracing with
+`/sdd-init --tracing`: copies older than 0.9.0 don't write requirement lists.
+
 Prefer to let an agent do it? Paste this into Cursor's Agent (Cmd/Ctrl-L):
 
 ```
@@ -184,6 +188,10 @@ type `$sdd-help` (or open `/skills` and pick one), or let Codex auto-select a sk
 from its `description`. Wherever this README or a skill says `/sdd-<name>`, use
 `$sdd-<name>` in Codex.
 
+After every upgrade, copy all the `sdd-*` folders again, not only the ones that
+changed. Do it before you opt a `context/` folder in to requirement tracing with
+`$sdd-init --tracing`: copies older than 0.9.0 don't write requirement lists.
+
 ## The SDD skills
 
 Spec-driven development workflow, invoked as `/sdd-*`:
@@ -193,7 +201,7 @@ Listed roughly in pipeline order.
 | Skill | Purpose |
 |---|---|
 | `sdd-help` | Overview and entry point / map for the SDD workflow |
-| `sdd-init` | Bootstrap the `context/` structure in a project |
+| `sdd-init` | Bootstrap the `context/` structure in a project; `--tracing` opts it in to requirement tracing |
 | `sdd-estimate` | Compare a request with the code and estimate the weeks per platform (standalone, before deciding to build) |
 | `sdd-shape` | Facilitate discovery, turn an idea into shape-notes |
 | `sdd-prd` | Write the product requirements (PRD) |

@@ -92,6 +92,7 @@ An FR with a missing or unknown priority counts as must-have.
 When a file defines an ID more than once, the first definition counts.
 A line that looks like a definition but doesn't have the exact format defines nothing. Report it as `id-malformed`
 A line without `Priority:` is only a reference, and not malformed, when the same file defines its ID in the exact format.
+A note about a requirement, such as one saying it was dropped, must not start with its ID.
 An untraced PRD gets `project-untraced` and no other finding, except that a project's PRD can also get `id-malformed`.
 Ignore backticks, asterisks and underscores around a column name and around the value in an `ID`, `Change ID` or `Status` cell.
 Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
@@ -103,6 +104,7 @@ If no traced project's roadmap has its Change ID and `project_slug` names a trac
 The first match ends the checks for that change.
 Report `change-exempt` when `created` is on or before `tracing_since`, otherwise `requirements-missing`.
 A change with a missing or malformed `created` is not exempt.
+Only a line that starts with exactly `**Covers**:` counts.
 A phase without the line covers no requirement.
 Each change is judged separately, because several roadmap items can share a requirement.
 a change is active for an item when it has the item's Change ID and belongs to the item's project.

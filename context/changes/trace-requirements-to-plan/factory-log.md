@@ -14,6 +14,7 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 Use the current PRD everywhere | inline | deep | inherited / inherited | done | 0 | e91ebce |
 
 ### Execution profile decisions
 
