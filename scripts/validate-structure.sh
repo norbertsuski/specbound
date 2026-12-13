@@ -315,6 +315,42 @@ markers=$(find fixtures skills \( -name .sdd.yml -o -name .sdd.local.yml \))
   && ok "no real .sdd.yml or .sdd.local.yml under fixtures/ or skills/" \
   || err "real .sdd.yml or .sdd.local.yml found (store it undotted): $markers"
 
+# --- 14b. tracing in skills ----------------------------------------------
+# The skills write the tracing fields by one procedure. See
+# skills/sdd-shape/references/tracing-in-skills.md and requirement-tracing.md.
+TIS=skills/sdd-shape/references/tracing-in-skills.md
+if [[ -f "$TIS" ]]; then
+  grep -qF "requirement-tracing.md" "$TIS" \
+    && ok "tracing-in-skills.md links the requirement tracing contract" \
+    || err "$TIS does not link requirement-tracing.md"
+else
+  err "$TIS is missing"
+fi
+for s in sdd-new sdd-plan sdd-research sdd-frame; do
+  grep -qF "../sdd-shape/references/tracing-in-skills.md" "skills/$s/SKILL.md" \
+    && ok "$s links tracing-in-skills.md" \
+    || err "skills/$s/SKILL.md does not link ../sdd-shape/references/tracing-in-skills.md"
+done
+for field in "project_slug:" "requirements:"; do
+  grep -qE "^$field" skills/sdd-new/SKILL.md \
+    && ok "sdd-new change.md template has $field" \
+    || err "skills/sdd-new/SKILL.md change.md template lacks a line starting with $field"
+done
+grep -qF '**Covers**:' skills/sdd-plan/SKILL.md \
+  && ok "sdd-plan phase template has the **Covers**: line" \
+  || err "skills/sdd-plan/SKILL.md lacks the **Covers**: line"
+grep -qF 'Requirement coverage' skills/sdd-plan-review/SKILL.md \
+  && ok "sdd-plan-review checks requirement coverage" \
+  || err "skills/sdd-plan-review/SKILL.md lacks the Requirement coverage check"
+grep -qF -- '--tracing' skills/sdd-init/SKILL.md \
+  && ok "sdd-init offers --tracing" \
+  || err "skills/sdd-init/SKILL.md lacks --tracing"
+# The current PRD may be prd-vN.md; a fixed prd.md path skips it.
+old_prd=$(grep -rlF 'foundation/*/prd.md' skills || true)
+[[ -z "$old_prd" ]] \
+  && ok "no skill globs foundation/*/prd.md (current PRD rule)" \
+  || err "skills still glob foundation/*/prd.md instead of finding the current PRD: $old_prd"
+
 # --- 15. the CLI package, plugin and bundle stay in sync -----------------
 # One bundled file serves the plugin, Codex/Cursor copies and npm installs.
 # See skills/sdd-cli/SKILL.md and cli/build.mjs.

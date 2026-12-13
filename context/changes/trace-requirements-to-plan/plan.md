@@ -512,29 +512,29 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 
 #### Automated
 
-- [x] 4.1 Tracing samples pass, including `skill-written`
-- [x] 4.2 Structure checks pass
-- [x] 4.3 Orchestration checks pass
-- [x] 4.4 The plan template and plan review mention coverage
+- [x] 4.1 Tracing samples pass, including `skill-written` — 90a86c1
+- [x] 4.2 Structure checks pass — 90a86c1
+- [x] 4.3 Orchestration checks pass — 90a86c1
+- [x] 4.4 The plan template and plan review mention coverage — 90a86c1
 
 #### Manual
 
-- [x] 4.5 `/sdd-plan` on the change created in Phase 3's manual check writes `**Covers**:` lines and the brief's coverage table, and asks once after a must-have is deliberately left out of every phase
-- [x] 4.6 `/sdd-plan-review` on that plan, after one `**Covers**:` line is deleted, reports a CRITICAL coverage finding
+- [x] 4.5 `/sdd-plan` on the change created in Phase 3's manual check writes `**Covers**:` lines and the brief's coverage table, and asks once after a must-have is deliberately left out of every phase — 90a86c1
+- [x] 4.6 `/sdd-plan-review` on that plan, after one `**Covers**:` line is deleted, reports a CRITICAL coverage finding — 90a86c1
 
 ### Phase 5: Guard, release and opt this repo in
 
 #### Automated
 
-- [ ] 5.1 Structure checks pass with the new section
-- [ ] 5.2 Orchestration checks pass
-- [ ] 5.3 Tracing samples pass
-- [ ] 5.4 This repo's folder passes the tracing check
-- [ ] 5.5 The new section catches a missing field
-- [ ] 5.6 Versions agree and the bundle is current
-- [ ] 5.7 CLI tests pass
+- [x] 5.1 Structure checks pass with the new section
+- [x] 5.2 Orchestration checks pass
+- [x] 5.3 Tracing samples pass
+- [x] 5.4 This repo's folder passes the tracing check
+- [x] 5.5 The new section catches a missing field
+- [x] 5.6 Versions agree and the bundle is current
+- [x] 5.7 CLI tests pass
 
 #### Manual
 
-- [ ] 5.8 End to end with `claude --plugin-dir .` in a scratch copy of `fixtures/tracing/old-flat` (marker renamed): `/sdd-init --tracing`, `/sdd-new` for a roadmap item, `/sdd-plan`, then `python3 scripts/validate-tracing-samples.py <copy>/context` shows the new change with no error
+- [x] 5.8 End to end with `claude --plugin-dir .` in a scratch copy of `fixtures/tracing/old-flat` (marker renamed): `/sdd-init --tracing`, `/sdd-new` for a roadmap item, `/sdd-plan`, then `python3 scripts/validate-tracing-samples.py <copy>/context` shows the new change with no error
 - [ ] 5.9 The CI run on the pull request shows every check passing

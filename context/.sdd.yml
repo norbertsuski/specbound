@@ -3,3 +3,5 @@
 # the gitignored .sdd.local.yml next to this file, not here — see
 # skills/sdd-shape/references/plain-mode.md.
 layout: flat
+tracing: 1
+tracing_since: 2026-12-13
