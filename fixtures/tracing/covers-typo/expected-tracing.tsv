@@ -1,0 +1,3 @@
+result	fail
+error	plan-gap	changes/log-watering/plan.md	FR-001
+warning	plan-gap	changes/log-watering/plan.md	FR-002

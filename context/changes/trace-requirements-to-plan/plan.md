@@ -468,30 +468,30 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 
 #### Automated
 
-- [x] 1.1 Structure checks pass
-- [x] 1.2 Orchestration checks pass
-- [x] 1.3 Tracing samples still pass
-- [x] 1.4 No skill finds projects by `prd.md` alone
-- [x] 1.5 The roadmap no longer copies the version from the frontmatter, and the schema no longer says to sort by it
+- [x] 1.1 Structure checks pass — e91ebce
+- [x] 1.2 Orchestration checks pass — e91ebce
+- [x] 1.3 Tracing samples still pass — e91ebce
+- [x] 1.4 No skill finds projects by `prd.md` alone — e91ebce
+- [x] 1.5 The roadmap no longer copies the version from the frontmatter, and the schema no longer says to sort by it — e91ebce
 
 #### Manual
 
-- [x] 1.6 Following the new `/sdd-roadmap` text by hand on the `search` project of the `two-projects` sample picks `prd-v10.md` and writes `prd_version: 10`
-- [x] 1.7 The maintainer reads each edited skill end to end and finds no remaining place that assumes `prd.md` is the PRD
+- [x] 1.6 Following the new `/sdd-roadmap` text by hand on the `search` project of the `two-projects` sample picks `prd-v10.md` and writes `prd_version: 10` — e91ebce
+- [x] 1.7 The maintainer reads each edited skill end to end and finds no remaining place that assumes `prd.md` is the PRD — e91ebce
 
 ### Phase 2: Opt in with /sdd-init --tracing
 
 #### Automated
 
-- [ ] 2.1 Tracing samples pass, including `covers-typo`
-- [ ] 2.2 Structure checks pass
-- [ ] 2.3 Orchestration checks pass
-- [ ] 2.4 The contract no longer says it is a format only, and `/sdd-init` documents the flag
+- [x] 2.1 Tracing samples pass, including `covers-typo`
+- [x] 2.2 Structure checks pass
+- [x] 2.3 Orchestration checks pass
+- [x] 2.4 The contract no longer says it is a format only, and `/sdd-init` documents the flag
 
 #### Manual
 
-- [ ] 2.5 In temporary copies of the `old-flat` and `old-per-app` samples (marker renamed), `/sdd-init --tracing` (run with `claude --plugin-dir .`) adds the two keys with today's date, adds no `layout` key to the per-app copy, prints the Codex/Cursor warning, and changes nothing on a second run
-- [ ] 2.6 In a copy whose `.sdd.yml` holds `tracing: yes`, `/sdd-init --tracing` reports the bad value and leaves the file unchanged
+- [x] 2.5 In temporary copies of the `old-flat` and `old-per-app` samples (marker renamed), `/sdd-init --tracing` (run with `claude --plugin-dir .`) adds the two keys with today's date, adds no `layout` key to the per-app copy, prints the Codex/Cursor warning, and changes nothing on a second run
+- [x] 2.6 In a copy whose `.sdd.yml` holds `tracing: yes`, `/sdd-init --tracing` reports the bad value and leaves the file unchanged
 
 ### Phase 3: Carry requirement IDs into the change
 

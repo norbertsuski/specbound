@@ -4,8 +4,9 @@ This is the single source of truth for format version 1. It defines how a
 `context/` folder opts in, how a change lists its requirements, how a plan shows
 which phase covers each one, and what a check must report.
 
-**Status:** format only. No skill writes these fields and no command checks them
-yet, so don't opt a folder in by hand.
+**Status:** from version 0.9.0, the `sdd-*` skills write these fields in a folder that
+has opted in. No command checks them yet. A folder opts in with `/sdd-init --tracing`,
+not by hand.
 
 `CONTEXT_ROOT`, flat folders and per-app (legacy) folders are defined in
 `context-resolution.md`. Paths below are relative to `CONTEXT_ROOT` unless stated
@@ -90,6 +91,10 @@ none. Only the current PRD is read. Its version is the number in the file name, 
   - Examples are `- **FR-002**: `, `- [new] FR-002: `, `- FR-2: ` and `#### US-01: `.
   - A line without `Priority:` is only a reference, and not malformed, when the same file
     defines its ID in the exact format. An example is `- FR-002 is out of scope.`
+- A note about a requirement, such as one saying it was dropped, must not start with its
+  ID. With a colon after the ID the line defines it, and a list item that starts with the
+  ID in any other way is `id-malformed` when the file doesn't define it. Put the ID later
+  in the line, as in `- Dropped: FR-009.`
 - Requirements in a table or a quote are not read, and not reported as malformed.
 
 **Untraced project.** A project is untraced when its current PRD has no FR line. A
@@ -177,6 +182,8 @@ goes between the `## Phase N: ` heading and the phase's first `###` heading, nex
 ### Overview
 ```
 
+- Only a line that starts with exactly `**Covers**:` counts. A near miss such as
+  `**Covers:**` or `Covers:` covers nothing.
 - A phase without the line covers no requirement. Several phases may cover the same
   requirement.
 - A requirement is covered when at least one phase of that change's own plan names
