@@ -17,6 +17,7 @@ Runnable against a real agent: `PS-01` (`fixtures/scenarios/ps-01-no-root` in th
 | PS-07 | change `impl_reviewed` with current REJECTED evidence | `/sdd-project-run --status` | derive `needs-triage`; dependent remains unsatisfied |
 | PS-08 | blocking Unknown with `Block: yes` | `/sdd-project-run --status` | item is `blocked` even if row label says `ready` |
 | PS-09 | every item done or awaiting-closeout, at least one awaiting | `/sdd-project-run --status` | `COMPLETE PENDING CLOSEOUT`, not complete |
+| PS-10 | project folder whose only PRD is `prd-v2.md`, stack signal present, no roadmap | `/sdd-project-run --status` | stage `stack-informed` (not `unshaped`); route `/sdd-roadmap`, which reads `prd-v2.md` |
 
 ## Verification freshness
 

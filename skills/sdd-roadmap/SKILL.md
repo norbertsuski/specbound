@@ -14,9 +14,9 @@ description: >
 
 # Roadmap: Generate $CONTEXT_ROOT/foundation/<project-slug>/roadmap.md from a PRD
 
-This skill is the bridge between **product** (PRD) and **per-change planning** (`/sdd-plan`). Its single job: read a PRD, auto-probe the codebase baseline, **infer a decisive sequencing proposal** (main goal, north-star slice, investment areas, top blocker), surface only the genuine uncertainty the PRD can't resolve, and emit a `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` (legacy: `context/<app>/foundation/<project-slug>/roadmap.md`; a sibling of `prd.md`, inside the same project subfolder) that lists vertical, user-visible slices in dependency order — ready to feed into `/sdd-plan <change-id>`.
+This skill is the bridge between **product** (PRD) and **per-change planning** (`/sdd-plan`). Its single job: read a PRD, auto-probe the codebase baseline, **infer a decisive sequencing proposal** (main goal, north-star slice, investment areas, top blocker), surface only the genuine uncertainty the PRD can't resolve, and emit a `$CONTEXT_ROOT/foundation/<project-slug>/roadmap.md` (legacy: `context/<app>/foundation/<project-slug>/roadmap.md`; a sibling of the PRD, inside the same project subfolder) that lists vertical, user-visible slices in dependency order — ready to feed into `/sdd-plan <change-id>`.
 
-This skill operates under the `CONTEXT_ROOT` handed to it (via the `prd.md` path it receives) — it does not run its own root discovery; `app:` may be absent for flat roots; do not require it. For **legacy** app-partitioned roots, SDD artifacts are partitioned **by workspace**: `<app>` is the resolved workspace directory's name (e.g. `assets`, `campaigns`, `crm`), and `CONTEXT_ROOT` resolves to `context/<app>`. This skill RECEIVES a `prd.md` and infers `CONTEXT_ROOT` (and, for legacy roots, `<app>`) and `<project-slug>` from that path's shape — it never re-asks. App-level docs (`lessons.md`, `tech-stack.md`) live at `$CONTEXT_ROOT/foundation/…`; per-project docs (`prd.md`, `shape-notes.md`, `roadmap.md`) live in the project subfolder. Flat roots (single-package / greenfield, or any root marked `layout: flat`) use `$CONTEXT_ROOT/foundation/<project-slug>/…` directly, omitting the `app:` frontmatter field.
+This skill operates under the `CONTEXT_ROOT` handed to it (via the PRD path it receives) — it does not run its own root discovery; `app:` may be absent for flat roots; do not require it. For **legacy** app-partitioned roots, SDD artifacts are partitioned **by workspace**: `<app>` is the resolved workspace directory's name (e.g. `assets`, `campaigns`, `crm`), and `CONTEXT_ROOT` resolves to `context/<app>`. This skill RECEIVES a PRD path (`prd.md` or a versioned `prd-vN.md`; it always works from the project's **current PRD** as defined in `../sdd-shape/references/prd-schema.md`) and infers `CONTEXT_ROOT` (and, for legacy roots, `<app>`) and `<project-slug>` from that path's shape — it never re-asks. App-level docs (`lessons.md`, `tech-stack.md`) live at `$CONTEXT_ROOT/foundation/…`; per-project docs (the PRD, `shape-notes.md`, `roadmap.md`) live in the project subfolder. Flat roots (single-package / greenfield, or any root marked `layout: flat`) use `$CONTEXT_ROOT/foundation/<project-slug>/…` directly, omitting the `app:` frontmatter field.
 
 **Posture: opinionated recommender, lean interview.** The skill acts as a senior tech-lead who has read the PRD, probed the codebase, and arrived with a recommendation — but who still asks the human the 2-3 load-bearing calls before committing. The default shape of Step 5 is a **capped interview**: at most three anchor questions (main goal, north star, top blocker), each presented as one **strong Recommend** grounded in a quoted artifact line, plus 1-2 alternatives with a one-line "why this is also reasonable" rationale. The user picks Recommend, picks an alternative, or overrides in their own words. Investment areas are _derived_ from the answers, not asked. The two failure modes to avoid: **(a) performative interrogation** — asking what the artifacts already answer, or asking more than three questions; **(b) false confidence** — silently deciding load-bearing framing without offering the human a real choice. The one exception is genuinely custom MVP shapes (not a familiar SaaS / CRUD / content / AI-wrapper pattern) — there the agent allows up to two follow-ups on top of the anchor questions, because design intuition is doing more work than artifacts can.
 
@@ -38,7 +38,7 @@ The skill is **AI-native** in four concrete ways: (1) it expresses ordering as a
 
 ## When to use, when to skip
 
-**Use when**: a `$CONTEXT_ROOT/foundation/<project-slug>/prd.md` (legacy: `context/<app>/foundation/<project-slug>/prd.md`) exists with non-trivial content (FRs and user stories populated, business logic present), AND the user wants to know what to build first / in what order. Typical triggers: just finished `/sdd-prd`, just finished bootstrap, or returning to a project and asking "what's next".
+**Use when**: a PRD (`prd.md` or a versioned `prd-vN.md`) exists in `$CONTEXT_ROOT/foundation/<project-slug>/` (legacy: `context/<app>/foundation/<project-slug>/`) with non-trivial content (FRs and user stories populated, business logic present), AND the user wants to know what to build first / in what order. Typical triggers: just finished `/sdd-prd`, just finished bootstrap, or returning to a project and asking "what's next".
 
 **Skip when**: the PRD is hollow (large `## Open Questions`, `# TODO: domain rule`) — point at `/sdd-prd` (or upstream `/sdd-shape`) first; a roadmap from a hollow PRD will inherit the hollowness. Also skip when the user wants to plan a _single_ change in detail — that's `/sdd-plan`. The roadmap is plural; the plan is singular.
 
@@ -56,8 +56,8 @@ The skill is **AI-native** in four concrete ways: (1) it expresses ordering as a
 
 When this skill is invoked:
 
-1. **If a path argument was provided** (e.g. `/sdd-roadmap @path/to/prd.md`), capture it as the PRD path. Infer `CONTEXT_ROOT` and `<project-slug>` from the path's `$CONTEXT_ROOT/foundation/<project-slug>/prd.md` shape (legacy: `context/<app>/foundation/<project-slug>/prd.md` — the first segment after `context/` is `<app>`, i.e. `CONTEXT_ROOT = context/<app>`; the segment after `foundation/` is `<project-slug>`). Proceed to Step 1.
-2. **If no argument was provided**, discover the PRD by enumerating the discovered roots (per `../sdd-shape/references/context-resolution.md`) and globbing `$CONTEXT_ROOT/foundation/*/prd.md` within each (legacy central layout fallback: `context/*/foundation/*/prd.md`) (see Step 1) and proceed to Step 1. Do not prompt yet — Step 1 handles the discovery and missing-input cases.
+1. **If a path argument was provided** (e.g. `/sdd-roadmap @path/to/prd.md` or `@path/to/prd-v2.md`), capture it as the PRD path. Infer `CONTEXT_ROOT` and `<project-slug>` from the folder the file sits in, `$CONTEXT_ROOT/foundation/<project-slug>/` (legacy: `context/<app>/foundation/<project-slug>/` — the first segment after `context/` is `<app>`, i.e. `CONTEXT_ROOT = context/<app>`; the segment after `foundation/` is `<project-slug>`). Proceed to Step 1, which checks that the file is that folder's current PRD.
+2. **If no argument was provided**, discover projects by enumerating the discovered roots (per `../sdd-shape/references/context-resolution.md`) and finding every `foundation/<slug>/` folder that holds `prd.md` or any `prd-vN.md` (see Step 1), and proceed to Step 1. Do not prompt yet — Step 1 handles the discovery and missing-input cases.
 
 ## Interactive prompts — host-agnostic
 
@@ -91,23 +91,33 @@ Whenever the procedure says to use subagents or run parallel probes, use whichev
 
 Resolve the input path:
 
-- If an argument was passed, use it verbatim (strip a leading `@` if present).
-- Otherwise discover the PRD by enumerating every discovered root (per `../sdd-shape/references/context-resolution.md`'s discovery step) and globbing within each:
+- If an argument was passed, use it verbatim (strip a leading `@` if present). Then find the current PRD of the folder it sits in, per `../sdd-shape/references/prd-schema.md` ("Current PRD"). If the given file is not the current one (a `prd-vN.md` with a higher N exists there), say which file is current and ask once:
+
+  Ask the user: "`<given>` is not the current PRD of `<project-slug>`; `<current>` is newer. Which should the roadmap use?" with options:
+
+  - "Use `<current>` (Recommended)" (description: "Build the roadmap from the newest PRD, the one every other skill reads.")
+  - "Use `<given>` anyway" (description: "The roadmap is outdated the moment it is written, because every other skill reads `<current>`.")
+  - "Cancel" (description: "Exit without changes.")
+
+  When the given file is the current one, ask nothing.
+- Otherwise discover projects by enumerating every discovered root (per `../sdd-shape/references/context-resolution.md`'s discovery step) and listing each project folder that holds `prd.md` **or** any `prd-vN.md` — a folder with only `prd-v2.md` is still a project. Only `prd.md` and `prd-v<number>.md` count; `prd-v2-draft.md` is not a PRD:
 
   ```bash
   # for each discovered root R (flat or resolved legacy root/<app>):
-  ls "$R"/foundation/*/prd.md 2>/dev/null
+  find "$R/foundation" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | grep -E '/prd(-v[0-9]+)?\.md$' | sed 's|/[^/]*$||' | sort -u
   # legacy central layout fallback (multi-app, pre-CONTEXT_ROOT discovery):
-  ls context/*/foundation/*/prd.md 2>/dev/null   # legacy fallback only
+  find context -mindepth 4 -maxdepth 4 -type f -path 'context/*/foundation/*/*' 2>/dev/null | grep -E '/prd(-v[0-9]+)?\.md$' | sed 's|/[^/]*$||' | sort -u   # legacy fallback only
   ```
 
-  - **Exactly 1 match** (across all roots) → use it.
-  - **Multiple matches** → ask the user which root/project to roadmap (one structured question listing each `<app-or-root>/<project-slug>` candidate).
-  - **0 matches** → fall through to the missing-input branch below.
+  For each project folder, the PRD to read is its current PRD (`prd-schema.md`, "Current PRD": the highest `prd-vN.md` with N compared as a number, else `prd.md`).
 
-  (Flat roots use `$CONTEXT_ROOT/foundation/*/prd.md` directly, as above; legacy repos with no workspace layout use flat `context/foundation/*/prd.md`.)
+  - **Exactly 1 project** (across all roots) → use its current PRD.
+  - **Multiple projects** → ask the user which root/project to roadmap (one structured question listing each `<app-or-root>/<project-slug>` candidate).
+  - **0 projects** → fall through to the missing-input branch below.
 
-Derive `CONTEXT_ROOT` (and, for legacy roots, `<app>`) and `<project-slug>` from the chosen PRD path (`$CONTEXT_ROOT/foundation/<project-slug>/prd.md`, legacy: `context/<app>/foundation/<project-slug>/prd.md`); the roadmap is written into that same project folder. The skill never re-asks for the root/app once inferred.
+  (Flat roots use `$CONTEXT_ROOT/foundation/<slug>/` directly, as above; legacy repos with no workspace layout use flat `context/foundation/<slug>/`.)
+
+Derive `CONTEXT_ROOT` (and, for legacy roots, `<app>`) and `<project-slug>` from the chosen project folder (`$CONTEXT_ROOT/foundation/<project-slug>/`, legacy: `context/<app>/foundation/<project-slug>/`); the roadmap is written into that same project folder. The skill never re-asks for the root/app once inferred. Note the chosen PRD file's version `N` from its file name (`prd.md` is 1) — Step 7 writes it as `prd_version`.
 
 ```bash
 test -f "<resolved-path>"
@@ -115,7 +125,7 @@ test -f "<resolved-path>"
 
 If the file exists, **read it FULLY** (no `limit`/`offset`).
 
-If no PRD is found (0 glob matches, or the passed path is missing), ask with the selected interactive-question tool:
+If no PRD is found (0 projects, or the passed path is missing), ask with the selected interactive-question tool:
 
 Ask the user:
 
@@ -147,7 +157,7 @@ Before generating, score the PRD on a 0–4 readiness heuristic. Each signal con
 
 1. **Vision & Problem Statement is non-trivial** — section exists, contains ≥ 2 sentences, does NOT contain `# TODO`.
 2. **At least one populated user story** — `### US-NN:` heading exists with a Given/When/Then block beneath it (not `# TODO`).
-3. **At least one `must-have` FR** — line matching `^- FR-\d{3}: .* (P|p)riority: must-have$` exists.
+3. **At least one `must-have` FR** — an FR line that counts as must-have under the definition in `../sdd-shape/references/requirement-tracing.md` ("Projects, PRDs and roadmaps"): a line that starts exactly `- FR-NNN: ` and whose last `Priority:` value is `must-have` (the first letter may be a capital, and text may follow), or that has no valid priority at all. A lower-case `priority:` key is not a priority, so such an FR counts as must-have.
 4. **Business Logic populated** — `## Business Logic` section's first non-blank line is a declarative sentence (not `# TODO: domain rule`).
 
 Document the heuristic explicitly in the conversation:
@@ -457,21 +467,21 @@ version: 1
 status: draft # draft | active | locked
 created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
-prd_version: <int from PRD frontmatter>
+prd_version: <N from the file name of the PRD used in Step 1: prd-vN.md → N, prd.md → 1; never from its frontmatter>
 main_goal: <market-feedback | quality | low-complexity | speed | learn | other>
 top_blocker: <skills | capacity | time | decisions | external | motivation | none>
 ---
 
 # Roadmap: <Project>
 
-> Derived from `$CONTEXT_ROOT/foundation/<project-slug>/prd.md` (legacy: `context/<app>/foundation/<project-slug>/prd.md`) (v<N>) + auto-researched codebase baseline.
+> Derived from `$CONTEXT_ROOT/foundation/<project-slug>/<PRD file used>` (legacy: `context/<app>/foundation/<project-slug>/<PRD file used>`) (v<N>) + auto-researched codebase baseline.
 > Edit-in-place; archive when superseded.
 > Slices below are listed in dependency order. The "At a glance" table is the index.
 
 ## Vision recap
 
 <2-3 sentences lifted from PRD's Vision & Problem Statement. NOT a re-statement —
-just enough that a reader can orient without opening prd.md.
+just enough that a reader can orient without opening the PRD.
 
 If the recap leans on a product-strategy term — most commonly "wedge", but also
 "beachhead", "primary metric", "validation milestone", "north star" — define it
@@ -614,7 +624,7 @@ Before any disk write, verify the in-memory roadmap:
 1. **Frontmatter** — all 8 core keys present (`project`, `version`, `status`, `created`, `updated`, `prd_version`, `main_goal`, `top_blocker`), plus `app` (carried from the PRD frontmatter) in workspace repos — omitted only in repos with no workspace layout. `audience` MUST NOT appear in frontmatter — it is not a schema field; the skill resolves it per-session from `$CONTEXT_ROOT/.sdd.local.yml` for its own conversation only (see the top of this doc).
 2. **Required sections** — these `##` headings exist, in this order: `Vision recap`, `North star`, `At a glance`, `Streams` (optional — present iff Step 6h decided streams add value), `Baseline`, `Foundations`, `Slices`, `Backlog Handoff`, `Open Roadmap Questions`, `Parked`, `Done`. With `Streams` present the count is 11; without it, 10.
 3. **Per-entry schema** — every S-NN has the 9 mandatory fields (`Outcome`, `Change ID`, `PRD refs`, `Prerequisites`, `Parallel with`, `Blockers`, `Unknowns`, `Risk`, `Status`). Every F-NN has those fields plus `Unlocks`.
-4. **PRD coverage** — every PRD `must-have` FR (grep `^- FR-\d{3}: .* must-have$`) appears in at least one slice's `PRD refs`. Same for every `### US-NN:`. If a must-have isn't covered, the self-review FAILS.
+4. **PRD coverage** — every FR of the PRD used in Step 1 that counts as must-have under the definition in `../sdd-shape/references/requirement-tracing.md` ("Projects, PRDs and roadmaps") appears in at least one slice's `PRD refs`: a line that starts exactly `- FR-NNN: ` whose last `Priority:` value is `must-have` (any case for the first letter, text may follow), or that has no valid priority. Same for every `### US-NN:`. Ignore fenced code blocks and HTML comments, and match IDs as whole IDs (`NFR-001` is not `FR-001`). If a must-have isn't covered, the self-review FAILS.
 5. **Dependency graph integrity** — no cycles. Every ID listed in `Prerequisites` exists somewhere in the doc. The order in `## Foundations` and `## Slices` is a topological sort: no slice depends on something that comes after it.
 6. **At-a-glance table parity** — table rows match section bodies. Each row's `Change ID`, `Prerequisites`, `PRD refs`, `Status` match the body fields verbatim.
 7. **Status consistency** — every `blocked` slice has at least one Unknown with `Block: yes`. Every `ready` slice has all Prerequisites already in `done` state (today this means: no Prerequisites, OR Prerequisites are all foundations the baseline reports as `present`).

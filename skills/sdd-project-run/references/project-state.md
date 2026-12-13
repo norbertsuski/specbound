@@ -11,22 +11,23 @@ Evaluated top-down; the first matching row is the stage. `<slug>` is the project
 | Stage | Detected by | Owning skill to route to |
 |---|---|---|
 | **uninitialized** | no context root discovered (no `context/.sdd.yml` anywhere) | `/sdd-init` |
-| **unshaped** | root exists; target project has neither `foundation/<slug>/shape-notes.md` nor `foundation/<slug>/prd.md` | `/sdd-shape` |
-| **shaping** | `shape-notes.md` exists with frontmatter `checkpoint.current_phase < 8`; no `prd.md` | `/sdd-shape` (it resumes from its own checkpoint) |
-| **shaped** | `shape-notes.md` with `checkpoint.current_phase: 8` (its `quality_check_status` is `warned` or `accepted` at that point); no `prd.md` | `/sdd-prd` |
-| **specified** | `prd.md` exists; no `roadmap.md`; the stack signal (below) is absent | the stack step — greenfield: `/sdd-tech-stack-selector`; brownfield: `/sdd-stack-assess` then `/sdd-health-check` |
-| **stack-informed** | `prd.md` exists; stack signal present; no `roadmap.md` | `/sdd-roadmap` |
+| **unshaped** | root exists; target project has neither `foundation/<slug>/shape-notes.md` nor a PRD in `foundation/<slug>/` | `/sdd-shape` |
+| **shaping** | `shape-notes.md` exists with frontmatter `checkpoint.current_phase < 8`; no PRD | `/sdd-shape` (it resumes from its own checkpoint) |
+| **shaped** | `shape-notes.md` with `checkpoint.current_phase: 8` (its `quality_check_status` is `warned` or `accepted` at that point); no PRD | `/sdd-prd` |
+| **specified** | a PRD exists; no `roadmap.md`; the stack signal (below) is absent | the stack step — greenfield: `/sdd-tech-stack-selector`; brownfield: `/sdd-stack-assess` then `/sdd-health-check` |
+| **stack-informed** | a PRD exists; stack signal present; no `roadmap.md` | `/sdd-roadmap` |
 | **roadmapped** | `roadmap.md` exists, at least one `## At a glance` row not `done` | the execution loop (§2–§4) |
 | **complete** | `roadmap.md` exists, every `## At a glance` row `done` | `/sdd-archive-project` (named, never auto-run) |
 
 Notes that keep this table honest:
 
-- **`prd.md` presence wins over shape state.** A hand-written PRD without shape-notes is legitimate; detection never demands the upstream artifact exist.
-- **Do not gate on `prd.md`/`roadmap.md` frontmatter `status:`.** Their enums (`draft | reviewed | locked`, `draft | active | locked`) exist but nothing in this family ever advances them past `draft` — file presence plus the owning skill's own readiness gates are the real signals. `/sdd-roadmap` runs its PRD-readiness heuristic itself when invoked; the orchestrator routes, it does not duplicate that check.
-- **The stack signal** is file presence only (no status field marks the step complete): greenfield (`prd.md` frontmatter `context_type: greenfield`) → `$CONTEXT_ROOT/foundation/tech-stack.md`; brownfield → `$CONTEXT_ROOT/foundation/stack-assessment.md` (with `health-check.md` recommended alongside). These three are **root-level** artifacts, not per-project — in a root hosting several projects they are shared, and their presence satisfies the stage for every project under that root.
+- **"A PRD" means `prd.md` or any `prd-vN.md`** in the project folder, and the file to read is the project's **current PRD** per `../../sdd-shape/references/prd-schema.md` ("Current PRD": the highest `prd-vN.md` with N compared as a number, else `prd.md`). A project whose only PRD is `prd-v2.md` is `specified` or later, never `unshaped`.
+- **PRD presence wins over shape state.** A hand-written PRD without shape-notes is legitimate; detection never demands the upstream artifact exist.
+- **Do not gate on PRD/`roadmap.md` frontmatter `status:`.** Their enums (`draft | reviewed | locked`, `draft | active | locked`) exist but nothing in this family ever advances them past `draft` — file presence plus the owning skill's own readiness gates are the real signals. `/sdd-roadmap` runs its PRD-readiness heuristic itself when invoked; the orchestrator routes, it does not duplicate that check.
+- **The stack signal** is file presence only (no status field marks the step complete): greenfield (the current PRD's frontmatter `context_type: greenfield`) → `$CONTEXT_ROOT/foundation/tech-stack.md`; brownfield → `$CONTEXT_ROOT/foundation/stack-assessment.md` (with `health-check.md` recommended alongside). These three are **root-level** artifacts, not per-project — in a root hosting several projects they are shared, and their presence satisfies the stage for every project under that root.
 - **The stack step is skippable by a human, never by policy.** Attended runs recommend it and accept "skip to `/sdd-roadmap`"; unattended runs STOP at `specified` — stack and architecture choices are exactly the human gate the family reserves (`missing-prep`-class stop, not an auto-default).
 - **Greenfield scaffolding is an attended operator step**: `/sdd-tech-stack-selector` hands off to `/sdd-bootstrapper`, which runs a starter CLI against the working tree. The orchestrator treats a written `tech-stack.md` as the stage signal and routes on to `/sdd-roadmap`; it never invokes `/sdd-bootstrapper` itself. When `tech-stack.md` exists but `$CONTEXT_ROOT/changes/bootstrap-verification/verification.md` does not, attended runs mention that the scaffold step has not run yet (say so, don't pretend).
-- **Multiple projects under a root** (`foundation/*/` has several subfolders with shape/prd/roadmap): an explicit `<project-slug>` argument selects; otherwise attended runs ask, unattended runs STOP unless exactly one project exists.
+- **Multiple projects under a root** (`foundation/*/` has several subfolders with shape-notes, a PRD or a roadmap): an explicit `<project-slug>` argument selects; otherwise attended runs ask, unattended runs STOP unless exactly one project exists.
 
 ## 2. Roadmap item state (derived per `## At a glance` row)
 
