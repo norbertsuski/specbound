@@ -108,7 +108,7 @@ Then wait for the user's research query.
 
     - Determine the change-id:
       - If invoked as `/sdd-research <change-id>` and `$CONTEXT_ROOT/changes/<change-id>/` (legacy: `context/<app>/changes/<change-id>/`) exists, use it.
-      - Otherwise derive a kebab-case change-id from the topic and create the folder + `change.md` (mirroring `/sdd-new` semantics) before writing.
+      - Otherwise derive a kebab-case change-id from the topic and create the folder + `change.md` (mirroring `/sdd-new` semantics, including the requirement fields in a traced folder per `../sdd-shape/references/tracing-in-skills.md`) before writing.
       - Refuse if the resolved path starts with `$CONTEXT_ROOT/archive/` (legacy: `context/<app>/archive/`) — print: "This change is archived. Open a new change with `/sdd-new` instead." and STOP.
     - Update `change.md`: set `updated: <today>` and, only if current `status` is `new`, advance to `status: preparing`.
     - Filename: `$CONTEXT_ROOT/changes/<change-id>/research.md` (legacy: `context/<app>/changes/<change-id>/research.md`; single artifact per change).

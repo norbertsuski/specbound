@@ -6,7 +6,7 @@ which phase covers each one, and what a check must report.
 
 **Status:** from version 0.9.0, the `sdd-*` skills write these fields in a folder that
 has opted in. No command checks them yet. A folder opts in with `/sdd-init --tracing`,
-not by hand.
+not by hand. How the skills write them is in `tracing-in-skills.md`.
 
 `CONTEXT_ROOT`, flat folders and per-app (legacy) folders are defined in
 `context-resolution.md`. Paths below are relative to `CONTEXT_ROOT` unless stated

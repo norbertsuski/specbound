@@ -78,14 +78,15 @@ Before creating anything:
 
 ## Creation
 
-1. Create the folder: `mkdir -p "$CONTEXT_ROOT/changes/<change-id>"`. This also creates `changes/` when this is the first change in the root — `/sdd-init` leaves it to be created lazily.
-2. Derive the `<title>`:
+1. **Requirement list (traced folders only).** Follow `../sdd-shape/references/tracing-in-skills.md`: check whether the folder is traced and, if it is, find the change's roadmap item and build its list. In a folder that is not traced this step does nothing. It asks nothing new, except which project when the Change ID is in several roadmaps. Step 5 writes the fields it gives.
+2. Create the folder: `mkdir -p "$CONTEXT_ROOT/changes/<change-id>"`. This also creates `changes/` when this is the first change in the root — `/sdd-init` leaves it to be created lazily.
+3. Derive the `<title>`:
    - If the intent string is empty, humanize the change-id: replace hyphens with spaces and capitalize the first letter (e.g., `multi-course-access` → `Multi course access`).
    - If the intent string is non-empty, write a concise human-readable title (≤ 80 chars, sentence case, no trailing period) that captures what the change is about. The intent is _guidance_, not a literal — feel free to rephrase. Don't dump a paragraph into the title.
-3. Derive the `## Notes` body:
+4. Derive the `## Notes` body:
    - If the intent string is empty, emit the hint comment: `<!-- Free-form notes for this change: links, ad-hoc context, decisions that don't belong in research/frame/plan. -->`
    - If the intent string is non-empty, drop it verbatim as the Notes body — the user's words are the seed. Do not also emit the hint comment in that case (the user has shown they know what Notes are for).
-4. Write `$CONTEXT_ROOT/changes/<change-id>/change.md` with this exact shape (the `<notes-body>` slot is what step 3 produced). Gate `app:` frontmatter on layout per `../sdd-shape/references/context-resolution.md` ("Frontmatter rule"): add `app: <app>` only when `CONTEXT_ROOT` resolved to a **legacy** root; omit it for flat roots.
+5. Write `$CONTEXT_ROOT/changes/<change-id>/change.md` with this exact shape (the `<notes-body>` slot is what step 4 produced). Gate `app:` frontmatter on layout per `../sdd-shape/references/context-resolution.md` ("Frontmatter rule"): add `app: <app>` only when `CONTEXT_ROOT` resolved to a **legacy** root; omit it for flat roots. Write the requirement fields from step 1 only in a traced folder, exactly as "Write the fields" in `../sdd-shape/references/tracing-in-skills.md` gives them: the two lines below, `project_slug` alone, `requirements: none` with a `requirements_reason`, or nothing. Omit them in every other folder.
 
 ```markdown
 ---
@@ -96,6 +97,8 @@ created: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 archived_at: null
 app: <app>   # legacy roots only — omit this line entirely for flat roots
+project_slug: <slug>            # traced folders only, per step 1 — omit otherwise
+requirements: [FR-002, US-01]   # traced folders only, per step 1 — omit otherwise
 ---
 
 ## Notes
@@ -127,6 +130,7 @@ Then display:
 
 ```
 ✓ Created $CONTEXT_ROOT/changes/<change-id>/change.md (status: new)
+  <Requirements line from step 1 — traced folders only>
 
 Next step:
   → <NEXT_CMD>  (✓ copied to clipboard)
@@ -143,4 +147,5 @@ If no clipboard tool is available (`pbcopy`, `clip.exe`, `xclip`, `Set-Clipboard
 - Does not write `frame.md`, `research.md`, `plan.md`, or any other artifact — those come from their respective skills.
 - Does not write to any state-file sidecar; the `## Progress` section in `plan.md` is the single source of truth for execution state.
 - Does not enforce status transitions — `change.md` is record-only.
+- Does not edit the roadmap or the PRD. In a traced folder it reads them to fill the requirement list (step 1).
 - Does not create a context root. If none is discovered, it offers `/sdd-init` (see "Initial Response"); only the `changes/` folder inside a resolved root is created on demand.

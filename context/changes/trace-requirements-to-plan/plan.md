@@ -483,30 +483,30 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 
 #### Automated
 
-- [x] 2.1 Tracing samples pass, including `covers-typo`
-- [x] 2.2 Structure checks pass
-- [x] 2.3 Orchestration checks pass
-- [x] 2.4 The contract no longer says it is a format only, and `/sdd-init` documents the flag
+- [x] 2.1 Tracing samples pass, including `covers-typo` — d8f31b7
+- [x] 2.2 Structure checks pass — d8f31b7
+- [x] 2.3 Orchestration checks pass — d8f31b7
+- [x] 2.4 The contract no longer says it is a format only, and `/sdd-init` documents the flag — d8f31b7
 
 #### Manual
 
-- [x] 2.5 In temporary copies of the `old-flat` and `old-per-app` samples (marker renamed), `/sdd-init --tracing` (run with `claude --plugin-dir .`) adds the two keys with today's date, adds no `layout` key to the per-app copy, prints the Codex/Cursor warning, and changes nothing on a second run
-- [x] 2.6 In a copy whose `.sdd.yml` holds `tracing: yes`, `/sdd-init --tracing` reports the bad value and leaves the file unchanged
+- [x] 2.5 In temporary copies of the `old-flat` and `old-per-app` samples (marker renamed), `/sdd-init --tracing` (run with `claude --plugin-dir .`) adds the two keys with today's date, adds no `layout` key to the per-app copy, prints the Codex/Cursor warning, and changes nothing on a second run — d8f31b7
+- [x] 2.6 In a copy whose `.sdd.yml` holds `tracing: yes`, `/sdd-init --tracing` reports the bad value and leaves the file unchanged — d8f31b7
 
 ### Phase 3: Carry requirement IDs into the change
 
 #### Automated
 
-- [ ] 3.1 Structure checks pass, including links to the new reference
-- [ ] 3.2 Tracing samples pass
-- [ ] 3.3 All four change creators link the procedure
-- [ ] 3.4 The `/sdd-new` template names the fields
+- [x] 3.1 Structure checks pass, including links to the new reference
+- [x] 3.2 Tracing samples pass
+- [x] 3.3 All four change creators link the procedure
+- [x] 3.4 The `/sdd-new` template names the fields
 
 #### Manual
 
-- [ ] 3.5 In an opted-in copy of `upgraded-complete`, `/sdd-new` for the unstarted item writes its `project_slug` and IDs without asking anything new, and the checker reports `change-not-planned` for it and `pass` overall
-- [ ] 3.6 In the same copy, `/sdd-new` with an ID on no roadmap writes no fields and prints the one-line notice; in an untraced copy of `old-flat`, `/sdd-new` writes the same `change.md` as today
-- [ ] 3.7 `/sdd-plan` on a change created without a list adds it, and after a hand edit that drops an ID, shows the difference and asks
+- [x] 3.5 In an opted-in copy of `upgraded-complete`, `/sdd-new` for the unstarted item writes its `project_slug` and IDs without asking anything new, and the checker reports `change-not-planned` for it and `pass` overall
+- [x] 3.6 In the same copy, `/sdd-new` with an ID on no roadmap writes no fields and prints the one-line notice; in an untraced copy of `old-flat`, `/sdd-new` writes the same `change.md` as today
+- [x] 3.7 `/sdd-plan` on a change created without a list adds it, and after a hand edit that drops an ID, shows the difference and asks
 
 ### Phase 4: Show coverage in the plan
 
