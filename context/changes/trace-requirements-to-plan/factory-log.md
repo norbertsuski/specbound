@@ -15,6 +15,7 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 Use the current PRD everywhere | inline | deep | inherited / inherited | done | 0 | e91ebce |
+| P2 Opt in with /sdd-init --tracing | inline | standard | inherited / inherited | done | 0 | d8f31b7 |
 
 ### Execution profile decisions
 
