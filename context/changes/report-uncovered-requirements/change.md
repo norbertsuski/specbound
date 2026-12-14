@@ -1,7 +1,7 @@
 ---
 change_id: report-uncovered-requirements
 title: Validate context folders with the CLI and report uncovered requirements
-status: implementing
+status: implemented
 created: 2026-12-14
 updated: 2026-12-14
 archived_at: null
