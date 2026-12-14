@@ -3,7 +3,7 @@ project: 'SDD Core'
 version: 1
 status: draft
 created: 2026-12-08
-updated: 2026-12-13
+updated: 2026-12-14
 prd_version: 1
 main_goal: quality
 top_blocker: decisions
@@ -35,7 +35,7 @@ S-02 finds gaps in the plan; it does not prove that code was built. S-03 does th
 | F-01 | requirement-tracing-format | (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results | — | FR-002, FR-004, FR-015, Constraints & Compatibility | done |
 | F-02 | cli-base | (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo | — | FR-010, FR-016, Quality requirements | done |
 | F-03 | repeatable-agent-checks | (foundation) a scenario can be run against an agent a set number of times, with a pass count and saved results | — | FR-005, Success Criteria (Primary) | done |
-| S-01 | trace-requirements-to-plan | opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one | F-01 | FR-002, FR-004, FR-015, FR-018 | proposed |
+| S-01 | trace-requirements-to-plan | opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one | F-01 | FR-002, FR-004, FR-015, FR-018 | done |
 | S-02 | report-uncovered-requirements | validate a `context/` folder with the CLI and see every requirement that has no coverage, including IDs that no longer match the PRD or roadmap | F-01, F-02, S-01 | FR-010, FR-015, FR-016, FR-018 | proposed |
 | S-03 | block-missed-requirements | run a review that checks each requirement against code and tests, names any missed must-have, and blocks approval until it is built or a person waives it with a reason | F-03, S-02 | US-01, FR-005, FR-006, FR-016, FR-017 | proposed |
 | S-04 | trace-changes-without-prd | list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way | S-02 | FR-003, FR-010 | proposed |
@@ -128,7 +128,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What happens when an old Codex or Cursor copy meets an upgraded folder (Open Roadmap Question 2)? — Owner: user. Block: no.
 - **Risk:** IDs stop at the roadmap today, so the north star has nothing to check below that level until this lands. It must not add questions to the normal flow. Before anyone can opt in, `/sdd-roadmap` must read the current PRD rather than only `prd.md`. F-01 left more points for this slice in its plan and its `follow-ups/review-fixes.md`.
-- **Status:** proposed
+- **Status:** done
 
 ### S-02: Report uncovered requirements
 
@@ -260,7 +260,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | F-01 | requirement-tracing-format | Define the requirement tracing format and sample folders | done | Archived 2026-12-08 → `context/archive/2026-12-08-requirement-tracing-format/` |
 | F-02 | cli-base | Create the installable CLI base | done | Archived 2026-12-12 → `context/archive/2026-12-12-cli-base/` |
 | F-03 | repeatable-agent-checks | Run agent scenarios repeatedly and count passes | done | Archived 2026-12-13 → `context/archive/2026-12-12-repeatable-agent-checks/` |
-| S-01 | trace-requirements-to-plan | Carry requirement IDs from roadmap to plan | no | Needs F-01 |
+| S-01 | trace-requirements-to-plan | Carry requirement IDs from roadmap to plan | done | Archived 2026-12-14 → `context/archive/2026-12-12-trace-requirements-to-plan/` |
 | S-02 | report-uncovered-requirements | Report requirements with no coverage from the CLI | no | Needs F-01, F-02, S-01 |
 | S-03 | block-missed-requirements | Block approval when a must-have requirement is missing | no | Needs F-03, S-02 |
 | S-04 | trace-changes-without-prd | Support requirements in changes that have no PRD | no | Needs S-02 |
@@ -293,3 +293,4 @@ Copied from the PRD, where none is marked as blocking.
 - **F-01: (foundation) one agreed format says how a `context/` folder opts in, how a change lists its requirements and how a plan shows coverage, with sample folders (old, upgraded and deliberately incomplete) and their expected results** — Archived 2026-12-08 → `context/archive/2026-12-08-requirement-tracing-format/`. Lesson: —.
 - **F-02: (foundation) an installable CLI runs offline on macOS and Linux, finds `context/` folders and is tested on every pull request to this repo** — Archived 2026-12-12 → `context/archive/2026-12-12-cli-base/`. Lesson: —.
 - **F-03: (foundation) a scenario can be run against an agent a set number of times, with a pass count and saved results** — Archived 2026-12-13 → `context/archive/2026-12-12-repeatable-agent-checks/`. Lesson: —.
+- **S-01: user can opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one** — Archived 2026-12-14 → `context/archive/2026-12-12-trace-requirements-to-plan/`. Lesson: —.
