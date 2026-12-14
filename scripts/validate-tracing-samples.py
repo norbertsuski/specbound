@@ -46,6 +46,7 @@ CODES = {
     "roadmap-outdated": "warning",
     "change-extra": "warning",
     "plan-extra": "warning",
+    "code-block-unclosed": "warning",
     "folder-untraced": "info",
     "version-unsupported": "info",
     "project-untraced": "info",
@@ -93,7 +94,7 @@ When a file defines an ID more than once, the first definition counts.
 A line that looks like a definition but doesn't have the exact format defines nothing. Report it as `id-malformed`
 A line without `Priority:` is only a reference, and not malformed, when the same file defines its ID in the exact format.
 A note about a requirement, such as one saying it was dropped, must not start with its ID.
-An untraced PRD gets `project-untraced` and no other finding, except that a project's PRD can also get `id-malformed`.
+An untraced PRD gets `project-untraced` and no other finding, except that a project's PRD can also get `id-malformed` and `code-block-unclosed`.
 Ignore backticks, asterisks and underscores around a column name and around the value in an `ID`, `Change ID` or `Status` cell.
 Ranges are not expanded: `FR-001 to FR-003` names two requirements, not three.
 Archived changes are never checked.
@@ -176,9 +177,15 @@ def comment_start(line, position):
                 break
 
 
+class Lines(list):
+    """Visible lines. `unclosed` is True when a code block is never closed."""
+
+    unclosed = False
+
+
 def visible_lines(text):
     """Lines of a Markdown body without fenced code blocks and HTML comments."""
-    result = []
+    result = Lines()
     fence = None
     rest = text
     while rest:
@@ -201,6 +208,7 @@ def visible_lines(text):
             else:  # ordinary text
                 start = comment_start(line, start + 4)
         result.append(line)
+    result.unclosed = fence is not None
     return result
 
 
@@ -287,16 +295,21 @@ class Project:
         self.slug = folder.name
         self.prd, self.version = prd
         _, body = split_frontmatter(read(self.prd))
-        self.defs = Definitions(visible_lines(body), with_stories=True)
+        lines = visible_lines(body)
+        self.prd_unclosed = lines.unclosed
+        self.defs = Definitions(lines, with_stories=True)
         self.traced = self.defs.has_fr
         self.roadmap = folder / "roadmap.md"
         self.has_roadmap = self.roadmap.is_file()
         self.prd_version = None
         self.items = []
+        self.roadmap_unclosed = False
         if self.has_roadmap:
             keys, body = split_frontmatter(read(self.roadmap))
             self.prd_version = keys.get("prd_version")
-            self.items = roadmap_items(visible_lines(body))
+            lines = visible_lines(body)
+            self.roadmap_unclosed = lines.unclosed
+            self.items = roadmap_items(lines)
 
     def has_change(self, change_id):
         return any(item["Change ID"] == change_id for item in self.items)
@@ -349,6 +362,7 @@ class Change:
         self.folder = folder
         self.path = folder / "change.md"
         self.keys, self.body = split_frontmatter(read(self.path))
+        self.unclosed = visible_lines(self.body).unclosed
         self.slug = self.keys.get("project_slug")
 
         # Which project the change belongs to. None when that is not settled.
@@ -458,6 +472,8 @@ class Check:
             self.report("error", "id-malformed", path, rid)
 
     def check_project(self, project, changes):
+        if project.prd_unclosed:
+            self.report("warning", "code-block-unclosed", project.prd)
         if not project.traced:
             self.report("info", "project-untraced", project.prd)
             self.check_format(project.defs, project.prd)
@@ -467,6 +483,8 @@ class Check:
         if not project.has_roadmap:
             self.report("info", "project-no-roadmap", project.prd)
             return
+        if project.roadmap_unclosed:
+            self.report("warning", "code-block-unclosed", project.roadmap)
 
         if project.prd_version != str(project.version):
             self.report("warning", "roadmap-outdated", project.roadmap)
@@ -493,6 +511,8 @@ class Check:
         # Order of checks. Step 1, no change.md, is handled in check_root.
         if change.is_untraced() and form != "own":
             return
+        if change.unclosed:
+            self.report("warning", "code-block-unclosed", path)
         if form is None:
             created = keys.get("created")
             if is_date(created) and created <= self.since:
@@ -555,7 +575,9 @@ class Check:
             if listed:
                 self.report("info", "change-not-planned", path)
             return
-        covered = covered_ids(plan)
+        covered, unclosed = covered_ids(plan)
+        if unclosed:
+            self.report("warning", "code-block-unclosed", plan)
         for rid in listed - covered:
             if rid in defs.must_have:
                 self.report(defs.severity(rid), "plan-gap", plan, rid)
@@ -564,16 +586,18 @@ class Check:
 
 
 def covered_ids(plan):
-    """IDs on the `**Covers**:` lines between a phase heading and its first `###`."""
+    """IDs on the `**Covers**:` lines between a phase heading and its first `###`,
+    and whether a code block in the plan is never closed."""
     _, body = split_frontmatter(read(plan))
     covered = set()
     in_phase_header = False
-    for line in visible_lines(body):
+    lines = visible_lines(body)
+    for line in lines:
         if re.match(r"###? ", line):
             in_phase_header = bool(re.match(r"## Phase [0-9]+: ", line))
         elif in_phase_header and line.startswith("**Covers**:"):
             covered |= find_ids(line)
-    return covered
+    return covered, lines.unclosed
 
 
 # --- Samples -------------------------------------------------------------

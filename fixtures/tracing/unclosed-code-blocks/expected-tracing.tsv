@@ -1,0 +1,8 @@
+result	fail
+error	plan-gap	changes/checkout/plan.md	FR-001
+info	project-untraced	foundation/drafts/prd.md	-
+warning	code-block-unclosed	changes/checkout/change.md	-
+warning	code-block-unclosed	changes/checkout/plan.md	-
+warning	code-block-unclosed	foundation/drafts/prd.md	-
+warning	code-block-unclosed	foundation/shop/prd.md	-
+warning	code-block-unclosed	foundation/shop/roadmap.md	-

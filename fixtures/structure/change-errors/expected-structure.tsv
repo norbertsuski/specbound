@@ -1,0 +1,8 @@
+result	fail
+error	change-id-invalid	changes/bad-id/change.md	-
+error	change-id-invalid	changes/no-id/change.md	-
+error	change-id-invalid	changes/wrong-name/change.md	-
+error	created-invalid	changes/bad-created/change.md	-
+error	status-archived-active	changes/still-archived/change.md	-
+error	status-invalid	changes/bad-status/change.md	-
+error	status-invalid	changes/no-status/change.md	-

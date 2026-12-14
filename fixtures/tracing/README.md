@@ -1,6 +1,6 @@
 # Requirement tracing samples
 
-Small `context/` folders with the result that a tracing check must give for each. Use them to test anything that reads the format, in any language. The rules are in [requirement-tracing.md](../../skills/sdd-shape/references/requirement-tracing.md).
+Small `context/` folders with the result that a tracing check must give for each. Use them to test anything that reads the format, in any language. The rules are in [requirement-tracing.md](../../skills/sdd-shape/references/requirement-tracing.md). From version 0.10.0, the CLI's tests (`npm test`) run every sample through `specbound validate`.
 
 ## What each sample shows
 
@@ -21,6 +21,8 @@ Small `context/` folders with the result that a tracing check must give for each
 | `bad-version` | The same for a `tracing` value that is not a number | `fail` |
 | `bad-date` | The same for a date in the wrong format | `fail` |
 | `unusual-files` | Unusual Markdown and YAML, such as a comment that is never closed, formatting around a Change ID or a repeated key, can't hide a gap | `fail` |
+| `unclosed-code-blocks` | A code block that is never closed hides the rest of its file, and every file the check reads says so: a hidden FR leaves no gap, a hidden `**Covers**:` line does, and a PRD whose only FR is hidden is untraced. A change the check skips is not read | `fail` |
+| `easy-to-miss` | `Nice-to-have` with a capital is a nice-to-have, `\|` inside a table cell is text, and a change in no roadmap that names an untraced project is skipped | `pass` |
 | `covers-typo` | Only a line that starts with exactly `**Covers**:` covers a requirement. `**Covers:**` and `Covers:` cover nothing | `fail` |
 | `skill-written` | Files written exactly as `/sdd-new` and `/sdd-plan` say pass: a list from the roadmap, `**Covers**:` lines (one after `**Depends on**:`), and `requirements: none` for an item with only NFR refs | `pass` |
 
@@ -38,7 +40,7 @@ Samples store their marker as `context/sdd.yml`, without the dot. With the real 
 
 Write expected results by hand from the rules. Never paste in the output of the tool you are testing.
 
-Another kind of check adds its own `expected-<check>.tsv` next to this one and uses the same folders.
+These folders are deliberately minimal, so they are not used for other kinds of checks. The structure check has its own samples in [`../structure/`](../structure/README.md).
 
 ## Change a sample
 
