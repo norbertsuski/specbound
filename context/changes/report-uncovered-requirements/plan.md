@@ -604,10 +604,10 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 5.1 No reference left
-- [x] 5.2 CLI tests pass, including the contract guards
-- [x] 5.3 Repo validators pass
-- [x] 5.4 Removing a code row from either contract makes `npm test` fail (tried, then reverted)
+- [x] 5.1 No reference left — f674085
+- [x] 5.2 CLI tests pass, including the contract guards — f674085
+- [x] 5.3 Repo validators pass — f674085
+- [x] 5.4 Removing a code row from either contract makes `npm test` fail (tried, then reverted) — f674085
 
 #### Manual
 
