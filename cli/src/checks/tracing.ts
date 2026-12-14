@@ -113,13 +113,13 @@ class Definitions {
 
 // --- Projects ---------------------------------------------------------------
 
-interface Prd {
+export interface Prd {
   file: string;
   version: bigint;
 }
 
 /** The current PRD of a folder: the highest `prd-vN.md`, else `prd.md`. */
-function currentPrd(folder: string, shown: string): Prd | null {
+export function currentPrd(folder: string, shown: string): Prd | null {
   if (!isDir(folder)) return null;
   let best: { version: bigint; name: string } | null = null;
   for (const name of list(folder, shown)) {

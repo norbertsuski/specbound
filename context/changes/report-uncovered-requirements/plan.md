@@ -576,29 +576,29 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 3.1 Bundle rebuilt and fresh
-- [x] 3.2 Type check passes
-- [x] 3.3 CLI tests pass, including the change/plan structure samples
-- [x] 3.4 This repo still passes
-- [x] 3.5 Repo validators pass
+- [x] 3.1 Bundle rebuilt and fresh — 33f54dd
+- [x] 3.2 Type check passes — 33f54dd
+- [x] 3.3 CLI tests pass, including the change/plan structure samples — 33f54dd
+- [x] 3.4 This repo still passes — 33f54dd
+- [x] 3.5 Repo validators pass — 33f54dd
 
 #### Manual
 
-- [x] 3.6 A plan whose `**Depends on**:` names a missing phase gives one clear `depends-invalid` error naming the phase
+- [x] 3.6 A plan whose `**Depends on**:` names a missing phase gives one clear `depends-invalid` error naming the phase — 33f54dd
 
 ### Phase 4: Structure check for roadmaps, PRDs and `.sdd.yml`
 
 #### Automated
 
-- [ ] 4.1 Bundle rebuilt and fresh
-- [ ] 4.2 Type check passes
-- [ ] 4.3 CLI tests pass, with no skipped structure sample
-- [ ] 4.4 This repo still passes
-- [ ] 4.5 Repo validators pass
+- [x] 4.1 Bundle rebuilt and fresh
+- [x] 4.2 Type check passes
+- [x] 4.3 CLI tests pass, with no skipped structure sample
+- [x] 4.4 This repo still passes
+- [x] 4.5 Repo validators pass
 
 #### Manual
 
-- [ ] 4.6 Run against the sibling `../sdd-pm-toolkit` (and any other real `context/` folder at hand): no error on a folder the skills wrote, and every warning is one a skill's own rule explains
+- [x] 4.6 Run against the sibling `../sdd-pm-toolkit` (and any other real `context/` folder at hand): no error on a folder the skills wrote, and every warning is one a skill's own rule explains
 
 ### Phase 5: Retire the Python checker
 

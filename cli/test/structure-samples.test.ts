@@ -13,16 +13,8 @@ const samples = fs
   .map((entry) => entry.name)
   .sort();
 
-/**
- * Samples whose expected results need the roadmap, PRD and `.sdd.yml` rules, which come
- * in S-02 Phase 4. Phase 4 empties this list; a listed sample that already passes fails
- * the test below, so the list can't outlive its reason.
- */
-const NOT_YET: ReadonlySet<string> = new Set(["every-warning", "old-folder", "roadmap-errors"]);
-
 test("there are structure samples", () => {
   assert.ok(samples.length >= 7, `found only ${samples.length}`);
-  for (const name of NOT_YET) assert.ok(samples.includes(name), `${name} is in NOT_YET but is not a sample`);
 });
 
 function check(name: string): { actual: string; expected: string; code: number | null; stderr: string } {
@@ -38,13 +30,6 @@ function check(name: string): { actual: string; expected: string; code: number |
 }
 
 for (const name of samples) {
-  if (NOT_YET.has(name)) {
-    test(`structure sample ${name} still needs Phase 4 rules`, () => {
-      const { actual, expected } = check(name);
-      assert.notEqual(actual, expected, `${name} passes now: remove it from NOT_YET`);
-    });
-    continue;
-  }
   test(`structure sample ${name}`, () => {
     const { actual, expected, code, stderr } = check(name);
     assert.equal(actual, expected);
