@@ -5,8 +5,22 @@
 //
 // node: builtins are imported as namespaces (see output.ts).
 import * as path from "node:path";
-import { type Keys, isDate, isDir, isFile, listFolder, readText, splitFrontmatter, visibleLines } from "../read.ts";
+import {
+  type Keys,
+  firstTable,
+  isDate,
+  isDir,
+  isFile,
+  listFolder,
+  parseKeys,
+  plainCell,
+  readText,
+  section,
+  splitFrontmatter,
+  visibleLines,
+} from "../read.ts";
 import { type CheckResult, Findings, type ResolvedRoot, type Severity } from "./result.ts";
+import { currentPrd } from "./tracing.ts";
 
 /** Every structure code with its severity, exactly as the contract's tables list it. */
 export const STRUCTURE_CODES: Readonly<Record<string, string>> = {
@@ -29,6 +43,103 @@ export const STRUCTURE_CODES: Readonly<Record<string, string>> = {
   "step-malformed": "error",
   "progress-name-differs": "warning",
   "checkbox-outside-progress": "warning",
+  // roadmap.md
+  "roadmap-table-missing": "error",
+  "item-duplicate": "error",
+  "prerequisite-unknown": "error",
+  "prerequisite-cycle": "error",
+  "item-id-invalid": "warning",
+  "item-status-invalid": "warning",
+  // roadmap.md and the PRD
+  "frontmatter-invalid": "warning",
+  "section-order": "warning",
+  // the PRD
+  "prd-version-mismatch": "warning",
+  // .sdd.yml
+  "marker-layout-invalid": "warning",
+  "marker-audience": "warning",
+  "marker-key-unknown": "warning",
+};
+
+const MARKER = ".sdd.yml";
+const MARKER_KEYS: ReadonlySet<string> = new Set(["layout", "tracing", "tracing_since", "audience"]);
+
+const ITEM_ID = /^[FS]-[0-9]{2}$/;
+const PREREQUISITE = /(?<![\p{L}\p{N}-])[FS]-[0-9]{2}(?![\p{L}\p{N}-])/gu;
+const ITEM_STATUSES: ReadonlySet<string> = new Set(["proposed", "ready", "blocked", "planning", "in-progress", "done"]);
+const WHOLE_NUMBER = /^0*[1-9][0-9]*$/;
+
+/** A frontmatter key's rule: required, and when given, its valid values. */
+interface KeyRule {
+  key: string;
+  valid?: (value: string) => boolean;
+  /** Checked only when present. */
+  optional?: true;
+}
+
+const oneOf = (...values: string[]) => (value: string): boolean => values.includes(value);
+const wholeNumber = (value: string): boolean => WHOLE_NUMBER.test(value);
+
+const ROADMAP_KEYS: KeyRule[] = [
+  { key: "project" },
+  { key: "version", valid: wholeNumber },
+  { key: "status", valid: oneOf("draft", "active", "locked", "archived") },
+  { key: "created", valid: isDate },
+  { key: "updated", valid: isDate },
+  { key: "prd_version", valid: wholeNumber },
+  { key: "main_goal", valid: oneOf("market-feedback", "quality", "low-complexity", "speed", "learn", "other") },
+  { key: "top_blocker", valid: oneOf("skills", "capacity", "time", "decisions", "external", "motivation", "none") },
+];
+
+/** A wrong PRD `version` is prd-version-mismatch, never also frontmatter-invalid. */
+const PRD_KEYS: KeyRule[] = [
+  { key: "project" },
+  { key: "version" },
+  { key: "status", valid: oneOf("draft", "reviewed", "locked") },
+  { key: "created", valid: isDate },
+  { key: "context_type", valid: oneOf("greenfield", "brownfield") },
+  { key: "delivery_mode", valid: oneOf("mvp", "product-feature"), optional: true },
+];
+
+const ROADMAP_SECTIONS = [
+  "Vision recap",
+  "North star",
+  "At a glance",
+  "Baseline",
+  "Foundations",
+  "Slices",
+  "Backlog Handoff",
+  "Open Roadmap Questions",
+  "Parked",
+  "Done",
+];
+
+const PRD_SECTIONS: Readonly<Record<string, string[]>> = {
+  greenfield: [
+    "Vision & Problem Statement",
+    "User & Persona",
+    "Success Criteria",
+    "User Stories",
+    "Functional Requirements",
+    "Non-Functional Requirements",
+    "Business Logic",
+    "Access Control",
+    "Non-Goals",
+    "Open Questions",
+  ],
+  brownfield: [
+    "Current System Overview",
+    "Problem Statement & Motivation",
+    "User & Persona",
+    "Success Criteria",
+    "User Stories",
+    "Scope of Change",
+    "Constraints & Compatibility",
+    "Business Logic Changes",
+    "Access Control Changes",
+    "Non-Goals",
+    "Open Questions",
+  ],
 };
 
 const STATUSES: ReadonlySet<string> = new Set([
@@ -145,8 +256,8 @@ function readPlan(lines: readonly string[]): Plan {
   return plan;
 }
 
-/** Every phase on a dependency cycle (Tarjan's strongly connected components). */
-function phasesOnCycles(edges: Map<string, Set<string>>): Set<string> {
+/** Every node on a cycle, including one with an edge to itself (Tarjan's strongly connected components). */
+function onCycles(edges: Map<string, Set<string>>): Set<string> {
   const onCycle = new Set<string>();
   const index = new Map<string, number>();
   const low = new Map<string, number>();
@@ -200,13 +311,133 @@ class Check {
     this.findings.add(severity, code, this.name(file), id, message);
   }
 
+  checkMarker(file: string): void {
+    const keys = parseKeys(readText(file, MARKER).split("\n"));
+    const layout = keys.get("layout") ?? null;
+    if (layout !== null && layout !== "flat") {
+      this.report("warning", "marker-layout-invalid", file, null, `layout is ${JSON.stringify(layout)}; the only layout is flat.`);
+    }
+    if (keys.has("audience")) {
+      this.report("warning", "marker-audience", file, null, "audience belongs in the gitignored .sdd.local.yml, not in .sdd.yml.");
+    }
+    for (const key of keys.keys()) {
+      if (!MARKER_KEYS.has(key)) this.report("warning", "marker-key-unknown", file, key, `${key} is not a .sdd.yml key.`);
+    }
+  }
+
   /** One app's CONTEXT_ROOT, or the flat root; `app` is the app's folder name, or null. */
   checkContextRoot(contextRoot: string, app: string | null): void {
+    const foundation = path.join(contextRoot, "foundation");
+    if (isDir(foundation)) {
+      for (const name of listFolder(foundation, this.name(foundation))) {
+        const folder = path.join(foundation, name);
+        if (name === "archive" || !isDir(folder)) continue;
+        const prd = currentPrd(folder, this.name(folder));
+        if (prd !== null) this.checkPrd(prd.file, prd.version);
+        const roadmap = path.join(folder, "roadmap.md");
+        if (isFile(roadmap)) this.checkRoadmap(roadmap);
+      }
+    }
+
     const changes = path.join(contextRoot, "changes");
     if (!isDir(changes)) return;
     for (const name of listFolder(changes, this.name(changes))) {
       const folder = path.join(changes, name);
       if (isFile(path.join(folder, "change.md"))) this.checkChange(folder, app);
+    }
+  }
+
+  checkKeys(file: string, keys: Keys, rules: KeyRule[]): void {
+    for (const rule of rules) {
+      const value = keys.get(rule.key) ?? null;
+      if (value === null) {
+        if (rule.optional !== true) this.report("warning", "frontmatter-invalid", file, rule.key, `${rule.key} is missing from the frontmatter.`);
+      } else if (rule.valid !== undefined && !rule.valid(value)) {
+        this.report("warning", "frontmatter-invalid", file, rule.key, `${rule.key} ${JSON.stringify(value)} is not one of its values.`);
+      }
+    }
+  }
+
+  checkSections(file: string, lines: readonly string[], required: readonly string[]): void {
+    const position = new Map<string, number>();
+    lines.forEach((line, index) => {
+      if (!line.startsWith("## ")) return;
+      const heading = line.slice(3).trim();
+      if (!position.has(heading)) position.set(heading, index);
+    });
+    required.forEach((heading, order) => {
+      const at = position.get(heading);
+      if (at === undefined) {
+        this.report("warning", "section-order", file, heading, `The section ## ${heading} is missing.`);
+        return;
+      }
+      const before = required.slice(order + 1).find((later) => (position.get(later) ?? Infinity) < at);
+      if (before !== undefined) {
+        this.report("warning", "section-order", file, heading, `The section ## ${heading} comes after ## ${before}, which must follow it.`);
+      }
+    });
+  }
+
+  checkPrd(file: string, fileVersion: bigint): void {
+    const document = splitFrontmatter(readText(file, this.name(file)));
+    const { keys } = document;
+    this.checkKeys(file, keys, PRD_KEYS);
+    const version = keys.get("version") ?? null;
+    if (version !== null && !(WHOLE_NUMBER.test(version) && BigInt(version) === fileVersion)) {
+      this.report("warning", "prd-version-mismatch", file, null, `version is ${JSON.stringify(version)}, but the file name says ${fileVersion}.`);
+    }
+    const sections = PRD_SECTIONS[keys.get("context_type") ?? ""];
+    if (sections !== undefined) this.checkSections(file, visibleLines(document.body).lines, sections);
+  }
+
+  checkRoadmap(file: string): void {
+    const document = splitFrontmatter(readText(file, this.name(file)));
+    this.checkKeys(file, document.keys, ROADMAP_KEYS);
+    const lines = visibleLines(document.body).lines;
+    this.checkSections(file, lines, ROADMAP_SECTIONS);
+
+    const table = firstTable(section(lines, "## At a glance"));
+    const columns = ["ID", "Change ID", "Prerequisites", "Status"];
+    if (table === null || !columns.every((name) => table.names.includes(name))) {
+      const missing = table === null ? "no table under ## At a glance" : `no ${columns.filter((name) => !table.names.includes(name)).join(", ")} column`;
+      this.report("error", "roadmap-table-missing", file, null, `The roadmap has ${missing}, so skills can't read its items.`);
+      return;
+    }
+    // A repeated column name: the last one counts, as in the tracing check.
+    const cell = (cells: string[], name: string): string => cells[table.names.lastIndexOf(name)] ?? "";
+
+    const edges = new Map<string, Set<string>>();
+    const seen = new Set<string>();
+    const rows = table.rows.map((cells) => ({
+      id: plainCell(cell(cells, "ID")),
+      status: plainCell(cell(cells, "Status")),
+      prerequisites: cell(cells, "Prerequisites").match(PREREQUISITE) ?? [],
+    }));
+    for (const row of rows) {
+      const id = row.id === "" ? null : row.id;
+      if (id !== null && seen.has(id)) this.report("error", "item-duplicate", file, id, `Two rows have the ID ${id}.`);
+      if (id !== null) seen.add(id);
+      if (id === null || !ITEM_ID.test(id)) {
+        this.report("warning", "item-id-invalid", file, id, id === null ? "A row has no ID." : `${id} is not F-NN or S-NN.`);
+      }
+      if (!ITEM_STATUSES.has(row.status)) {
+        this.report("warning", "item-status-invalid", file, id, `${id ?? "A row"} has the status ${JSON.stringify(row.status)}, which is not an item status.`);
+      }
+    }
+    for (const row of rows) {
+      if (row.id === "") continue;
+      const targets = edges.get(row.id) ?? new Set<string>();
+      edges.set(row.id, targets);
+      for (const prerequisite of row.prerequisites) {
+        if (seen.has(prerequisite)) {
+          targets.add(prerequisite);
+        } else {
+          this.report("error", "prerequisite-unknown", file, prerequisite, `${row.id} needs ${prerequisite}, which is not an item of this roadmap.`);
+        }
+      }
+    }
+    for (const id of onCycles(edges)) {
+      this.report("error", "prerequisite-cycle", file, id, `${id} is on a prerequisite cycle, so it can never start.`);
     }
   }
 
@@ -295,7 +526,7 @@ class Check {
       }
       for (const target of phase.dependsOn) if (known.has(target)) edges.get(phase.number)?.add(target);
     }
-    for (const phaseNumber of phasesOnCycles(edges)) {
+    for (const phaseNumber of onCycles(edges)) {
       this.report("error", "depends-invalid", file, `Phase ${phaseNumber}`, `Phase ${phaseNumber} is on a dependency cycle.`);
     }
 
@@ -362,6 +593,7 @@ function isVerified(keys: Keys): boolean {
 /** Runs the structure check on one context root. Throws Unreadable when a file can't be read. */
 export function checkStructure(root: ResolvedRoot): CheckResult {
   const check = new Check(root.absolute);
+  check.checkMarker(path.join(root.absolute, MARKER));
   if (root.layout === "flat") {
     check.checkContextRoot(root.absolute, null);
   } else {

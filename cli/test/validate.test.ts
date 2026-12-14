@@ -40,19 +40,53 @@ interface ValidateDoc {
 
 const NOTE = "A pass means no gaps were found in the documents. It never means that the code is built.";
 const TRACED = "layout: flat\ntracing: 1\ntracing_since: 2026-01-01\n";
-const PRD = "# App\n\n## Functional Requirements\n\n- FR-001: Log in. Priority: must-have\n- FR-002: Log out. Priority: must-have\n";
+const PRD_SECTIONS = ["Vision & Problem Statement", "User & Persona", "Success Criteria", "User Stories"];
+const PRD_AFTER = ["Non-Functional Requirements", "Business Logic", "Access Control", "Non-Goals", "Open Questions"];
+/** A greenfield PRD with the frontmatter and sections /sdd-prd writes. */
+const PRD = [
+  "---",
+  "project: App",
+  "version: 1",
+  "status: draft",
+  "created: 2026-01-01",
+  "context_type: greenfield",
+  "---",
+  "",
+  "# App",
+  "",
+  ...PRD_SECTIONS.map((name) => `## ${name}\n`),
+  "## Functional Requirements",
+  "",
+  "- FR-001: Log in. Priority: must-have",
+  "- FR-002: Log out. Priority: must-have",
+  "",
+  ...PRD_AFTER.map((name) => `## ${name}\n`),
+].join("\n");
+/** A roadmap with the frontmatter, sections and At a glance columns /sdd-roadmap writes. */
 const ROADMAP = [
   "---",
+  "project: App",
+  "version: 1",
+  "status: draft",
+  "created: 2026-01-01",
+  "updated: 2026-01-01",
   "prd_version: 1",
+  "main_goal: quality",
+  "top_blocker: none",
   "---",
+  "",
+  "## Vision recap",
+  "",
+  "## North star",
   "",
   "## At a glance",
   "",
-  "| ID | Change ID | PRD refs | Status |",
-  "| --- | --- | --- | --- |",
-  "| S-01 | log-in | FR-001 | proposed |",
-  "| S-02 | log-out | FR-002 | proposed |",
+  "| ID | Change ID | Prerequisites | PRD refs | Status |",
+  "| --- | --- | --- | --- | --- |",
+  "| S-01 | log-in | — | FR-001 | proposed |",
+  "| S-02 | log-out | S-01 | FR-002 | proposed |",
   "",
+  ...["Baseline", "Foundations", "Slices", "Backlog Handoff", "Open Roadmap Questions", "Parked", "Done"].map((name) => `## ${name}\n`),
 ].join("\n");
 
 /** A change.md with the shape /sdd-new writes; `app` for a per-app root. */
@@ -400,4 +434,26 @@ test("a structure error fails a root that is not traced, and --change keeps only
   assert.equal(text.code, 1);
   assert.match(text.stdout, /^context {2}flat {2}tracing: not-checked \(not opted in\) {2}structure: fail\n/);
   assert.match(text.stdout, /\n {2}changes\/bad\/plan\.md\n {4}error {2}depends-invalid {2}Phase 1 {2}Phase 1 depends on Phase 2, which this plan does not have\.\n/);
+});
+
+test("roadmap, PRD and marker findings are structure findings", () => {
+  const base = tree({
+    ...passingRoot("context/"),
+    "context/.sdd.yml": `${TRACED}audience: plain\n`,
+    "context/foundation/app/roadmap.md": ROADMAP.replace("| S-01 | log-in | — |", "| S-01 | log-in | S-02 |"),
+  });
+  const { code, doc } = validate(base);
+  assert.equal(code, 1);
+  const root = doc.roots[0];
+  assert.deepEqual(root?.tracing.result, "pass");
+  assert.deepEqual(root?.structure, { result: "fail" });
+  assert.deepEqual(codes(root), [
+    "prerequisite-cycle foundation/app/roadmap.md S-01",
+    "prerequisite-cycle foundation/app/roadmap.md S-02",
+    "marker-audience .sdd.yml -",
+  ]);
+  // --change keeps the marker's findings, but not the roadmap's.
+  const one = validate(base, "--change", "log-in");
+  assert.equal(one.code, 0);
+  assert.deepEqual(codes(one.doc.roots[0]), ["marker-audience .sdd.yml -"]);
 });
