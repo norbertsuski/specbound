@@ -32,14 +32,14 @@ Requirement IDs stop at the roadmap today, so a plan that misses a requirement c
 
 ## Requirement Coverage
 
+Coverage shows where the work is planned. It does not show that the work is built.
+
 | Requirement | Priority | Phase(s) |
 | --- | --- | --- |
 | FR-002 | must-have | 3 |
 | FR-004 | must-have | 4 |
 | FR-015 | must-have | 2 |
 | FR-018 | must-have | 2 |
-
-Coverage means the work is planned, not that it is built.
 
 ## Scope
 

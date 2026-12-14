@@ -6,9 +6,9 @@ This file links to those rules rather than defining them.
 
 - `/sdd-new`, `/sdd-plan`, `/sdd-research` and `/sdd-frame` follow it when they create
   `change.md`.
-- `/sdd-plan` also follows "Backfill and drift" before it plans an existing change, and
-  the plan sections ("Covers lines", "Coverage table" and "Uncovered requirements")
-  when it writes the plan.
+- `/sdd-plan` also follows "Backfill and drift" before it plans, to settle the list
+  the plan works from, and the plan sections ("Covers lines", "Coverage table" and
+  "Uncovered requirements") when it writes the plan.
 - `/sdd-plan-review` checks a plan against the plan sections.
 
 Everything here runs only in a folder that has opted in. In any other folder, skip
@@ -85,16 +85,30 @@ When the change gets several items, the reason and the line name all of them, as
 
 ## Backfill and drift
 
-`/sdd-plan` runs this on an existing change in a traced folder before it asks its
-first question. Read the `requirements` key of `change.md`, of which the first one
-counts, and act on what it holds:
+`/sdd-plan` runs this in a traced folder before it asks its first question, so that
+research and the outline already know the requirements. It only decides the fields
+here. It writes them to an existing `change.md` just before it writes `plan.md`, so a
+plan that is never written leaves `change.md` as it was, and a change that the check
+exempts stays exempt until a new plan for it is written.
 
-- **No key:** run "Find the roadmap item" and "Build the list", write the result as
-  "Write the fields" says, and print the case's line. When keys were written, start
-  the line with `Added`, as in
-  `Added requirements: FR-002 (roadmap item S-02 of notes-app)`. This also gives a
-  list to a change created before the opt-in date, because planning it again is the
-  time to add one.
+- **No change folder yet**, and the call names its Change ID: run "Find the roadmap
+  item" and "Build the list" and keep the result. Print the case's line now, once. When
+  `/sdd-plan` creates `change.md`, it writes these fields as "Write the fields" says,
+  without looking them up or asking again.
+
+For an existing change, read the `requirements` key of `change.md`, of which the
+first one counts, and act on what it holds:
+
+- **No key:** run "Find the roadmap item" and "Build the list". The keys to write are
+  the ones "Write the fields" gives that `change.md` doesn't already hold with that
+  value. A key that is already there with that value, such as the `project_slug` of
+  an untraced project's change, is left as it is. A key that holds a different value
+  is replaced in place. No key is ever written twice. When there are keys to write,
+  print the case's line starting with `Added`, as in
+  `Added requirements: FR-002 (roadmap item S-02 of notes-app)`. When there are none,
+  print the off-roadmap line if the change is off-roadmap, and otherwise say nothing.
+  This also gives a list to a change created before the opt-in date, because
+  planning it again is the time to add one.
 - **A list of IDs, or `none` with a reason:** work out what "Find the roadmap item" and
   "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -103,8 +117,8 @@ counts, and act on what it holds:
   - Anything else: show what differs, that is the IDs the roadmap adds, the IDs it no
     longer has, and a different project. Then ask once: update `change.md` to match
     the roadmap (recommended), or keep it as it is. Updating rewrites `project_slug`,
-    `requirements` and `requirements_reason` as "Write the fields" says and touches no
-    other key. Keeping it is allowed, and a check will report the difference as
+    `requirements` and `requirements_reason` as "Write the fields" says, removes a
+    `requirements_reason` that the new form doesn't have, and touches no other key. Keeping it is allowed, and a check will report the difference as
     `change-gap` or `change-extra`.
 - **`own`:** never change it, and say nothing.
 - **Anything else** (an empty list, an entry that is not an FR or US ID, `none` without
@@ -113,7 +127,9 @@ counts, and act on what it holds:
 
 ## Listed requirements
 
-The plan sections below apply only when the change lists requirements:
+The plan sections below apply only when the change lists requirements. While
+`/sdd-plan` plans, the change's fields are the ones "Backfill and drift" settled,
+even before they are written to `change.md`.
 
 - With `requirements: [ … ]`, the listed IDs are the ones in the list. Each one's
   priority comes from the current PRD of the project that `project_slug` names.
