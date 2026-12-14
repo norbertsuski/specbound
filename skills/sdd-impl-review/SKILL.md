@@ -49,6 +49,7 @@ Create a task named "Implementation Review" with active form "Loading context"
    git diff --name-only "${FIRST}^..HEAD" 2>/dev/null
    ```
    If `created` is missing or not `YYYY-MM-DD`, skip these commands. In that case, or if the range can't be cleanly determined, fall back to commits whose messages reference the plan/feature.
+7. **Document check (specbound validate)**: follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for this change, phase-scoped or not. Keep its summary, or its "Skipped validating this change: …" sentence, for the report's "Document checks (specbound validate)" block (Step 4). It checks the change's documents (`change.md`, `plan.md`, requirement coverage), never the code. Its findings are not review findings: they don't count toward any dimension or the overall verdict, and they never block approval on their own. Ask nothing new because of them.
 
 Compare changed-file list against plan-file list:
 
@@ -163,6 +164,8 @@ PASS / WARNING / FAIL per dimension:
 
 Sort findings by severity: CRITICAL → WARNING → OBSERVATION. Cap at 10 — consolidate related findings if more.
 
+The "Document checks (specbound validate)" block from Step 1 goes under the verdict line, in the console report and in the saved report. It lists the CLI's errors, then warnings, as `<code> <id> — <file>: <message>` (no `<id>` when the finding has none), or one line when there are none, then the `note` (a pass is about the documents, never about the code), or the "Skipped validating this change: …" sentence. It never changes the verdict.
+
 ### Report format
 
 Plain text, box-drawing. PASS dimensions appear only in the verdicts table, never as findings. Omit severity groups with zero findings.
@@ -182,6 +185,10 @@ Plain text, box-drawing. PASS dimensions appear only in the verdicts table, neve
   Success Criteria      PASS    ✅
 
   ► Overall: NEEDS ATTENTION
+
+  Document checks (specbound validate) — not part of the verdict:
+    warning  progress-drift — changes/<change-id>/change.md: status is implementing, but every step of the plan's Progress is done; it should be implemented.
+    A pass means no gaps were found in the documents. It never means that the code is built.
 
 ═══════════════════════════════════════════════════════════
   CRITICAL FINDINGS ❌
@@ -301,6 +308,10 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md` (or `$CONTEXT
 | Architecture        | PASS/WARNING/FAIL |
 | Pattern Consistency | PASS/WARNING/FAIL |
 | Success Criteria    | PASS/WARNING/FAIL |
+
+## Document checks (specbound validate)
+
+[The CLI's errors and warnings for this change and its note, or "Skipped validating this change: …". Not part of the verdict.]
 
 ## Findings
 

@@ -58,6 +58,13 @@ Before any code verification, check the plan against itself. These three scans o
   - Every Success Criteria bullet (under `#### Automated Verification:` / `#### Manual Verification:`) in a Phase block has a matching `- [ ] N.M <title>` (or `- [x]`) in the corresponding Progress subsection.
   - Phase blocks contain plain `- ` bullets only — no `- [ ]` or `- [x]` outside the Progress section.
   Treat any of these as a CRITICAL finding under Plan Completeness — `/sdd-implement` will fail to parse a malformed Progress section.
+- **Document check (specbound validate)**: after the prose scans above, follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for this change. It adds to the two prose checks above (requirement coverage, Progress↔Phase consistency) and never replaces them: they always run in full, because the CLI has no code for several of their rules (near-miss `**Covers:**` / `Covers:` lines, the `## What We're NOT Doing` reason that lowers an uncovered must-have to a WARNING, every Success Criteria bullet having a Progress step, `## Progress` being at the bottom, and checkboxes outside Progress as CRITICAL). Merge the CLI's findings with the prose findings:
+  - **Same gap in both** (same requirement ID, or the same phase or step for a structure code such as `progress-mismatch`, `step-malformed` or `checkbox-outside-progress`): one finding. Keep the review's own severity where the two differ, for example the NOT Doing downgrade, and add to its Detail that `specbound validate` reported it too (`<code>`).
+  - **Only the CLI reports it:** its own finding, `CRITICAL` for an error and `WARNING` for a warning, under the dimension its subject belongs to: requirement codes (`plan-gap`, `change-gap`, `requirements-missing`, `id-unknown` …) under End-State Alignment, everything else (`plan-extra` and every structure code) under Plan Completeness. Infos are not findings. The Detail names the code and quotes its message.
+  - **Only the prose check reports it** (for a rule the CLI also has): keep the finding and add to its Detail that the CLI did not report it, so one of the two is wrong.
+  - **CLI not available or exit 2:** run the prose checks as before, and put the full "Skipped validating this change: …" sentence from the reference, word for word with its reason and install hint, directly below the report's verdict box and under `## Grounding` in the saved report. A short `specbound validate: skipped` line in the box does not replace it. Never treat a skipped check as a pass.
+
+  Ask nothing new because of a CLI finding; it goes through triage (Step 7) like every other finding. Show the CLI's one-line result under Grounding in the report (for example `specbound validate: 1 error, 0 warnings`, or `specbound validate: skipped` followed by the full sentence as above).
 
 ## Step 2: Grounding
 
@@ -165,6 +172,7 @@ Plain text, box-drawing. Findings grouped by severity; omit empty groups. PASS d
   Plan Completeness      WARNING ⚠️   (1 finding)
 
   Grounding: 5/5 paths ✓, 3/3 symbols ✓, brief↔plan ✓
+  specbound validate: 1 error, 0 warnings (merged into F2)
   ► Overall: REVISE
 
 ═══════════════════════════════════════════════════════════
@@ -279,6 +287,7 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/plan-review.md` (legacy: `con
 
 ## Grounding
 [grounding line]
+[specbound validate line, or its "Skipped validating this change: …" sentence]
 
 ## Findings
 
