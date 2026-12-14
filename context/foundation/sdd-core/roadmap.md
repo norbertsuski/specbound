@@ -261,7 +261,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | F-02 | cli-base | Create the installable CLI base | done | Archived 2026-12-12 → `context/archive/2026-12-12-cli-base/` |
 | F-03 | repeatable-agent-checks | Run agent scenarios repeatedly and count passes | done | Archived 2026-12-13 → `context/archive/2026-12-12-repeatable-agent-checks/` |
 | S-01 | trace-requirements-to-plan | Carry requirement IDs from roadmap to plan | done | Archived 2026-12-14 → `context/archive/2026-12-12-trace-requirements-to-plan/` |
-| S-02 | report-uncovered-requirements | Report requirements with no coverage from the CLI | no | Needs F-01, F-02, S-01 |
+| S-02 | report-uncovered-requirements | Report requirements with no coverage from the CLI | yes | Planned in `context/changes/report-uncovered-requirements/` |
 | S-03 | block-missed-requirements | Block approval when a must-have requirement is missing | no | Needs F-03, S-02 |
 | S-04 | trace-changes-without-prd | Support requirements in changes that have no PRD | no | Needs S-02 |
 | S-05 | validate-context-in-ci | Run context validation on users' pull requests | no | Needs S-02 |

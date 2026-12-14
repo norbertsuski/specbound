@@ -1,6 +1,6 @@
 {
   "name": "specbound",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "Command-line tool for Specbound, the spec-driven development skill family",
   "private": true,
   "type": "module",

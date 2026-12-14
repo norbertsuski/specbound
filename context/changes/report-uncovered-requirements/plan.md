@@ -611,7 +611,7 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Manual
 
-- [ ] 5.5 CI on the pull request shows the contracts job and every cli matrix job green
+- [x] 5.5 CI on the pull request shows the contracts job and every cli matrix job green
 
 ### Phase 6: Skills call `validate`
 
@@ -631,13 +631,13 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [ ] 7.1 Versions agree
-- [ ] 7.2 Bundle fresh
-- [ ] 7.3 CLI tests pass
-- [ ] 7.4 This repo validates clean
-- [ ] 7.5 Orchestration evals pass
+- [x] 7.1 Versions agree
+- [x] 7.2 Bundle fresh
+- [x] 7.3 CLI tests pass
+- [x] 7.4 This repo validates clean
+- [x] 7.5 Orchestration evals pass
 
 #### Manual
 
-- [ ] 7.6 After `/plugin update`, `/sdd-cli` "validate my context folder" runs `validate` on this repo and summarises it
-- [ ] 7.7 A Codex/Cursor-style copy (`cp -R skills/sdd-* <tmp>/skills/`) finds the bundle from `sdd-plan` through `../sdd-cli/scripts/specbound.mjs`
+- [x] 7.6 After `/plugin update`, `/sdd-cli` "validate my context folder" runs `validate` on this repo and summarises it
+- [x] 7.7 A Codex/Cursor-style copy (`cp -R skills/sdd-* <tmp>/skills/`) finds the bundle from `sdd-plan` through `../sdd-cli/scripts/specbound.mjs`
