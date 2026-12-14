@@ -121,8 +121,8 @@ Explicit paths from `$ARGUMENTS` are **always read**, regardless of where they l
 
 | Source | Default path | What to extract |
 |---|---|---|
-| PRD-like docs | `$CONTEXT_ROOT/foundation/prd.md` + argument-provided paths | Users, primary flows, non-goals, business rules, dependencies, success metric |
-| Roadmap | `$CONTEXT_ROOT/foundation/roadmap.md` + argument-provided roadmap | Upcoming slices, what is "next" (raises likelihood) |
+| PRD-like docs | the project's current PRD, found as `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") says, + argument-provided paths | Users, primary flows, non-goals, business rules, dependencies, success metric |
+| Roadmap | `roadmap.md` in the same `$CONTEXT_ROOT/foundation/<project-slug>/` folder as that PRD + argument-provided roadmap | Upcoming slices, what is "next" (raises likelihood) |
 | Archived slices | `$CONTEXT_ROOT/archive/*/plan.md` + argument-provided slice plans | What is already implemented (current risk surface) |
 | Tech stack | `$CONTEXT_ROOT/foundation/tech-stack.md` + argument-provided stack note, OR detect via manifest | Language, framework, runtime, test runner already in use |
 | Briefs / scoping notes | argument-provided only — no fixed default | Constraints, non-goals, risk hints that never landed in a PRD |

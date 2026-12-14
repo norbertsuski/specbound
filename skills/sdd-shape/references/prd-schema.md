@@ -37,6 +37,21 @@ n=$(ls "$DIR" | sed -n 's/^prd-v\([0-9][0-9]*\)\.md$/\1/p' | sort -n | tail -1)
 if [ -n "$n" ]; then PRD="$DIR/prd-v$n.md"; else PRD="$DIR/prd.md"; fi
 ```
 
+**Finding the project's PRD.** A skill that reads a PRD but is not handed one finds it this way:
+
+1. **A path argument** names the PRD to read. When it is not the current PRD of its folder, print one line naming the current one (`prd-v1.md is not the current PRD of <slug>; prd-v3.md is.`) and read the file the user gave.
+2. **No argument:** list the project folders under `$CONTEXT_ROOT/foundation/` that hold a PRD, never `foundation/archive/`:
+
+   ```bash
+   find "$CONTEXT_ROOT/foundation" -mindepth 2 -maxdepth 2 -type f 2>/dev/null | grep -E '/prd(-v[0-9]+)?\.md$' | grep -v '/foundation/archive/' | sed 's|/[^/]*$||' | sort -u
+   ```
+
+   - **One project:** read its current PRD.
+   - **Several:** ask once which project, listing each `<project-slug>`.
+   - **None:** there is no PRD. The skill does what it does without one (refuse, or go on without PRD context).
+
+   Older roots may still hold a PRD directly at `$CONTEXT_ROOT/foundation/prd.md`, from before projects had their own folders. When no project folder has a PRD, use that file if it exists.
+
 Two contracts live here:
 
 1. **PRD frontmatter + required sections (10 greenfield / 11 brownfield)** — what a PRD (`prd.md` or `prd-vN.md`) must contain.
