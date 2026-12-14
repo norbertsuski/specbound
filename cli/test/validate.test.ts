@@ -457,3 +457,38 @@ test("roadmap, PRD and marker findings are structure findings", () => {
   assert.equal(one.code, 0);
   assert.deepEqual(codes(one.doc.roots[0]), ["marker-audience .sdd.yml -"]);
 });
+
+test("a marker that starts with a byte order mark is still read as flat", () => {
+  const base = tree({ "context/changes/x/change.md": changeFile("x").replace("status: planned", "status: bogus") });
+  fs.writeFileSync(path.join(base, "context/.sdd.yml"), "﻿layout: flat\n");
+  const { code, doc } = validate(base);
+  assert.equal(doc.roots[0]?.layout, "flat");
+  assert.deepEqual(doc.roots[0]?.apps, []);
+  assert.equal(code, 1);
+  assert.ok(codes(doc.roots[0]).includes("status-invalid changes/x/change.md -"), JSON.stringify(codes(doc.roots[0])));
+});
+
+test("a per-app root whose folder can't be listed gives exit 2, never a pass", { skip: process.getuid?.() === 0 }, () => {
+  const base = tree({ "context/.sdd.yml": "layout: legacy\n", "context/web/changes/x/change.md": changeFile("x", "", "web") });
+  const root = path.join(base, "context");
+  fs.chmodSync(root, 0o311);
+  try {
+    const { code, doc } = validate(base, "--root", root);
+    assert.equal(code, 2);
+    assert.equal(doc.result, "error");
+    assert.equal(doc.roots[0]?.error?.code, "unreadable-folder");
+    assert.match(doc.roots[0]?.error?.message ?? "", /cannot list apps \(EACCES\)/);
+  } finally {
+    fs.chmodSync(root, 0o755);
+  }
+});
+
+test("text output escapes control characters in finding IDs taken from roadmap cells", () => {
+  const base = tree({
+    ...passingRoot("context/"),
+    "context/foundation/app/roadmap.md": ROADMAP.replace("| S-02 | log-out |", "| X\u001b]0;T\u0007\u001b[31mR | log-out |"),
+  });
+  const text = run(["validate"], base);
+  assert.ok(!text.stdout.includes("\u001b"), text.stdout);
+  assert.ok(text.stdout.includes("X\\x1b]0;T\\x07\\x1b[31mR"), text.stdout);
+});

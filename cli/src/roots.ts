@@ -4,7 +4,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { CliError } from "./output.ts";
 
-const MARKER = ".sdd.yml";
+/** The marker file that makes a folder a context root. */
+export const MARKER = ".sdd.yml";
 
 /** Folder names the reference's `find` command skips, at any depth. */
 export const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(["node_modules", ".git", "dist", "build", ".next", "coverage"]);
@@ -130,7 +131,8 @@ function readLayout(root: string, relative: string, warnings: Warning[]): Layout
     problem = info === undefined ? "cannot read the marker" : "the marker is not a regular file";
   } else {
     try {
-      text = fs.readFileSync(marker, "utf8");
+      // A leading byte order mark would hide a first-line `layout: flat`.
+      text = fs.readFileSync(marker, "utf8").replace(/^\uFEFF/, "");
     } catch (error) {
       problem = `cannot read the marker (${errorText(error)})`;
     }

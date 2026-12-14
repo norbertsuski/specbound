@@ -20,7 +20,7 @@ import {
   splitFrontmatter,
   visibleLines,
 } from "../read.ts";
-import { byteOrder } from "../roots.ts";
+import { MARKER, byteOrder } from "../roots.ts";
 import { type CheckResult, Findings, type ResolvedRoot, type Severity } from "./result.ts";
 
 /** Every tracing code with its severity, exactly as the contract's Results table lists it. */
@@ -57,7 +57,6 @@ export interface TracingResult extends CheckResult {
   since: string | null;
 }
 
-const MARKER = ".sdd.yml";
 
 const FR_LINE = /^- (FR-[0-9]{3}): ([^\n]*)/;
 const US_LINE = /^### (US-[0-9]{2}): /;
