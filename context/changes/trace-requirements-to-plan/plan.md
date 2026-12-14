@@ -460,6 +460,17 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 - Similar lookup: `skills/sdd-archive/SKILL.md:166-180`
 - Per-key backfill pattern: `skills/sdd-init/SKILL.md:96-101`
 
+## Deviations
+
+Recorded during implementation and the implementation review (`reviews/impl-review.md`):
+
+- `/sdd-archive-project` takes its `created` fallback from the oldest PRD, not the current one, because `/sdd-prd` dates each versioned save on the day it is written.
+- "Backfill and drift" keeps the fields and prints one line, without asking, when no roadmap has the change any more: there is no roadmap list to update to.
+- A change of an untraced project gets `project_slug` only, because a check skips it.
+- A change with `requirements: own` also gets `**Covers**:` lines, because a check reports gaps for its IDs. The `own` flow itself stays out of scope.
+- A blank line separates `**Depends on**:` from `**Covers**:`, so they render as two lines.
+- Review fix F1: `/sdd-plan` settles the list in Step 1, also for a change it creates, and writes the fields to `change.md` only together with `plan.md`.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -526,15 +537,15 @@ None. Skills read one marker, a few roadmaps and one PRD per project.
 
 #### Automated
 
-- [x] 5.1 Structure checks pass with the new section
-- [x] 5.2 Orchestration checks pass
-- [x] 5.3 Tracing samples pass
-- [x] 5.4 This repo's folder passes the tracing check
-- [x] 5.5 The new section catches a missing field
-- [x] 5.6 Versions agree and the bundle is current
-- [x] 5.7 CLI tests pass
+- [x] 5.1 Structure checks pass with the new section — 5cbe029
+- [x] 5.2 Orchestration checks pass — 5cbe029
+- [x] 5.3 Tracing samples pass — 5cbe029
+- [x] 5.4 This repo's folder passes the tracing check — 5cbe029
+- [x] 5.5 The new section catches a missing field — 5cbe029
+- [x] 5.6 Versions agree and the bundle is current — 5cbe029
+- [x] 5.7 CLI tests pass — 5cbe029
 
 #### Manual
 
-- [x] 5.8 End to end with `claude --plugin-dir .` in a scratch copy of `fixtures/tracing/old-flat` (marker renamed): `/sdd-init --tracing`, `/sdd-new` for a roadmap item, `/sdd-plan`, then `python3 scripts/validate-tracing-samples.py <copy>/context` shows the new change with no error
+- [x] 5.8 End to end with `claude --plugin-dir .` in a scratch copy of `fixtures/tracing/old-flat` (marker renamed): `/sdd-init --tracing`, `/sdd-new` for a roadmap item, `/sdd-plan`, then `python3 scripts/validate-tracing-samples.py <copy>/context` shows the new change with no error — 5cbe029
 - [ ] 5.9 The CI run on the pull request shows every check passing

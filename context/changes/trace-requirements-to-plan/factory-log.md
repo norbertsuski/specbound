@@ -18,6 +18,7 @@
 | P2 Opt in with /sdd-init --tracing | inline | standard | inherited / inherited | done | 0 | d8f31b7 |
 | P3 Carry requirement IDs into the change | inline | deep | inherited / inherited | done | 0 | 4f572fd |
 | P4 Show coverage in the plan | inline | deep | inherited / inherited | done | 0 | 90a86c1 |
+| P5 Guard, release and opt this repo in | inline | standard | inherited / inherited | done | 0 | 5cbe029 |
 
 ### Execution profile decisions
 
@@ -29,3 +30,9 @@
 - `reviewer — profile=deep; tier=strong; model=inherited; effort=inherited; context=broad; verification=independent; why=deep implementation phases and a cross-skill contract`
 
 - **Plan amended during P1** (2026-12-13): the F1 rule in the P1 and P2 contracts now says a PRD note must not start with the ID at all (fresh-eyes read found that a colon-less `- FR-009 dropped.` is `id-malformed`). Graph unchanged (linear). New fingerprint: `sha256:70a5ea7e92da`.
+
+- **Reviewer profile**: deep — inherited (attended /sdd-impl-review, two parallel review agents plus one fresh re-review agent) — inherited — deep implementation phases and a cross-skill contract
+- **Verification**: impl-review: APPROVED (first pass NEEDS ATTENTION: 5 warnings, 4 observations; triaged by the agent at the user's request, 8 fixed, F8 deferred; fresh re-review APPROVED and its minor items fixed)
+- **Human interventions**: per-phase commit approvals (P2–P5); user delegated triage ("triage on my behalf")
+- **Project impact**: roadmap — F8: tech-stack-selector, stack-assess, test-plan and health-check still read a fixed prd.md, so a project whose only PRD is versioned can't use them; needs a roadmap item or a fix change (follow-ups/review-fixes.md)
+- **Result**: complete

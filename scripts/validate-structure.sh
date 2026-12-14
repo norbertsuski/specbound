@@ -336,10 +336,10 @@ for field in "project_slug:" "requirements:"; do
     && ok "sdd-new change.md template has $field" \
     || err "skills/sdd-new/SKILL.md change.md template lacks a line starting with $field"
 done
-grep -qF '**Covers**:' skills/sdd-plan/SKILL.md \
+grep -qE '^\*\*Covers\*\*: ' skills/sdd-plan/SKILL.md \
   && ok "sdd-plan phase template has the **Covers**: line" \
   || err "skills/sdd-plan/SKILL.md lacks the **Covers**: line"
-grep -qF 'Requirement coverage' skills/sdd-plan-review/SKILL.md \
+grep -qF -- '- **Requirement coverage**' skills/sdd-plan-review/SKILL.md \
   && ok "sdd-plan-review checks requirement coverage" \
   || err "skills/sdd-plan-review/SKILL.md lacks the Requirement coverage check"
 grep -qF -- '--tracing' skills/sdd-init/SKILL.md \
@@ -348,7 +348,7 @@ grep -qF -- '--tracing' skills/sdd-init/SKILL.md \
 # The current PRD may be prd-vN.md; a fixed prd.md path skips it.
 old_prd=$(grep -rlF 'foundation/*/prd.md' skills || true)
 [[ -z "$old_prd" ]] \
-  && ok "no skill globs foundation/*/prd.md (current PRD rule)" \
+  && ok "no skill globs foundation/*/prd.md (the old fixed-prd.md project glob)" \
   || err "skills still glob foundation/*/prd.md instead of finding the current PRD: $old_prd"
 
 # --- 15. the CLI package, plugin and bundle stay in sync -----------------

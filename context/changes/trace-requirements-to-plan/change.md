@@ -1,12 +1,16 @@
 ---
 change_id: trace-requirements-to-plan
 title: Carry roadmap requirement IDs into the change and plan coverage
-status: implementing
+status: impl_reviewed
 created: 2026-12-12
 updated: 2026-12-13
 archived_at: null
 project_slug: sdd-core
 requirements: [FR-002, FR-004, FR-015, FR-018]
+verified_source: review:reviews/impl-review.md
+verified_verdict: APPROVED
+verified_fingerprint: sha256:a8e24e0356dcd02a661113af36e89472cb7763bb44ca13f58a5a744850c99890
+verified_at: 2026-12-13
 ---
 
 ## Notes
