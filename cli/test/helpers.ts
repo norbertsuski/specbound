@@ -55,3 +55,40 @@ export function makeTree(spec: Record<string, string>): string {
 export function removeTree(base: string): void {
   fs.rmSync(base, { recursive: true, force: true });
 }
+
+/**
+ * Copies a sample's `context/` folder from fixtures/ into a fresh temporary folder and
+ * renames its `sdd.yml` marker to `.sdd.yml`, as each fixtures README says. Returns the
+ * copy's `context/` folder; remove it with removeTree(path.dirname(...)).
+ */
+export function copySample(sample: string): string {
+  const base = makeTree({});
+  const context = path.join(base, "context");
+  fs.cpSync(path.join(sample, "context"), context, { recursive: true });
+  fs.renameSync(path.join(context, "sdd.yml"), path.join(context, ".sdd.yml"));
+  return context;
+}
+
+interface SampleFinding {
+  check: string;
+  severity: string;
+  code: string;
+  file: string;
+  id: string | null;
+}
+
+/**
+ * The first root of a `validate --json` document in the form of an expected-<check>.tsv:
+ * a `result` line, then one line per finding of that check (severity, code, file, ID).
+ */
+export function sampleToTsv(doc: Record<string, unknown>, check: "tracing" | "structure"): string {
+  const roots = doc.roots as { error?: { message: string }; findings: SampleFinding[]; [key: string]: unknown }[];
+  const root = roots[0];
+  if (root === undefined) throw new Error("the document has no root");
+  if (root.error !== undefined) throw new Error(`the root was not checked: ${root.error.message}`);
+  const result = (root[check] as { result: string }).result;
+  const lines = root.findings
+    .filter((finding) => finding.check === check)
+    .map((finding) => [finding.severity, finding.code, finding.file, finding.id ?? "-"].join("\t"));
+  return [`result\t${result}`, ...lines].map((line) => `${line}\n`).join("");
+}

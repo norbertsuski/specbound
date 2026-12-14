@@ -1,0 +1,283 @@
+// `specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]`: check
+// context roots against the format contracts, read-only. Exit 0: no errors. Exit 1: at
+// least one error. Exit 2: the check did not run, for at least one root.
+//
+// node: builtins are imported as namespaces (see output.ts).
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { type CheckName, type Finding, type ResolvedRoot, type Severity } from "../checks/result.ts";
+import { checkTracing, type TracingResult } from "../checks/tracing.ts";
+import {
+  CliError,
+  type Command,
+  EXIT_NOT_RUN,
+  EXIT_OK,
+  EXIT_PROBLEMS,
+  SCHEMA_VERSION,
+  printJson,
+  printText,
+  printWarning,
+  printable,
+} from "../output.ts";
+import { Unreadable } from "../read.ts";
+import { type Layout, type Root, type Warning, byteOrder, discover, isSameOrInside, rootAt, searchStart } from "../roots.ts";
+
+/** Every result says this, so nobody reads a pass as "the code is built". */
+export const NOTE =
+  "A pass means no gaps were found in the documents. It never means that the code is built.";
+
+const CHECKS: CheckName[] = ["tracing"];
+const SEVERITY_ORDER: Severity[] = ["error", "warning", "info"];
+const MARKER = ".sdd.yml";
+
+type RootResult = "pass" | "fail" | "not-checked" | "error";
+
+interface RootReport {
+  path: string;
+  layout: Layout;
+  apps: string[];
+  result: RootResult;
+  tracing: { result: TracingResult["result"] | "error"; version: number | null; since: string | null };
+  checked: Record<string, number>;
+  findings: Finding[];
+  error?: { code: string; message: string };
+}
+
+/** The real path of a folder, or undefined. */
+function realFolder(target: string): string | undefined {
+  try {
+    const real = fs.realpathSync.native(target);
+    return fs.statSync(real).isDirectory() ? real : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function hasEntry(target: string): boolean {
+  try {
+    return fs.lstatSync(target, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+function isFile(target: string): boolean {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false })?.isFile() === true;
+  } catch {
+    return false;
+  }
+}
+
+/** How a root is shown: relative to the search root when inside it, else absolute. */
+function shownPath(searchRoot: string, absolute: string): string {
+  if (!isSameOrInside(absolute, searchRoot)) return absolute;
+  return path.relative(searchRoot, absolute).split(path.sep).join("/") || ".";
+}
+
+/**
+ * The folder below the search root, holding its own `.git` (a worktree's file, a nested
+ * clone's folder), that contains the root; undefined when there is none.
+ */
+function nestedCheckout(searchRoot: string, root: string): string | undefined {
+  const parts = path.relative(searchRoot, root).split(path.sep).filter((part) => part !== "");
+  for (let index = 1; index < parts.length; index += 1) {
+    const folder = path.join(searchRoot, ...parts.slice(0, index));
+    if (hasEntry(path.join(folder, ".git"))) return folder;
+  }
+  return undefined;
+}
+
+/** The change's folders relative to the root (`changes/<id>/`, or `<app>/changes/<id>/`). */
+function changeFolders(root: ResolvedRoot, changeId: string): string[] {
+  const bases = root.layout === "flat" ? [""] : root.apps.map((app) => `${app}/`);
+  return bases
+    .map((base) => `${base}changes/${changeId}/`)
+    .filter((folder) => isFile(path.join(root.absolute, folder, "change.md")));
+}
+
+function isChangeId(value: string): boolean {
+  return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
+}
+
+function checkRoot(root: Root, absolute: string, changeId: string | null): RootReport {
+  const resolved: ResolvedRoot = { absolute, layout: root.layout, apps: root.apps };
+  const report: RootReport = {
+    path: root.path,
+    layout: root.layout,
+    apps: root.apps,
+    result: "error",
+    tracing: { result: "error", version: null, since: null },
+    checked: {},
+    findings: [],
+  };
+  let tracing: TracingResult;
+  try {
+    tracing = checkTracing(resolved);
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    report.error = { code: "unreadable-file", message: error.message };
+    return report;
+  }
+
+  let findings = tracing.findings;
+  let result = tracing.result;
+  if (changeId !== null) {
+    // The change's own files, plus the marker's findings: they apply to every change.
+    const folders = changeFolders(resolved, changeId);
+    findings = findings.filter((finding) => finding.file === MARKER || folders.some((folder) => finding.file.startsWith(folder)));
+    result = findings.some((finding) => finding.severity === "error") ? "fail" : tracing.result === "not-checked" ? "not-checked" : "pass";
+  }
+  report.tracing = { result, version: tracing.version, since: tracing.since };
+  report.checked = tracing.counts;
+  report.findings = findings;
+  report.result = result;
+  return report;
+}
+
+function overall(reports: RootReport[]): RootResult {
+  if (reports.some((report) => report.result === "error")) return "error";
+  if (reports.some((report) => report.result === "fail")) return "fail";
+  if (reports.some((report) => report.result === "pass")) return "pass";
+  return "not-checked";
+}
+
+function plural(count: number, one: string, many: string = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function tracingText(report: RootReport): string {
+  const { result, version, since } = report.tracing;
+  if (result === "error") return "tracing: not run";
+  const codes = new Set(report.findings.map((finding) => finding.code));
+  if (codes.has("folder-untraced")) return `tracing: ${result} (not opted in)`;
+  if (codes.has("version-unsupported")) return `tracing: ${result} (format v${version ?? "?"} is newer than this specbound)`;
+  if (since !== null) return `tracing: ${result} (v${version ?? 1} since ${since})`;
+  return `tracing: ${result}`;
+}
+
+function rootText(report: RootReport): string[] {
+  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}`];
+  if (report.error !== undefined) {
+    lines.push(`  could not check: ${printable(report.error.message)}`);
+    return lines;
+  }
+  const counts = report.checked;
+  if (report.tracing.since !== null) {
+    const count = (name: string): number => counts[name] ?? 0;
+    lines.push(
+      `  read: ${plural(count("projects_traced"), "traced project")}, ${count("projects_untraced")} untraced, ` +
+        `${plural(count("roadmaps"), "roadmap")}, ${plural(count("changes_checked"), "change")} checked, ` +
+        `${count("changes_skipped")} skipped, ${count("changes_exempt")} exempt, ${plural(count("plans"), "plan")}`,
+    );
+  }
+  if (report.findings.length === 0) {
+    lines.push("  no findings");
+    return lines;
+  }
+  const severityWidth = Math.max(...report.findings.map((finding) => finding.severity.length));
+  const codeWidth = Math.max(...report.findings.map((finding) => finding.code.length));
+  const idWidth = Math.max(...report.findings.map((finding) => (finding.id ?? "").length));
+  // By file, then errors before warnings before infos; within that, the findings' own order.
+  const files = [...new Set(report.findings.map((finding) => finding.file))].sort(byteOrder);
+  const rank = (finding: Finding): number => SEVERITY_ORDER.indexOf(finding.severity);
+  for (const file of files) {
+    lines.push(`  ${printable(file)}`);
+    const inFile = report.findings.filter((entry) => entry.file === file);
+    for (const finding of inFile.sort((a, b) => rank(a) - rank(b))) {
+      const parts = [finding.severity.padEnd(severityWidth), finding.code.padEnd(codeWidth), (finding.id ?? "").padEnd(idWidth)];
+      lines.push(`    ${parts.join("  ")}  ${printable(finding.message)}`.trimEnd());
+    }
+  }
+  return lines;
+}
+
+export const validateCommand: Command = {
+  name: "validate",
+  summary: "Check context/ folders: requirement tracing gaps and stale IDs (read-only)",
+  usage: [
+    "specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]",
+    "",
+    "Checks every context root that `specbound roots` finds, or only the one --root names.",
+    "A root inside a nested git checkout (such as a worktree) is skipped unless --root names it.",
+    "--change <id> shows only the findings on that change's files and sets the exit code from them.",
+    "Exit codes: 0 no errors, 1 at least one error, 2 a root could not be checked.",
+  ],
+  options: { root: { type: "string" }, change: { type: "string" }, dir: { type: "string" } },
+
+  run({ values, json, cwd }) {
+    const dir = typeof values.dir === "string" ? values.dir : undefined;
+    const rootOption = typeof values.root === "string" ? values.root : undefined;
+    const changeId = typeof values.change === "string" ? values.change : null;
+
+    let searchRoot: string;
+    const warnings: Warning[] = [];
+    const candidates: { root: Root; absolute: string }[] = [];
+    if (rootOption !== undefined) {
+      searchRoot = searchStart(cwd, dir);
+      const absolute = rootOption === "" ? undefined : realFolder(path.resolve(cwd, rootOption));
+      if (absolute === undefined || !hasEntry(path.join(absolute, MARKER))) {
+        throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER} marker`);
+      }
+      candidates.push({ root: rootAt(absolute, shownPath(searchRoot, absolute), warnings), absolute });
+    } else {
+      const discovery = discover(cwd, dir);
+      searchRoot = discovery.searchRoot;
+      warnings.push(...discovery.warnings);
+      for (const root of discovery.roots) {
+        const absolute = path.join(searchRoot, root.path);
+        const checkout = nestedCheckout(searchRoot, absolute);
+        if (checkout === undefined) {
+          candidates.push({ root, absolute });
+        } else {
+          warnings.push({
+            code: "nested-checkout",
+            path: root.path,
+            message: `skipped: it is inside another git checkout (${shownPath(searchRoot, checkout)}); check it with --root`,
+          });
+        }
+      }
+    }
+
+    let selected = candidates;
+    if (changeId !== null) {
+      selected = isChangeId(changeId)
+        ? candidates.filter(({ root, absolute }) => changeFolders({ absolute, layout: root.layout, apps: root.apps }, changeId).length > 0)
+        : [];
+      if (selected.length === 0) {
+        throw new CliError("change-not-found", `no checked context root has a change '${changeId}' (changes/${changeId}/change.md)`);
+      }
+    }
+
+    const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId));
+    const result = overall(reports);
+    const exit = result === "error" ? EXIT_NOT_RUN : result === "fail" ? EXIT_PROBLEMS : EXIT_OK;
+
+    if (json) {
+      printJson({
+        schema_version: SCHEMA_VERSION,
+        command: "validate",
+        search_root: searchRoot,
+        checks: CHECKS,
+        change: changeId,
+        result,
+        roots: reports,
+        warnings,
+        note: NOTE,
+      });
+      return exit;
+    }
+
+    if (reports.length === 0) {
+      printText(`No context roots found under ${printable(searchRoot)}. Run /sdd-init to create one.`);
+    } else {
+      const lines: string[] = [];
+      if (changeId !== null) lines.push(`Findings for change ${printable(changeId)} only.`, "");
+      for (const report of reports) lines.push(...rootText(report), "");
+      lines.push(NOTE);
+      printText(lines.join("\n"));
+    }
+    for (const warning of warnings) printWarning(printable(`${warning.path}: ${warning.message}`));
+    return exit;
+  },
+};
