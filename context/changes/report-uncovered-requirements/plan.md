@@ -617,15 +617,15 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 6.1 Repo validators pass, including the new guard
-- [x] 6.2 Every new skill link resolves
-- [x] 6.3 CLI tests pass
+- [x] 6.1 Repo validators pass, including the new guard — 2dc11f5
+- [x] 6.2 Every new skill link resolves — 2dc11f5
+- [x] 6.3 CLI tests pass — 2dc11f5
 
 #### Manual
 
-- [x] 6.4 `/sdd-plan` on a scratch traced change with a must-have left uncovered shows the CLI's `plan-gap` in the hand-off and asks nothing extra
-- [x] 6.5 With `../sdd-cli` renamed away and no `specbound` on PATH, `/sdd-plan-review` prints the "Skipped …" sentence and still runs its prose checks
-- [x] 6.6 `/sdd-impl-review` shows the document-checks block and its verdict is unchanged by it
+- [x] 6.4 `/sdd-plan` on a scratch traced change with a must-have left uncovered shows the CLI's `plan-gap` in the hand-off and asks nothing extra — 2dc11f5
+- [x] 6.5 With `../sdd-cli` renamed away and no `specbound` on PATH, `/sdd-plan-review` prints the "Skipped …" sentence and still runs its prose checks — 2dc11f5
+- [x] 6.6 `/sdd-impl-review` shows the document-checks block and its verdict is unchanged by it — 2dc11f5
 
 ### Phase 7: Release and dogfood
 
