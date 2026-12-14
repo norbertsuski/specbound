@@ -7,9 +7,9 @@
 #   bash scripts/validate-structure.sh
 #
 # Exits non-zero on any failure. Extend this file when adding a skill or a
-# cross-skill contract. CI also runs validate-orchestration-evals.sh,
-# validate-tracing-samples.py and the CLI job (npm checks on Linux and macOS,
-# including a dry run of the agent scenarios).
+# cross-skill contract. CI also runs validate-orchestration-evals.sh and the
+# CLI job (npm checks on Linux and macOS, including the tracing and structure
+# samples and a dry run of the agent scenarios).
 # This script needs only bash, grep and sed (python3 optional), never Node.
 
 set -u
@@ -427,10 +427,13 @@ CI_FILE=.github/workflows/validate.yml
 [[ -f "$CI_FILE" ]] \
   && grep -qF "run: bash scripts/validate-structure.sh" "$CI_FILE" \
   && grep -qF "run: bash scripts/validate-orchestration-evals.sh" "$CI_FILE" \
-  && grep -qF "run: python3 scripts/validate-tracing-samples.py" "$CI_FILE" \
-  && [[ -f scripts/validate-orchestration-evals.sh && -f scripts/validate-tracing-samples.py ]] \
-  && ok "GitHub Actions runs the structure, orchestration and tracing checks" \
-  || err "$CI_FILE does not run all three validators"
+  && [[ -f scripts/validate-orchestration-evals.sh ]] \
+  && ok "GitHub Actions runs the structure and orchestration checks" \
+  || err "$CI_FILE does not run both bash validators"
+# The tracing and structure samples and the contract guards run in the cli job's npm test.
+[[ -f cli/test/tracing-samples.test.ts && -f cli/test/structure-samples.test.ts && -f cli/test/contracts.test.ts ]] \
+  && ok "npm test runs the tracing and structure samples and the contract guards" \
+  || err "cli/test lacks tracing-samples, structure-samples or contracts test; npm test would skip the samples"
 [[ -f "$CI_FILE" ]] \
   && grep -qE "^  cli:" "$CI_FILE" \
   && grep -qF "run: npm test" "$CI_FILE" \

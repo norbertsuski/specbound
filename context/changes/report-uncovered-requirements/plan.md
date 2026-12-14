@@ -590,24 +590,24 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 4.1 Bundle rebuilt and fresh
-- [x] 4.2 Type check passes
-- [x] 4.3 CLI tests pass, with no skipped structure sample
-- [x] 4.4 This repo still passes
-- [x] 4.5 Repo validators pass
+- [x] 4.1 Bundle rebuilt and fresh — 43a3b06
+- [x] 4.2 Type check passes — 43a3b06
+- [x] 4.3 CLI tests pass, with no skipped structure sample — 43a3b06
+- [x] 4.4 This repo still passes — 43a3b06
+- [x] 4.5 Repo validators pass — 43a3b06
 
 #### Manual
 
-- [x] 4.6 Run against the sibling `../sdd-pm-toolkit` (and any other real `context/` folder at hand): no error on a folder the skills wrote, and every warning is one a skill's own rule explains
+- [x] 4.6 Run against the sibling `../sdd-pm-toolkit` (and any other real `context/` folder at hand): no error on a folder the skills wrote, and every warning is one a skill's own rule explains — 43a3b06
 
 ### Phase 5: Retire the Python checker
 
 #### Automated
 
-- [ ] 5.1 No reference left
-- [ ] 5.2 CLI tests pass, including the contract guards
-- [ ] 5.3 Repo validators pass
-- [ ] 5.4 Removing a code row from either contract makes `npm test` fail (tried, then reverted)
+- [x] 5.1 No reference left
+- [x] 5.2 CLI tests pass, including the contract guards
+- [x] 5.3 Repo validators pass
+- [x] 5.4 Removing a code row from either contract makes `npm test` fail (tried, then reverted)
 
 #### Manual
 

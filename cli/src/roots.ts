@@ -9,7 +9,7 @@ const MARKER = ".sdd.yml";
 /** Folder names the reference's `find` command skips, at any depth. */
 export const EXCLUDED_FOLDERS: ReadonlySet<string> = new Set(["node_modules", ".git", "dist", "build", ".next", "coverage"]);
 
-/** The F-01 checker's rule (scripts/validate-tracing-samples.py): any line starting `layout:` + blanks + `flat`. */
+/** The layout rule of context-resolution.md: any line starting `layout:` + blanks + `flat`. */
 const FLAT_LINE = /^layout:[ \t]*flat/m;
 
 export type Layout = "flat" | "legacy";

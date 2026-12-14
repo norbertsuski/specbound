@@ -43,9 +43,9 @@ For a discovered root `R`:
   each with its own `foundation/`. Roots created before this feature have no
   `layout:` key and are legacy unless they have a direct `foundation/`.
 
-The requirement-tracing checker uses this same rule, and so does the CLI:
-`specbound roots` (see `../../sdd-cli/SKILL.md`) runs Discovery and Layout
-detection and marks the nearest root as step 3 below defines.
+The CLI uses this same rule: `specbound roots` (see `../../sdd-cli/SKILL.md`)
+runs Discovery and Layout detection and marks the nearest root as step 3 below
+defines, and `specbound validate` checks the roots it finds.
 
 ## Resolution algorithm
 
