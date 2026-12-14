@@ -4,6 +4,7 @@
 //
 // node: builtins are imported as namespaces (see output.ts).
 import * as fs from "node:fs";
+import { byteOrder } from "./roots.ts";
 
 /** A file that can't be read, or isn't UTF-8. It stops its root: there is no result. */
 export class Unreadable extends Error {
@@ -47,6 +48,28 @@ export function readText(file: string, shown: string = file): string {
   return text.replace(/\r\n?/g, "\n");
 }
 
+// --- Folders: a missing or unsearchable path reads as absent -----------------------
+
+function statOf(target: string): fs.Stats | undefined {
+  try {
+    return fs.statSync(target, { throwIfNoEntry: false });
+  } catch {
+    return undefined;
+  }
+}
+
+export const isDir = (target: string): boolean => statOf(target)?.isDirectory() === true;
+export const isFile = (target: string): boolean => statOf(target)?.isFile() === true;
+
+/** The names in a folder, in byte order. A folder that can't be listed stops the root. */
+export function listFolder(folder: string, shown: string): string[] {
+  try {
+    return fs.readdirSync(folder).sort(byteOrder);
+  } catch (error) {
+    throw new Unreadable(shown, `cannot be listed (${errorCode(error)})`);
+  }
+}
+
 function errorCode(error: unknown): string {
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" ? code : error instanceof Error ? error.message : String(error);
@@ -63,8 +86,12 @@ function partition(text: string, sep: string): [string, boolean, string] {
 /** A key's value: a string, or null when it counts as a missing key. */
 export type Keys = Map<string, string | null>;
 
-/** Keys whose empty or `null` value is an invalid value, not a missing key. */
-const KEEP_EMPTY: ReadonlySet<string> = new Set(["tracing", "requirements"]);
+/**
+ * Keys whose empty or `null` value is kept as written, not read as a missing key:
+ * for `tracing` and `requirements` it is an invalid value, and for `archived_at`
+ * `null` is the value `/sdd-new` writes.
+ */
+const KEEP_EMPTY: ReadonlySet<string> = new Set(["tracing", "requirements", "archived_at"]);
 
 const KEY_LINE = /^([A-Za-z_][\p{L}\p{N}_-]*):(?:\s+([^\n]*))?$/u;
 const QUOTED = /^(["'])([^\n]*?)\1\s*(?:\s#[^\n]*)?$/;

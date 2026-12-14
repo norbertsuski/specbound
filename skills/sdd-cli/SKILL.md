@@ -3,8 +3,8 @@ name: sdd-cli
 description: >
   Run the specbound command-line tool that ships with this skill family: list the
   repo's context/ roots with their layout and apps, validate context/ folders
-  (every requirement with no coverage, and IDs that no longer match the PRD or
-  roadmap), and print the CLI version. Read-only, offline, no telemetry. Use when the
+  (every requirement with no coverage, IDs that no longer match the PRD or
+  roadmap, and files whose shape the skills can't read), and print the CLI version. Read-only, offline, no telemetry. Use when the
   user asks to "run the specbound cli", "specbound cli", "sdd cli", "run the specbound
   command", "list context roots", "which context roots are there", "validate my
   context folder", "which requirements are not covered", "uruchom specbound cli",
@@ -23,7 +23,7 @@ description: >
 - Offline. It never opens a network connection and collects no usage data.
 - Read-only in this version. No command writes, moves or deletes a file.
 
-**What it is not (yet):** it does not report the state of changes, and `validate` checks only requirement tracing so far. It checks documents, never code: a pass means no gaps were found in the documents, not that the code is built.
+**What it is not (yet):** it does not report the state of changes, and `validate`'s structure check covers `change.md` and `plan.md` so far. It checks documents, never code: a pass means no gaps were found in the documents, not that the code is built.
 
 The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run bundle`.
 
@@ -114,7 +114,10 @@ JSON output:
 
 ### `specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]`
 
-Checks context roots against the format contracts and reports what it finds. Read-only. Today it runs one family of checks, **tracing**: the rules of `../sdd-shape/references/requirement-tracing.md`. It reports every requirement with no coverage in the roadmap, a change or a plan, and every ID that no longer matches the PRD or the roadmap. A folder that has not opted in to tracing gets `tracing: not-checked`.
+Checks context roots against the format contracts and reports what it finds. Read-only. It runs two families of checks:
+
+- **tracing**: the rules of `../sdd-shape/references/requirement-tracing.md`. It reports every requirement with no coverage in the roadmap, a change or a plan, and every ID that no longer matches the PRD or the roadmap. A folder that has not opted in to tracing gets `tracing: not-checked`.
+- **structure**: the rules of `../sdd-shape/references/context-format.md`, on every root, traced or not. It reports a file whose shape a skill stops on or misreads as an error (a bad `change_id` or `status`, a plan whose `**Depends on**:` names a missing phase, a Progress section that doesn't match the phases), and any other difference from what the skills write as a warning. This version checks `change.md` and `plan.md`; `archive/` is never read.
 
 - **Which roots:** every root that `roots` finds (same search start, same `--dir`), or only the one `--root` names. `--root` must be a folder holding a `.sdd.yml` marker (exit 2, `bad-root`, otherwise); its marker is used whatever the folder is called.
 - **Nested checkouts:** without `--root`, a root that lies inside a folder below the search start that holds its own `.git` (a git worktree such as `.claude/worktrees/<name>/`, a nested clone or a submodule) is skipped and listed as a `nested-checkout` warning. It is never checked or counted. `--root` checks it on purpose.
@@ -124,7 +127,7 @@ Checks context roots against the format contracts and reports what it finds. Rea
 Text output, one block per root:
 
 ```
-context  flat  tracing: fail (v1 since 2026-12-13)
+context  flat  tracing: fail (v1 since 2026-12-13)  structure: pass
   read: 1 traced project, 0 untraced, 1 roadmap, 2 changes checked, 0 skipped, 0 exempt, 2 plans
   changes/log-out/plan.md
     error  plan-gap  FR-002  No phase of the plan covers FR-002.
@@ -132,7 +135,7 @@ context  flat  tracing: fail (v1 since 2026-12-13)
 A pass means no gaps were found in the documents. It never means that the code is built.
 ```
 
-The tracing state is `pass`, `fail` or `not-checked`, with `(not opted in)`, `(v1 since <date>)` or `(format vN is newer than this specbound)`. A root that could not be checked shows `tracing: not run` and `could not check: <reason>`. Warnings go to stderr. Names are escaped as in `roots`.
+The tracing state is `pass`, `fail` or `not-checked`, with `(not opted in)`, `(v1 since <date>)` or `(format vN is newer than this specbound)`. The structure result is `pass` or `fail`. A root that could not be checked shows `tracing: not run  structure: not run` and `could not check: <reason>`. Warnings go to stderr. Names are escaped as in `roots`.
 
 JSON output:
 
@@ -141,7 +144,7 @@ JSON output:
   "schema_version": 1,
   "command": "validate",
   "search_root": "/abs/real/path/of/the/search/start",
-  "checks": ["tracing"],
+  "checks": ["tracing", "structure"],
   "change": null,
   "result": "fail",
   "roots": [
@@ -151,6 +154,7 @@ JSON output:
       "apps": [],
       "result": "fail",
       "tracing": { "result": "fail", "version": 1, "since": "2026-12-13" },
+      "structure": { "result": "pass" },
       "checked": { "projects_traced": 1, "projects_untraced": 0, "roadmaps": 1, "changes_checked": 2, "changes_skipped": 0, "changes_exempt": 0, "plans": 2 },
       "findings": [
         { "check": "tracing", "severity": "error", "code": "plan-gap", "file": "changes/log-out/plan.md", "id": "FR-002", "message": "No phase of the plan covers FR-002." }
@@ -162,9 +166,10 @@ JSON output:
 }
 ```
 
-- `path` is shown as in `roots`; a `--root` outside the search start is shown as an absolute path. `file` is relative to the root (the folder with `.sdd.yml`), with `/` separators. `id` is the FR, US or roadmap item ID, or `null`. A finding may also carry `line` (1-based), for example where a code block that is never closed starts.
-- `severity` is `error`, `warning` or `info`. Codes and their severities are the Results table of `requirement-tracing.md`; a finding is listed once.
+- `path` is shown as in `roots`; a `--root` outside the search start is shown as an absolute path. `file` is relative to the root (the folder with `.sdd.yml`), with `/` separators. `id` is the FR, US or roadmap item ID, the phase (`Phase 2`), step number (`2.1`) or frontmatter key a structure finding is about, or `null`. A finding may also carry `line` (1-based), for example where a code block that is never closed starts.
+- `check` is `tracing` or `structure`. `severity` is `error`, `warning` or `info`. Codes and their severities are the Results table of `requirement-tracing.md` and the tables of `context-format.md`; a finding is listed once.
 - `checked` counts what tracing read: projects with and without FR lines, roadmaps of traced projects, changes checked, skipped (they belong to an untraced project) and exempt (created before the opt-in), and plans.
+- `structure.result` is `fail` when the structure check found an error, else `pass`; it is never `not-checked`, so a root that was checked always has a result.
 - A root's `result`: `fail` when it has an error, `pass` when something was checked, `not-checked` otherwise, and `error` when it could not be checked. Then the root also has `error: { code: "unreadable-file", message }`, naming the file that can't be read or isn't UTF-8, and no findings.
 - The overall `result` is `error` if any root is, else `fail` if any root is, else `pass` if any root is, else `not-checked` (also when no root was found).
 - `note` is always the same sentence. Repeat it when you summarise a result: a pass is about the documents, never about the code.
