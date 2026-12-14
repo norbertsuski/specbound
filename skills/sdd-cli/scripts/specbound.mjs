@@ -127,9 +127,9 @@ function searchStart(cwd, dir) {
     folder = parent;
   }
 }
-function readLayout(root, relative4, warnings) {
+function readLayout(root, relative5, warnings) {
   const marker = path.join(root, MARKER);
-  const markerPath = relative4 === "." ? MARKER : `${relative4}/${MARKER}`;
+  const markerPath = relative5 === "." ? MARKER : `${relative5}/${MARKER}`;
   let text = "";
   let problem;
   const info = stat(marker);
@@ -153,12 +153,12 @@ function readLayout(root, relative4, warnings) {
   }
   return layout;
 }
-function readApps(root, relative4, warnings) {
+function readApps(root, relative5, warnings) {
   let entries;
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
   } catch (error) {
-    warnings.push({ code: "unreadable-folder", path: relative4, message: `cannot list apps (${errorText(error)})` });
+    warnings.push({ code: "unreadable-folder", path: relative5, message: `cannot list apps (${errorText(error)})` });
     return [];
   }
   return entries.filter((entry) => !entry.name.startsWith(".")).filter((entry) => entry.isDirectory() || entry.isSymbolicLink() && isFolder(path.join(root, entry.name))).map((entry) => entry.name).sort(byteOrder);
@@ -182,9 +182,9 @@ function markNearest(roots, searchRoot, cwd) {
   }
   if (best !== void 0 && !tied) best.nearest = true;
 }
-function rootAt(folder, relative4, warnings) {
-  const layout = readLayout(folder, relative4, warnings);
-  return { path: relative4, layout, apps: layout === "legacy" ? readApps(folder, relative4, warnings) : [], nearest: false };
+function rootAt(folder, relative5, warnings) {
+  const layout = readLayout(folder, relative5, warnings);
+  return { path: relative5, layout, apps: layout === "legacy" ? readApps(folder, relative5, warnings) : [], nearest: false };
 }
 function discover(cwd, dir) {
   let realCwd;
@@ -203,16 +203,16 @@ function discover(cwd, dir) {
   }
   const pending = [searchRoot];
   for (let folder = pending.pop(); folder !== void 0; folder = pending.pop()) {
-    const relative4 = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
+    const relative5 = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
     let entries;
     try {
       entries = fs.readdirSync(folder, { withFileTypes: true });
     } catch (error) {
-      warnings.push({ code: "unreadable-folder", path: relative4, message: `skipped (${errorText(error)})` });
+      warnings.push({ code: "unreadable-folder", path: relative5, message: `skipped (${errorText(error)})` });
       continue;
     }
     for (const entry of entries) {
-      if (entry.name === MARKER && !entry.isDirectory()) roots.push(rootAt(folder, relative4, warnings));
+      if (entry.name === MARKER && !entry.isDirectory()) roots.push(rootAt(folder, relative5, warnings));
       if (entry.isDirectory() && !EXCLUDED_FOLDERS.has(entry.name)) {
         pending.push(path.join(folder, entry.name));
       }
@@ -261,8 +261,8 @@ var rootsCommand = {
 };
 
 // cli/src/commands/validate.ts
-import * as fs4 from "node:fs";
-import * as path3 from "node:path";
+import * as fs3 from "node:fs";
+import * as path4 from "node:path";
 
 // cli/src/checks/result.ts
 function tsvLine(finding) {
@@ -295,8 +295,7 @@ var Findings = class {
   }
 };
 
-// cli/src/checks/tracing.ts
-import * as fs3 from "node:fs";
+// cli/src/checks/structure.ts
 import * as path2 from "node:path";
 
 // cli/src/read.ts
@@ -333,15 +332,31 @@ function readText(file, shown = file) {
   }
   return text.replace(/\r\n?/g, "\n");
 }
+function statOf(target) {
+  try {
+    return fs2.statSync(target, { throwIfNoEntry: false });
+  } catch {
+    return void 0;
+  }
+}
+var isDir = (target) => statOf(target)?.isDirectory() === true;
+var isFile = (target) => statOf(target)?.isFile() === true;
+function listFolder(folder, shown) {
+  try {
+    return fs2.readdirSync(folder).sort(byteOrder);
+  } catch (error) {
+    throw new Unreadable(shown, `cannot be listed (${errorCode(error)})`);
+  }
+}
 function errorCode(error) {
   const code = error.code;
   return typeof code === "string" ? code : error instanceof Error ? error.message : String(error);
 }
-function partition(text, sep4) {
-  const at = text.indexOf(sep4);
-  return at === -1 ? [text, false, ""] : [text.slice(0, at), true, text.slice(at + sep4.length)];
+function partition(text, sep5) {
+  const at = text.indexOf(sep5);
+  return at === -1 ? [text, false, ""] : [text.slice(0, at), true, text.slice(at + sep5.length)];
 }
-var KEEP_EMPTY = /* @__PURE__ */ new Set(["tracing", "requirements"]);
+var KEEP_EMPTY = /* @__PURE__ */ new Set(["tracing", "requirements", "archived_at"]);
 var KEY_LINE = /^([A-Za-z_][\p{L}\p{N}_-]*):(?:\s+([^\n]*))?$/u;
 var QUOTED = /^(["'])([^\n]*?)\1\s*(?:\s#[^\n]*)?$/;
 var COMMENT = /(?:^|\s+)#[^\n]*$/;
@@ -500,7 +515,296 @@ function firstTable(lines) {
   return null;
 }
 
+// cli/src/checks/structure.ts
+var STRUCTURE_CODES = {
+  // change.md
+  "change-id-invalid": "error",
+  "status-invalid": "error",
+  "created-invalid": "error",
+  "status-archived-active": "error",
+  "field-missing": "warning",
+  "date-invalid": "warning",
+  "app-mismatch": "warning",
+  "verification-incomplete": "warning",
+  "progress-drift": "warning",
+  // plan.md
+  "plan-no-phases": "error",
+  "phase-duplicate": "error",
+  "depends-invalid": "error",
+  "progress-missing": "error",
+  "progress-mismatch": "error",
+  "step-malformed": "error",
+  "progress-name-differs": "warning",
+  "checkbox-outside-progress": "warning"
+};
+var STATUSES = /* @__PURE__ */ new Set([
+  "new",
+  "preparing",
+  "planned",
+  "plan_reviewed",
+  "implementing",
+  "implemented",
+  "impl_reviewed",
+  "archived"
+]);
+var CHANGE_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+var UTC_TIME = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$/;
+var VERIFIED_SOURCE = /^(?:review:\S.*|factory-log:run-[0-9]+)$/;
+var VERDICTS = /* @__PURE__ */ new Set(["APPROVED", "NEEDS ATTENTION", "REJECTED", "SKIPPED (trivial)", "SKIPPED (declined)"]);
+var FINGERPRINT = /^sha256:[0-9a-fA-F]{64}$/;
+var PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
+var PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
+var CHECKBOX = /^\s*[-*+] \[.\]/u;
+var NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
+var STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) \S/;
+function number(digits) {
+  return digits.replace(/^0+(?=[0-9])/, "");
+}
+function readPlan(lines) {
+  const plan = { phases: [], progressCount: 0, progressPhases: [], malformed: [], steps: [] };
+  let phase = null;
+  let inPhaseHeader = false;
+  let inProgress = false;
+  let progressPhase = null;
+  const seen = /* @__PURE__ */ new Set();
+  for (const line of lines) {
+    if (line.trimEnd() === "## Progress") {
+      plan.progressCount += 1;
+      inProgress = plan.progressCount === 1;
+      phase = null;
+      inPhaseHeader = false;
+      progressPhase = null;
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      inProgress = false;
+      const heading = plan.progressCount === 0 ? PHASE_HEADING.exec(line.trimEnd()) : null;
+      phase = heading === null ? null : { number: number(heading[1] ?? ""), name: heading[2] ?? "", dependsOn: [], hasCheckbox: false };
+      if (phase !== null) plan.phases.push(phase);
+      inPhaseHeader = phase !== null;
+      continue;
+    }
+    if (inProgress) {
+      if (line.startsWith("### ")) {
+        const heading = PROGRESS_PHASE.exec(line.trimEnd());
+        progressPhase = heading === null ? null : number(heading[1] ?? "");
+        if (heading !== null) plan.progressPhases.push({ number: progressPhase ?? "", name: heading[2] ?? "" });
+        continue;
+      }
+      if (!CHECKBOX.test(line)) continue;
+      const written = NUMBER_AS_WRITTEN.exec(line);
+      const id = written === null ? null : `${written[1] ?? ""}.${written[2] ?? ""}`;
+      const step = STEP.exec(line);
+      if (step === null || progressPhase === null || number(step[2] ?? "") !== progressPhase) {
+        plan.malformed.push(id);
+        continue;
+      }
+      const key = `${number(step[2] ?? "")}.${number(step[3] ?? "")}`;
+      if (seen.has(key)) {
+        plan.malformed.push(id);
+        continue;
+      }
+      seen.add(key);
+      plan.steps.push({ done: step[1] === "x" });
+      continue;
+    }
+    if (phase === null) continue;
+    if (line.startsWith("### ")) inPhaseHeader = false;
+    if (inPhaseHeader && line.startsWith("**Depends on**:")) {
+      for (const match of line.matchAll(/Phase ([0-9]+)/g)) phase.dependsOn.push(number(match[1] ?? ""));
+    }
+    if (CHECKBOX.test(line)) phase.hasCheckbox = true;
+  }
+  return plan;
+}
+function phasesOnCycles(edges) {
+  const onCycle = /* @__PURE__ */ new Set();
+  const index = /* @__PURE__ */ new Map();
+  const low = /* @__PURE__ */ new Map();
+  const stack = [];
+  const onStack = /* @__PURE__ */ new Set();
+  let next = 0;
+  const visit = (node) => {
+    index.set(node, next);
+    low.set(node, next);
+    next += 1;
+    stack.push(node);
+    onStack.add(node);
+    for (const target of edges.get(node) ?? []) {
+      if (!index.has(target)) {
+        visit(target);
+        low.set(node, Math.min(low.get(node) ?? 0, low.get(target) ?? 0));
+      } else if (onStack.has(target)) {
+        low.set(node, Math.min(low.get(node) ?? 0, index.get(target) ?? 0));
+      }
+    }
+    if (low.get(node) !== index.get(node)) return;
+    const component = [];
+    for (; ; ) {
+      const member = stack.pop() ?? node;
+      onStack.delete(member);
+      component.push(member);
+      if (member === node) break;
+    }
+    if (component.length > 1 || edges.get(node)?.has(node) === true) for (const member of component) onCycle.add(member);
+  };
+  for (const node of edges.keys()) if (!index.has(node)) visit(node);
+  return onCycle;
+}
+var Check = class {
+  findings = new Findings("structure", STRUCTURE_CODES);
+  folder;
+  constructor(folder) {
+    this.folder = folder;
+  }
+  /** A path relative to the context root, with `/` separators. */
+  name = (file) => path2.relative(this.folder, file).split(path2.sep).join("/");
+  report(severity, code, file, id, message) {
+    this.findings.add(severity, code, this.name(file), id, message);
+  }
+  /** One app's CONTEXT_ROOT, or the flat root; `app` is the app's folder name, or null. */
+  checkContextRoot(contextRoot, app) {
+    const changes = path2.join(contextRoot, "changes");
+    if (!isDir(changes)) return;
+    for (const name of listFolder(changes, this.name(changes))) {
+      const folder = path2.join(changes, name);
+      if (isFile(path2.join(folder, "change.md"))) this.checkChange(folder, app);
+    }
+  }
+  checkChange(folder, app) {
+    const id = path2.basename(folder);
+    const file = path2.join(folder, "change.md");
+    const keys = splitFrontmatter(readText(file, this.name(file))).keys;
+    const value = (key) => {
+      const found = keys.get(key) ?? null;
+      return found === null || found.trim() === "" ? null : found;
+    };
+    const changeId = value("change_id");
+    if (changeId === null) {
+      this.report("error", "change-id-invalid", file, null, "change_id is missing.");
+    } else if (!CHANGE_ID.test(changeId)) {
+      this.report("error", "change-id-invalid", file, null, `change_id ${JSON.stringify(changeId)} is not kebab-case.`);
+    } else if (changeId !== id) {
+      this.report("error", "change-id-invalid", file, null, `change_id is ${changeId}, but the folder is ${id}.`);
+    }
+    const status = value("status");
+    if (status === "archived") {
+      this.report("error", "status-archived-active", file, null, "status is archived, but the folder is still in changes/. /sdd-archive stops on it.");
+    } else if (status === null || !STATUSES.has(status)) {
+      this.report("error", "status-invalid", file, null, status === null ? "status is missing." : `status ${JSON.stringify(status)} is not a change status.`);
+    }
+    const created = value("created");
+    if (!isDate(created)) {
+      this.report("error", "created-invalid", file, null, created === null ? "created is missing." : `created ${JSON.stringify(created)} is not a valid YYYY-MM-DD date.`);
+    }
+    for (const key of ["title", "updated", "archived_at"]) {
+      if (value(key) === null) this.report("warning", "field-missing", file, key, `${key} is missing.`);
+    }
+    for (const key of ["updated", "verified_at"]) {
+      const date = value(key);
+      if (date !== null && !isDate(date)) {
+        this.report("warning", "date-invalid", file, key, `${key} ${JSON.stringify(date)} is not a valid YYYY-MM-DD date.`);
+      }
+    }
+    const archivedAt = value("archived_at");
+    if (archivedAt !== null && archivedAt !== "null" && !isUtcTime(archivedAt)) {
+      this.report("warning", "date-invalid", file, "archived_at", `archived_at ${JSON.stringify(archivedAt)} is neither null nor a UTC time such as 2026-12-14T10:00:00Z.`);
+    }
+    const appKey = value("app");
+    if (app === null && appKey !== null) {
+      this.report("warning", "app-mismatch", file, null, `app is ${appKey}, but this is a flat folder, which has no apps.`);
+    } else if (app !== null && appKey !== app) {
+      this.report("warning", "app-mismatch", file, null, appKey === null ? `app is missing; the change is in the app folder ${app}.` : `app is ${appKey}, but the change is in the app folder ${app}.`);
+    }
+    if (status === "impl_reviewed" && !isVerified(keys)) {
+      this.report("warning", "verification-incomplete", file, null, "status is impl_reviewed, but the four verified_* fields are not all there in their formats, so the review counts as stale.");
+    }
+    const planFile = path2.join(folder, "plan.md");
+    if (isFile(planFile)) this.checkPlan(planFile, status, file);
+  }
+  checkPlan(file, status, changeFile) {
+    const document = splitFrontmatter(readText(file, this.name(file)));
+    const plan = readPlan(visibleLines(document.body).lines);
+    if (plan.phases.length === 0) {
+      this.report("error", "plan-no-phases", file, null, "The plan has no `## Phase N: <name>` heading.");
+    }
+    const numbers = plan.phases.map((phase) => phase.number);
+    const known = new Set(numbers);
+    for (const phaseNumber of known) {
+      if (numbers.filter((other) => other === phaseNumber).length > 1) {
+        this.report("error", "phase-duplicate", file, `Phase ${phaseNumber}`, `Phase ${phaseNumber} is used for more than one phase.`);
+      }
+    }
+    const edges = /* @__PURE__ */ new Map();
+    for (const phaseNumber of known) edges.set(phaseNumber, /* @__PURE__ */ new Set());
+    for (const phase of plan.phases) {
+      const missing = [...new Set(phase.dependsOn.filter((target) => !known.has(target)))];
+      if (missing.length > 0) {
+        const names = missing.map((target) => `Phase ${target}`).join(", ");
+        this.report("error", "depends-invalid", file, `Phase ${phase.number}`, `Phase ${phase.number} depends on ${names}, which this plan does not have.`);
+      }
+      for (const target of phase.dependsOn) if (known.has(target)) edges.get(phase.number)?.add(target);
+    }
+    for (const phaseNumber of phasesOnCycles(edges)) {
+      this.report("error", "depends-invalid", file, `Phase ${phaseNumber}`, `Phase ${phaseNumber} is on a dependency cycle.`);
+    }
+    for (const phase of plan.phases) {
+      if (phase.hasCheckbox) {
+        this.report("warning", "checkbox-outside-progress", file, `Phase ${phase.number}`, `Phase ${phase.number} has a checkbox line; checkboxes belong only in ## Progress.`);
+      }
+    }
+    if (plan.progressCount !== 1) {
+      this.report("error", "progress-missing", file, null, plan.progressCount === 0 ? "The plan has no ## Progress section." : `The plan has ${plan.progressCount} ## Progress sections.`);
+      return;
+    }
+    const progressNumbers = plan.progressPhases.map((phase) => phase.number);
+    if (progressNumbers.join(",") !== numbers.join(",")) {
+      const shown = (list) => list.length === 0 ? "none" : list.join(", ");
+      this.report("error", "progress-mismatch", file, null, `Progress has the phases ${shown(progressNumbers)}, but the plan has ${shown(numbers)}.`);
+    } else {
+      plan.progressPhases.forEach((progressPhase, position) => {
+        const phase = plan.phases[position];
+        if (phase !== void 0 && progressPhase.name.trimEnd() !== phase.name.trimEnd()) {
+          this.report("warning", "progress-name-differs", file, `Phase ${phase.number}`, `Progress calls Phase ${phase.number} "${progressPhase.name.trimEnd()}", but the plan calls it "${phase.name.trimEnd()}".`);
+        }
+      });
+    }
+    for (const id of plan.malformed) {
+      this.report("error", "step-malformed", file, id, `A checkbox line in Progress${id === null ? "" : ` (${id})`} is not a step \`- [ ] N.M <title>\` under its own phase, or repeats a step's number.`);
+    }
+    const done = plan.steps.filter((step) => step.done).length;
+    if (plan.steps.length === 0) return;
+    if (status === "implementing" && done === 0) {
+      this.report("warning", "progress-drift", changeFile, null, "status is implementing, but no step of the plan's Progress is done.");
+    } else if (status === "implementing" && done === plan.steps.length) {
+      this.report("warning", "progress-drift", changeFile, null, "status is implementing, but every step of the plan's Progress is done; it should be implemented.");
+    } else if (status === "planned" && done > 0) {
+      this.report("warning", "progress-drift", changeFile, null, "status is planned, but a step of the plan's Progress is done; it should be implementing.");
+    }
+  }
+};
+function isUtcTime(value) {
+  const match = UTC_TIME.exec(value);
+  return match !== null && isDate(match[1]);
+}
+function isVerified(keys) {
+  const source = keys.get("verified_source") ?? null;
+  const verdict = keys.get("verified_verdict") ?? null;
+  const fingerprint = keys.get("verified_fingerprint") ?? null;
+  return source !== null && VERIFIED_SOURCE.test(source) && verdict !== null && VERDICTS.has(verdict) && fingerprint !== null && FINGERPRINT.test(fingerprint) && isDate(keys.get("verified_at"));
+}
+function checkStructure(root) {
+  const check = new Check(root.absolute);
+  if (root.layout === "flat") {
+    check.checkContextRoot(root.absolute, null);
+  } else {
+    for (const app of root.apps) check.checkContextRoot(path2.join(root.absolute, app), app);
+  }
+  return { result: check.findings.hasError() ? "fail" : "pass", findings: check.findings.sorted(), counts: {} };
+}
+
 // cli/src/checks/tracing.ts
+import * as path3 from "node:path";
 var TRACING_CODES = {
   "opt-in-invalid": "error",
   "id-duplicate": "error",
@@ -530,23 +834,6 @@ var FR_LINE = /^- (FR-[0-9]{3}): ([^\n]*)/;
 var US_LINE = /^### (US-[0-9]{2}): /;
 var LIKE_DEFINITION = /^\s*(?<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?[`*_]*(?:\[[^\]]*\][`*_\s]*)*(?:\[[`*_]*)?(?<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?<colon>:)?/;
 var PRIORITY = /Priority:(?![^\n]*Priority:) (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\p{L}\p{N}_-])/u;
-function statOf(target) {
-  try {
-    return fs3.statSync(target, { throwIfNoEntry: false });
-  } catch {
-    return void 0;
-  }
-}
-var isDir = (target) => statOf(target)?.isDirectory() === true;
-var isFile = (target) => statOf(target)?.isFile() === true;
-function list(folder, shown) {
-  try {
-    return fs3.readdirSync(folder).sort(byteOrder);
-  } catch (error) {
-    const code = error.code;
-    throw new Unreadable(shown, `cannot be listed (${typeof code === "string" ? code : "error"})`);
-  }
-}
 var Definitions = class {
   /** ID -> must-have, in document order. */
   mustHave = /* @__PURE__ */ new Map();
@@ -587,16 +874,16 @@ var Definitions = class {
 function currentPrd(folder, shown) {
   if (!isDir(folder)) return null;
   let best = null;
-  for (const name of list(folder, shown)) {
+  for (const name of listFolder(folder, shown)) {
     const match = /^prd-v([0-9]+)\.md$/.exec(name);
-    if (match === null || !isFile(path2.join(folder, name))) continue;
+    if (match === null || !isFile(path3.join(folder, name))) continue;
     const version = BigInt(match[1] ?? "0");
     if (best === null || version > best.version || version === best.version && byteOrder(name, best.name) > 0) {
       best = { version, name };
     }
   }
-  if (best !== null) return { file: path2.join(folder, best.name), version: best.version };
-  const prd = path2.join(folder, "prd.md");
+  if (best !== null) return { file: path3.join(folder, best.name), version: best.version };
+  const prd = path3.join(folder, "prd.md");
   return isFile(prd) ? { file: prd, version: 1n } : null;
 }
 function roadmapItems(lines) {
@@ -633,7 +920,7 @@ var Project = class {
   items = [];
   roadmapUnclosedAt = null;
   constructor(folder, prd, shown) {
-    this.slug = path2.basename(folder);
+    this.slug = path3.basename(folder);
     this.prd = prd.file;
     this.version = prd.version;
     const document = splitFrontmatter(readText(prd.file, shown(prd.file)));
@@ -641,7 +928,7 @@ var Project = class {
     this.prdUnclosedAt = bodyLine(document.bodyLine, visible.unclosedAt);
     this.defs = new Definitions(visible.lines, true);
     this.traced = this.defs.hasFr;
-    this.roadmap = path2.join(folder, "roadmap.md");
+    this.roadmap = path3.join(folder, "roadmap.md");
     this.hasRoadmap = isFile(this.roadmap);
     if (this.hasRoadmap) {
       const roadmap = splitFrontmatter(readText(this.roadmap, shown(this.roadmap)));
@@ -670,9 +957,9 @@ var Change = class {
   /** The project the change belongs to; null when that is not settled. */
   project;
   constructor(folder, projects, shown) {
-    this.id = path2.basename(folder);
+    this.id = path3.basename(folder);
     this.folder = folder;
-    this.file = path2.join(folder, "change.md");
+    this.file = path3.join(folder, "change.md");
     const document = splitFrontmatter(readText(this.file, shown(this.file)));
     this.keys = document.keys;
     this.body = document.body;
@@ -710,7 +997,7 @@ var COUNT_NAMES = [
   "changes_exempt",
   "plans"
 ];
-var Check = class {
+var Check2 = class {
   findings = new Findings("tracing", TRACING_CODES);
   counts = Object.fromEntries(COUNT_NAMES.map((name) => [name, 0]));
   anythingChecked = false;
@@ -720,30 +1007,30 @@ var Check = class {
     this.folder = folder;
   }
   /** A path relative to the context root, with `/` separators. */
-  name = (file) => path2.relative(this.folder, file).split(path2.sep).join("/");
+  name = (file) => path3.relative(this.folder, file).split(path3.sep).join("/");
   report(severity, code, file, id, message, line) {
     this.findings.add(severity, code, this.name(file), id, message, line ?? void 0);
   }
   checkRoot(root) {
-    const foundation = path2.join(root, "foundation");
+    const foundation = path3.join(root, "foundation");
     const loose = currentPrd(foundation, this.name(foundation));
     if (loose !== null) {
       this.report("info", "project-untraced", loose.file, null, "This PRD is directly in foundation/, so it belongs to no project and is not traced.");
     }
     const projects = /* @__PURE__ */ new Map();
     if (isDir(foundation)) {
-      for (const name of list(foundation, this.name(foundation))) {
-        const folder = path2.join(foundation, name);
+      for (const name of listFolder(foundation, this.name(foundation))) {
+        const folder = path3.join(foundation, name);
         const prd = currentPrd(folder, this.name(folder));
         if (prd !== null && name !== "archive") projects.set(name, new Project(folder, prd, this.name));
       }
     }
     const changes = [];
-    const changesFolder = path2.join(root, "changes");
+    const changesFolder = path3.join(root, "changes");
     if (isDir(changesFolder)) {
-      for (const name of list(changesFolder, this.name(changesFolder))) {
-        const folder = path2.join(changesFolder, name);
-        if (isFile(path2.join(folder, "change.md"))) changes.push(new Change(folder, projects, this.name));
+      for (const name of listFolder(changesFolder, this.name(changesFolder))) {
+        const folder = path3.join(changesFolder, name);
+        if (isFile(path3.join(folder, "change.md"))) changes.push(new Change(folder, projects, this.name));
       }
     }
     for (const project of projects.values()) this.checkProject(project, changes);
@@ -845,8 +1132,8 @@ var Check = class {
     } else if (form === "none") {
       valid = (keys.get("requirements_reason") ?? null) !== null;
     } else {
-      const list2 = /^\[([^\n]*)\]$/.exec(form);
-      const entries = list2 === null ? [] : (list2[1] ?? "").split(",").map((entry) => stripQuotes(entry.trim()));
+      const list = /^\[([^\n]*)\]$/.exec(form);
+      const entries = list === null ? [] : (list[1] ?? "").split(",").map((entry) => stripQuotes(entry.trim()));
       valid = entries.length > 0 && entries.every((entry) => ID_EXACT.test(entry));
       listed = new Set(entries);
     }
@@ -890,7 +1177,7 @@ var Check = class {
         }
       }
     }
-    const plan = path2.join(change.folder, "plan.md");
+    const plan = path3.join(change.folder, "plan.md");
     if (!isFile(plan)) {
       if (listed.size > 0) {
         this.report("info", "change-not-planned", file, null, `Change ${change.id} lists requirements but has no plan.md yet.`);
@@ -930,8 +1217,8 @@ function coveredIds(plan, shown) {
   return { covered, unclosedAt: bodyLine(document.bodyLine, visible.unclosedAt) };
 }
 function checkTracing(root) {
-  const check = new Check(root.absolute);
-  const marker = path2.join(root.absolute, MARKER2);
+  const check = new Check2(root.absolute);
+  const marker = path3.join(root.absolute, MARKER2);
   const keys = parseKeys(readText(marker, MARKER2).split("\n"));
   const value = keys.get("tracing") ?? null;
   const since = keys.get("tracing_since") ?? null;
@@ -949,7 +1236,7 @@ function checkTracing(root) {
   } else {
     version = 1;
     check.since = since;
-    const contextRoots = root.layout === "flat" ? [root.absolute] : root.apps.map((app) => path2.join(root.absolute, app));
+    const contextRoots = root.layout === "flat" ? [root.absolute] : root.apps.map((app) => path3.join(root.absolute, app));
     for (const contextRoot of contextRoots) check.checkRoot(contextRoot);
   }
   const result = check.findings.hasError() ? "fail" : check.anythingChecked ? "pass" : "not-checked";
@@ -964,46 +1251,46 @@ function checkTracing(root) {
 
 // cli/src/commands/validate.ts
 var NOTE = "A pass means no gaps were found in the documents. It never means that the code is built.";
-var CHECKS = ["tracing"];
+var CHECKS = ["tracing", "structure"];
 var SEVERITY_ORDER = ["error", "warning", "info"];
 var MARKER3 = ".sdd.yml";
 function realFolder(target) {
   try {
-    const real = fs4.realpathSync.native(target);
-    return fs4.statSync(real).isDirectory() ? real : void 0;
+    const real = fs3.realpathSync.native(target);
+    return fs3.statSync(real).isDirectory() ? real : void 0;
   } catch {
     return void 0;
   }
 }
 function hasEntry(target) {
   try {
-    return fs4.lstatSync(target, { throwIfNoEntry: false }) !== void 0;
+    return fs3.lstatSync(target, { throwIfNoEntry: false }) !== void 0;
   } catch {
     return false;
   }
 }
 function isFile2(target) {
   try {
-    return fs4.statSync(target, { throwIfNoEntry: false })?.isFile() === true;
+    return fs3.statSync(target, { throwIfNoEntry: false })?.isFile() === true;
   } catch {
     return false;
   }
 }
 function shownPath(searchRoot, absolute) {
   if (!isSameOrInside(absolute, searchRoot)) return absolute;
-  return path3.relative(searchRoot, absolute).split(path3.sep).join("/") || ".";
+  return path4.relative(searchRoot, absolute).split(path4.sep).join("/") || ".";
 }
 function nestedCheckout(searchRoot, root) {
-  const parts = path3.relative(searchRoot, root).split(path3.sep).filter((part) => part !== "");
+  const parts = path4.relative(searchRoot, root).split(path4.sep).filter((part) => part !== "");
   for (let index = 1; index < parts.length; index += 1) {
-    const folder = path3.join(searchRoot, ...parts.slice(0, index));
-    if (hasEntry(path3.join(folder, ".git"))) return folder;
+    const folder = path4.join(searchRoot, ...parts.slice(0, index));
+    if (hasEntry(path4.join(folder, ".git"))) return folder;
   }
   return void 0;
 }
 function changeFolders(root, changeId) {
   const bases = root.layout === "flat" ? [""] : root.apps.map((app) => `${app}/`);
-  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile2(path3.join(root.absolute, folder, "change.md")));
+  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile2(path4.join(root.absolute, folder, "change.md")));
 }
 function isChangeId(value) {
   return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
@@ -1016,35 +1303,43 @@ function checkRoot(root, absolute, changeId) {
     apps: root.apps,
     result: "error",
     tracing: { result: "error", version: null, since: null },
+    structure: { result: "error" },
     checked: {},
     findings: []
   };
   let tracing;
+  let structure;
   try {
     tracing = checkTracing(resolved);
+    structure = checkStructure(resolved);
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
     report.error = { code: "unreadable-file", message: error.message };
     return report;
   }
-  let findings = tracing.findings;
-  let result = tracing.result;
+  let keep = (_finding) => true;
   if (changeId !== null) {
     const folders = changeFolders(resolved, changeId);
-    findings = findings.filter((finding) => finding.file === MARKER3 || folders.some((folder) => finding.file.startsWith(folder)));
-    result = findings.some((finding) => finding.severity === "error") ? "fail" : tracing.result === "not-checked" ? "not-checked" : "pass";
+    keep = (finding) => finding.file === MARKER3 || folders.some((folder) => finding.file.startsWith(folder));
   }
-  report.tracing = { result, version: tracing.version, since: tracing.since };
+  const tracingFindings = tracing.findings.filter(keep);
+  const structureFindings = structure.findings.filter(keep);
+  const hasError = (findings) => findings.some((finding) => finding.severity === "error");
+  const tracingResult = hasError(tracingFindings) ? "fail" : tracing.result === "not-checked" ? "not-checked" : "pass";
+  const structureResult = hasError(structureFindings) ? "fail" : "pass";
+  report.tracing = { result: tracingResult, version: tracing.version, since: tracing.since };
+  report.structure = { result: structureResult };
   report.checked = tracing.counts;
-  report.findings = findings;
-  report.result = result;
+  report.findings = [...tracingFindings, ...structureFindings];
+  report.result = combine([tracingResult, structureResult]);
   return report;
 }
-function overall(reports) {
-  if (reports.some((report) => report.result === "error")) return "error";
-  if (reports.some((report) => report.result === "fail")) return "fail";
-  if (reports.some((report) => report.result === "pass")) return "pass";
+function combine(results) {
+  for (const result of ["error", "fail", "pass"]) if (results.includes(result)) return result;
   return "not-checked";
+}
+function overall(reports) {
+  return combine(reports.map((report) => report.result));
 }
 function plural(count, one, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
@@ -1058,8 +1353,11 @@ function tracingText(report) {
   if (since !== null) return `tracing: ${result} (v${version ?? 1} since ${since})`;
   return `tracing: ${result}`;
 }
+function structureText(report) {
+  return report.structure.result === "error" ? "structure: not run" : `structure: ${report.structure.result}`;
+}
 function rootText(report) {
-  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}`];
+  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}  ${structureText(report)}`];
   if (report.error !== void 0) {
     lines.push(`  could not check: ${printable(report.error.message)}`);
     return lines;
@@ -1092,7 +1390,7 @@ function rootText(report) {
 }
 var validateCommand = {
   name: "validate",
-  summary: "Check context/ folders: requirement tracing gaps and stale IDs (read-only)",
+  summary: "Check context/ folders: requirement tracing gaps, stale IDs and file structure (read-only)",
   usage: [
     "specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]",
     "",
@@ -1111,8 +1409,8 @@ var validateCommand = {
     const candidates = [];
     if (rootOption !== void 0) {
       searchRoot = searchStart(cwd, dir);
-      const absolute = rootOption === "" ? void 0 : realFolder(path3.resolve(cwd, rootOption));
-      if (absolute === void 0 || !hasEntry(path3.join(absolute, MARKER3))) {
+      const absolute = rootOption === "" ? void 0 : realFolder(path4.resolve(cwd, rootOption));
+      if (absolute === void 0 || !hasEntry(path4.join(absolute, MARKER3))) {
         throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER3} marker`);
       }
       candidates.push({ root: rootAt(absolute, shownPath(searchRoot, absolute), warnings), absolute });
@@ -1121,7 +1419,7 @@ var validateCommand = {
       searchRoot = discovery.searchRoot;
       warnings.push(...discovery.warnings);
       for (const root of discovery.roots) {
-        const absolute = path3.join(searchRoot, root.path);
+        const absolute = path4.join(searchRoot, root.path);
         const checkout = nestedCheckout(searchRoot, absolute);
         if (checkout === void 0) {
           candidates.push({ root, absolute });

@@ -560,31 +560,31 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 2.1 Bundle rebuilt and fresh
-- [x] 2.2 Type check passes
-- [x] 2.3 CLI tests pass, including every tracing sample
-- [x] 2.4 Offline guard passes
-- [x] 2.5 Same answer as the Python checker on this repo
-- [x] 2.6 Repo validators pass
+- [x] 2.1 Bundle rebuilt and fresh — d0d99ee
+- [x] 2.2 Type check passes — d0d99ee
+- [x] 2.3 CLI tests pass, including every tracing sample — d0d99ee
+- [x] 2.4 Offline guard passes — d0d99ee
+- [x] 2.5 Same answer as the Python checker on this repo — d0d99ee
+- [x] 2.6 Repo validators pass — d0d99ee
 
 #### Manual
 
-- [x] 2.7 Text output of a failing sample reads clearly to a person and ends with the note
-- [x] 2.8 A folder that has not opted in shows `tracing: not-checked` and exits 0
+- [x] 2.7 Text output of a failing sample reads clearly to a person and ends with the note — d0d99ee
+- [x] 2.8 A folder that has not opted in shows `tracing: not-checked` and exits 0 — d0d99ee
 
 ### Phase 3: Structure check for `change.md` and `plan.md`
 
 #### Automated
 
-- [ ] 3.1 Bundle rebuilt and fresh
-- [ ] 3.2 Type check passes
-- [ ] 3.3 CLI tests pass, including the change/plan structure samples
-- [ ] 3.4 This repo still passes
-- [ ] 3.5 Repo validators pass
+- [x] 3.1 Bundle rebuilt and fresh
+- [x] 3.2 Type check passes
+- [x] 3.3 CLI tests pass, including the change/plan structure samples
+- [x] 3.4 This repo still passes
+- [x] 3.5 Repo validators pass
 
 #### Manual
 
-- [ ] 3.6 A plan whose `**Depends on**:` names a missing phase gives one clear `depends-invalid` error naming the phase
+- [x] 3.6 A plan whose `**Depends on**:` names a missing phase gives one clear `depends-invalid` error naming the phase
 
 ### Phase 4: Structure check for roadmaps, PRDs and `.sdd.yml`
 

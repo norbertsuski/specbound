@@ -19,6 +19,7 @@ interface RootDoc {
   apps: string[];
   result: string;
   tracing: { result: string; version: number | null; since: string | null };
+  structure: { result: string };
   checked: Record<string, number>;
   findings: FindingDoc[];
   error?: { code: string; message: string };
@@ -54,29 +55,52 @@ const ROADMAP = [
   "",
 ].join("\n");
 
-function change(id: string): string {
-  return `---\nchange_id: ${id}\ncreated: 2026-12-14\nproject_slug: app\nrequirements: [${id === "log-in" ? "FR-001" : "FR-002"}]\n---\n`;
+/** A change.md with the shape /sdd-new writes; `app` for a per-app root. */
+function changeFile(id: string, extra: string = "", app?: string): string {
+  return [
+    "---",
+    `change_id: ${id}`,
+    `title: ${id}`,
+    "status: planned",
+    "created: 2026-12-14",
+    "updated: 2026-12-14",
+    "archived_at: null",
+    ...(app === undefined ? [] : [`app: ${app}`]),
+    extra,
+    "---",
+    "",
+  ].join("\n");
 }
 
-const COVERED = "## Phase 1: Log in\n\n**Covers**: FR-001\n\n### Overview\n";
-const NOT_COVERED = "## Phase 1: Log out\n\n### Overview\n";
+function change(id: string, app?: string): string {
+  return changeFile(id, `project_slug: app\nrequirements: [${id === "log-in" ? "FR-001" : "FR-002"}]`, app);
+}
+
+/** A plan for one phase with the Progress section /sdd-plan writes. */
+function plan(name: string, covers: string | null): string {
+  const header = covers === null ? "" : `**Covers**: ${covers}\n\n`;
+  return `## Phase 1: ${name}\n\n${header}### Overview\n\n## Progress\n\n### Phase 1: ${name}\n\n- [ ] 1.1 Tests pass\n`;
+}
+
+const COVERED = plan("Log in", "FR-001");
+const NOT_COVERED = plan("Log out", null);
 
 /** A traced flat root under `prefix`: log-in passes, log-out has a plan-gap error. */
-function tracedRoot(prefix: string): Record<string, string> {
+function tracedRoot(prefix: string, app?: string): Record<string, string> {
   return {
     [`${prefix}.sdd.yml`]: TRACED,
     [`${prefix}foundation/app/prd.md`]: PRD,
     [`${prefix}foundation/app/roadmap.md`]: ROADMAP,
-    [`${prefix}changes/log-in/change.md`]: change("log-in"),
+    [`${prefix}changes/log-in/change.md`]: change("log-in", app),
     [`${prefix}changes/log-in/plan.md`]: COVERED,
-    [`${prefix}changes/log-out/change.md`]: change("log-out"),
+    [`${prefix}changes/log-out/change.md`]: change("log-out", app),
     [`${prefix}changes/log-out/plan.md`]: NOT_COVERED,
   };
 }
 
 /** The same root with nothing missing. */
-function passingRoot(prefix: string): Record<string, string> {
-  return { ...tracedRoot(prefix), [`${prefix}changes/log-out/plan.md`]: "## Phase 1: Log out\n\n**Covers**: FR-002\n" };
+function passingRoot(prefix: string, app?: string): Record<string, string> {
+  return { ...tracedRoot(prefix, app), [`${prefix}changes/log-out/plan.md`]: plan("Log out", "FR-002") };
 }
 
 const trees: string[] = [];
@@ -100,25 +124,26 @@ function codes(root: RootDoc | undefined): string[] {
   return (root?.findings ?? []).map((finding) => `${finding.code} ${finding.file} ${finding.id ?? "-"}`);
 }
 
-test("a folder that has not opted in is not checked and exits 0", () => {
-  const base = tree({ "context/.sdd.yml": "layout: flat\n", "context/changes/x/change.md": "---\n---\n" });
+test("a folder that has not opted in is not traced, still has its structure checked, and exits 0", () => {
+  const base = tree({ "context/.sdd.yml": "layout: flat\n", "context/changes/x/change.md": changeFile("x") });
   const { code, doc } = validate(base);
   assert.equal(code, 0);
   assert.equal(doc.schema_version, 1);
   assert.equal(doc.command, "validate");
-  assert.deepEqual(doc.checks, ["tracing"]);
+  assert.deepEqual(doc.checks, ["tracing", "structure"]);
   assert.equal(doc.change, null);
-  assert.equal(doc.result, "not-checked");
+  assert.equal(doc.result, "pass");
   assert.equal(doc.note, NOTE);
   const root = doc.roots[0];
   assert.equal(root?.path, "context");
-  assert.equal(root?.result, "not-checked");
+  assert.equal(root?.result, "pass");
   assert.deepEqual(root?.tracing, { result: "not-checked", version: null, since: null });
+  assert.deepEqual(root?.structure, { result: "pass" });
   assert.deepEqual(codes(root), ["folder-untraced .sdd.yml -"]);
 
   const text = run(["validate"], base);
   assert.equal(text.code, 0);
-  assert.match(text.stdout, /^context {2}flat {2}tracing: not-checked \(not opted in\)\n/);
+  assert.match(text.stdout, /^context {2}flat {2}tracing: not-checked \(not opted in\) {2}structure: pass\n/);
   assert.ok(text.stdout.endsWith(`\n${NOTE}\n`));
 });
 
@@ -159,7 +184,7 @@ test("text output lists findings by file and ends with the note", () => {
   assert.equal(
     result.stdout,
     [
-      "context  flat  tracing: fail (v1 since 2026-01-01)",
+      "context  flat  tracing: fail (v1 since 2026-01-01)  structure: pass",
       "  read: 1 traced project, 0 untraced, 1 roadmap, 2 changes checked, 0 skipped, 0 exempt, 2 plans",
       "  changes/log-out/plan.md",
       "    error  plan-gap  FR-002  No phase of the plan covers FR-002.",
@@ -229,8 +254,8 @@ test("several roots: one failing root fails the run", () => {
 test("a per-app root is checked once per app and gives one result", () => {
   const base = tree({
     "context/.sdd.yml": "tracing: 1\ntracing_since: 2026-01-01\n",
-    ...Object.fromEntries(Object.entries(passingRoot("context/web/")).filter(([name]) => !name.endsWith(".sdd.yml"))),
-    ...Object.fromEntries(Object.entries(tracedRoot("context/mobile/")).filter(([name]) => !name.endsWith(".sdd.yml"))),
+    ...Object.fromEntries(Object.entries(passingRoot("context/web/", "web")).filter(([name]) => !name.endsWith(".sdd.yml"))),
+    ...Object.fromEntries(Object.entries(tracedRoot("context/mobile/", "mobile")).filter(([name]) => !name.endsWith(".sdd.yml"))),
   });
   const { code, doc } = validate(base);
   assert.equal(code, 1);
@@ -258,7 +283,7 @@ test("a file that isn't UTF-8 stops its root with exit 2, even beside a failing 
 
   const text = run(["validate"], base);
   assert.equal(text.code, 2);
-  assert.match(text.stdout, /team\/context {2}flat {2}tracing: not run\n {2}could not check: changes\/log-in\/plan\.md is not UTF-8\n/);
+  assert.match(text.stdout, /team\/context {2}flat {2}tracing: not run {2}structure: not run\n {2}could not check: changes\/log-in\/plan\.md is not UTF-8\n/);
 });
 
 test("a byte order mark and Windows line breaks are read as UTF-8 text", () => {
@@ -346,4 +371,33 @@ test("validate is listed in --help", () => {
   const own = run(["validate", "--help"]);
   assert.equal(own.code, 0);
   assert.match(own.stdout, /specbound validate \[--root <path>\] \[--change <id>\] \[--dir <path>\] \[--json\]/);
+});
+
+test("a structure error fails a root that is not traced, and --change keeps only its own", () => {
+  const base = tree({
+    "context/.sdd.yml": "layout: flat\n",
+    "context/changes/good/change.md": changeFile("good"),
+    "context/changes/bad/change.md": changeFile("bad").replace("status: planned", "status: done"),
+    "context/changes/bad/plan.md": "## Phase 1: Build\n\n**Depends on**: Phase 2\n\n### Overview\n\n## Progress\n\n### Phase 1: Build\n\n- [ ] 1.1 Tests pass\n",
+  });
+  const { code, doc } = validate(base);
+  assert.equal(code, 1);
+  assert.equal(doc.result, "fail");
+  const root = doc.roots[0];
+  assert.deepEqual(root?.tracing.result, "not-checked");
+  assert.deepEqual(root?.structure, { result: "fail" });
+  assert.deepEqual(codes(root), ["folder-untraced .sdd.yml -", "depends-invalid changes/bad/plan.md Phase 1", "status-invalid changes/bad/change.md -"]);
+  const depends = root?.findings.find((finding) => finding.code === "depends-invalid");
+  assert.equal(depends?.check, "structure");
+  assert.equal(depends?.message, "Phase 1 depends on Phase 2, which this plan does not have.");
+
+  const good = validate(base, "--change", "good");
+  assert.equal(good.code, 0);
+  assert.deepEqual(good.doc.roots[0]?.structure, { result: "pass" });
+  assert.deepEqual(codes(good.doc.roots[0]), ["folder-untraced .sdd.yml -"]);
+
+  const text = run(["validate"], base);
+  assert.equal(text.code, 1);
+  assert.match(text.stdout, /^context {2}flat {2}tracing: not-checked \(not opted in\) {2}structure: fail\n/);
+  assert.match(text.stdout, /\n {2}changes\/bad\/plan\.md\n {4}error {2}depends-invalid {2}Phase 1 {2}Phase 1 depends on Phase 2, which this plan does not have\.\n/);
 });

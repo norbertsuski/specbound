@@ -3,15 +3,16 @@
 // PRD or the roadmap. When this code and the contract disagree, the contract wins.
 //
 // node: builtins are imported as namespaces (see output.ts).
-import * as fs from "node:fs";
 import * as path from "node:path";
 import {
   ID_EXACT,
   type Keys,
-  Unreadable,
   findIds,
   firstTable,
   isDate,
+  isDir,
+  isFile,
+  listFolder as list,
   parseKeys,
   plainCell,
   readText,
@@ -66,29 +67,6 @@ const LIKE_DEFINITION =
   /^\s*(?<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?[`*_]*(?:\[[^\]]*\][`*_\s]*)*(?:\[[`*_]*)?(?<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?<colon>:)?/;
 // The last `Priority:` on the line counts, even when its value is unknown.
 const PRIORITY = /Priority:(?![^\n]*Priority:) (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\p{L}\p{N}_-])/u;
-
-// --- File system helpers: a missing or unsearchable path reads as absent ---------
-
-function statOf(target: string): fs.Stats | undefined {
-  try {
-    return fs.statSync(target, { throwIfNoEntry: false });
-  } catch {
-    return undefined;
-  }
-}
-
-const isDir = (target: string): boolean => statOf(target)?.isDirectory() === true;
-const isFile = (target: string): boolean => statOf(target)?.isFile() === true;
-
-/** The names in a folder, in byte order. A folder that can't be listed stops the root. */
-function list(folder: string, shown: string): string[] {
-  try {
-    return fs.readdirSync(folder).sort(byteOrder);
-  } catch (error) {
-    const code = (error as { code?: unknown }).code;
-    throw new Unreadable(shown, `cannot be listed (${typeof code === "string" ? code : "error"})`);
-  }
-}
 
 // --- Definitions ------------------------------------------------------------
 

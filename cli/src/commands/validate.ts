@@ -6,6 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { type CheckName, type Finding, type ResolvedRoot, type Severity } from "../checks/result.ts";
+import { checkStructure } from "../checks/structure.ts";
 import { checkTracing, type TracingResult } from "../checks/tracing.ts";
 import {
   CliError,
@@ -26,7 +27,7 @@ import { type Layout, type Root, type Warning, byteOrder, discover, isSameOrInsi
 export const NOTE =
   "A pass means no gaps were found in the documents. It never means that the code is built.";
 
-const CHECKS: CheckName[] = ["tracing"];
+const CHECKS: CheckName[] = ["tracing", "structure"];
 const SEVERITY_ORDER: Severity[] = ["error", "warning", "info"];
 const MARKER = ".sdd.yml";
 
@@ -38,6 +39,7 @@ interface RootReport {
   apps: string[];
   result: RootResult;
   tracing: { result: TracingResult["result"] | "error"; version: number | null; since: string | null };
+  structure: { result: "pass" | "fail" | "error" };
   checked: Record<string, number>;
   findings: Finding[];
   error?: { code: string; message: string };
@@ -108,38 +110,49 @@ function checkRoot(root: Root, absolute: string, changeId: string | null): RootR
     apps: root.apps,
     result: "error",
     tracing: { result: "error", version: null, since: null },
+    structure: { result: "error" },
     checked: {},
     findings: [],
   };
   let tracing: TracingResult;
+  let structure: ReturnType<typeof checkStructure>;
   try {
     tracing = checkTracing(resolved);
+    structure = checkStructure(resolved);
   } catch (error) {
     if (!(error instanceof Unreadable)) throw error;
     report.error = { code: "unreadable-file", message: error.message };
     return report;
   }
 
-  let findings = tracing.findings;
-  let result = tracing.result;
+  let keep = (_finding: Finding): boolean => true;
   if (changeId !== null) {
     // The change's own files, plus the marker's findings: they apply to every change.
     const folders = changeFolders(resolved, changeId);
-    findings = findings.filter((finding) => finding.file === MARKER || folders.some((folder) => finding.file.startsWith(folder)));
-    result = findings.some((finding) => finding.severity === "error") ? "fail" : tracing.result === "not-checked" ? "not-checked" : "pass";
+    keep = (finding) => finding.file === MARKER || folders.some((folder) => finding.file.startsWith(folder));
   }
-  report.tracing = { result, version: tracing.version, since: tracing.since };
+  const tracingFindings = tracing.findings.filter(keep);
+  const structureFindings = structure.findings.filter(keep);
+  const hasError = (findings: Finding[]): boolean => findings.some((finding) => finding.severity === "error");
+  const tracingResult = hasError(tracingFindings) ? "fail" : tracing.result === "not-checked" ? "not-checked" : "pass";
+  const structureResult = hasError(structureFindings) ? "fail" : "pass";
+
+  report.tracing = { result: tracingResult, version: tracing.version, since: tracing.since };
+  report.structure = { result: structureResult };
   report.checked = tracing.counts;
-  report.findings = findings;
-  report.result = result;
+  report.findings = [...tracingFindings, ...structureFindings];
+  report.result = combine([tracingResult, structureResult]);
   return report;
 }
 
-function overall(reports: RootReport[]): RootResult {
-  if (reports.some((report) => report.result === "error")) return "error";
-  if (reports.some((report) => report.result === "fail")) return "fail";
-  if (reports.some((report) => report.result === "pass")) return "pass";
+/** The result of several results: error, then fail, then pass, then not-checked. */
+function combine(results: RootResult[]): RootResult {
+  for (const result of ["error", "fail", "pass"] as const) if (results.includes(result)) return result;
   return "not-checked";
+}
+
+function overall(reports: RootReport[]): RootResult {
+  return combine(reports.map((report) => report.result));
 }
 
 function plural(count: number, one: string, many: string = `${one}s`): string {
@@ -156,8 +169,12 @@ function tracingText(report: RootReport): string {
   return `tracing: ${result}`;
 }
 
+function structureText(report: RootReport): string {
+  return report.structure.result === "error" ? "structure: not run" : `structure: ${report.structure.result}`;
+}
+
 function rootText(report: RootReport): string[] {
-  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}`];
+  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}  ${structureText(report)}`];
   if (report.error !== undefined) {
     lines.push(`  could not check: ${printable(report.error.message)}`);
     return lines;
@@ -194,7 +211,7 @@ function rootText(report: RootReport): string[] {
 
 export const validateCommand: Command = {
   name: "validate",
-  summary: "Check context/ folders: requirement tracing gaps and stale IDs (read-only)",
+  summary: "Check context/ folders: requirement tracing gaps, stale IDs and file structure (read-only)",
   usage: [
     "specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]",
     "",

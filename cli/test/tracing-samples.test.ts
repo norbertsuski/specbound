@@ -25,7 +25,10 @@ for (const name of samples) {
     try {
       const { code, doc, stderr } = runJson(["validate", "--root", context], path.dirname(context));
       assert.equal(sampleToTsv(doc, "tracing"), expected);
-      const failed = expected.startsWith("result\tfail\n");
+      // Tracing samples are deliberately minimal, so the structure check may fail them:
+      // the exit code is 1 when either check fails.
+      const structure = (doc.roots as { structure: { result: string } }[])[0]?.structure.result;
+      const failed = expected.startsWith("result\tfail\n") || structure === "fail";
       assert.equal(code, failed ? 1 : 0, stderr);
     } finally {
       removeTree(path.dirname(context));
