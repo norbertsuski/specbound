@@ -5,8 +5,9 @@ This is the single source of truth for format version 1. It defines how a
 which phase covers each one, and what a check must report.
 
 **Status:** from version 0.9.0, the `sdd-*` skills write these fields in a folder that
-has opted in. No command checks them yet. A folder opts in with `/sdd-init --tracing`,
-not by hand. How the skills write them is in `tracing-in-skills.md`.
+has opted in. From version 0.10.0, `specbound validate` checks them; the `sdd-cli` skill
+documents it. A folder opts in with `/sdd-init --tracing`, not by hand. How the skills
+write them is in `tracing-in-skills.md`.
 
 `CONTEXT_ROOT`, flat folders and per-app (legacy) folders are defined in
 `context-resolution.md`. Paths below are relative to `CONTEXT_ROOT` unless stated
@@ -52,6 +53,7 @@ Read `tracing` first:
   - A comment may span several lines. A `<!--` is ordinary text when it is in inline
     code, is never closed, or is followed by another `<!--` before the next `-->`. That
     way a forgotten `-->` can't hide a requirement.
+- In a table row, `\|` is a `|` inside a cell, not a column separator.
 - A section starts at its `## ` heading and ends at the next `## ` heading. Headings of
   other levels don't end it.
 - An FR ID is `FR-` and three digits. A US ID is `US-` and two digits. An ID counts
@@ -100,7 +102,7 @@ none. Only the current PRD is read. Its version is the number in the file name, 
 **Untraced project.** A project is untraced when its current PRD has no FR line. A
 PRD directly in `foundation/` belongs to no project and is also untraced. An untraced
 PRD gets `project-untraced` and no other finding, except that a project's PRD can also
-get `id-malformed`. The roadmap of an untraced project only shows which changes belong
+get `id-malformed` and `code-block-unclosed`. The roadmap of an untraced project only shows which changes belong
 to it, and never causes a finding.
 
 **Roadmap.** The first table under `## At a glance` in the project's `roadmap.md`.
@@ -212,6 +214,7 @@ finding is never listed twice.
 | `roadmap-outdated` | warning | roadmap | `prd_version` is missing or differs from the current PRD's version |
 | `change-extra` | warning | `change.md` | The change lists a PRD ID that its roadmap item does not have |
 | `plan-extra` | warning | `plan.md` | A phase covers an ID that the change does not list |
+| `code-block-unclosed` | warning | PRD, roadmap, `change.md` or `plan.md` | A fenced code block is never closed, so the rest of the file is not read |
 | `folder-untraced` | info | `.sdd.yml` | The folder has not opted in |
 | `version-unsupported` | info | `.sdd.yml` | The folder uses a newer format version |
 | `project-untraced` | info | PRD | The PRD has no FR line, or is directly in `foundation/` |
@@ -233,6 +236,11 @@ finding is never listed twice.
   define, that ID never gets `change-gap`, `change-extra` or `plan-gap`. This rule
   does not apply to `own` IDs.
 - A change without a `plan.md` gets `change-not-planned` once, and no `plan-gap`.
+- `code-block-unclosed` is reported once for each file the check reads: the current
+  PRD of every project, the roadmap of a traced project, the `change.md` of a change
+  that the order of checks does not skip at step 1 or 2, and the `plan.md` of a change
+  that reaches step 6. It does not change how the file is read: the block still runs
+  to the end of the file, and the finding shows what it hides.
 - `change-no-behaviour` is reported even when the change also has a `change-gap`, so
   a reviewer always sees the claim.
 
@@ -248,5 +256,5 @@ is done.
 ## Compatibility
 
 - Folders without the `tracing` key keep working as they did before this format.
-- Adding an optional key keeps version 1. Changing the meaning of an existing key
+- Adding an optional key, or a warning or info finding, keeps version 1. Changing the meaning of an existing key
   needs version 2.

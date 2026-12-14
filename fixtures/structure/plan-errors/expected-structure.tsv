@@ -1,0 +1,16 @@
+result	fail
+error	depends-invalid	changes/bad-depends/plan.md	Phase 1
+error	depends-invalid	changes/bad-depends/plan.md	Phase 2
+error	depends-invalid	changes/bad-depends/plan.md	Phase 3
+error	phase-duplicate	changes/repeated-phase/plan.md	Phase 2
+error	plan-no-phases	changes/no-phases/plan.md	-
+error	progress-mismatch	changes/short-progress/plan.md	-
+error	progress-mismatch	changes/wrong-progress/plan.md	-
+error	progress-missing	changes/no-progress/plan.md	-
+error	progress-missing	changes/two-progress/plan.md	-
+error	step-malformed	changes/bad-steps/plan.md	-
+error	step-malformed	changes/bad-steps/plan.md	1.1
+error	step-malformed	changes/bad-steps/plan.md	1.2
+error	step-malformed	changes/bad-steps/plan.md	1.3
+error	step-malformed	changes/bad-steps/plan.md	1.4
+error	step-malformed	changes/bad-steps/plan.md	2.1

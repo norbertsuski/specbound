@@ -1,0 +1,28 @@
+result	pass
+warning	app-mismatch	changes/old-dates/change.md	-
+warning	checkbox-outside-progress	changes/reviewed/plan.md	Phase 1
+warning	date-invalid	changes/old-dates/change.md	archived_at
+warning	date-invalid	changes/old-dates/change.md	updated
+warning	date-invalid	changes/reviewed/change.md	verified_at
+warning	field-missing	changes/no-archived-at/change.md	archived_at
+warning	field-missing	changes/no-archived-at/change.md	updated
+warning	field-missing	changes/old-dates/change.md	title
+warning	frontmatter-invalid	foundation/search/prd-v2.md	created
+warning	frontmatter-invalid	foundation/search/prd-v2.md	delivery_mode
+warning	frontmatter-invalid	foundation/search/prd-v2.md	status
+warning	frontmatter-invalid	foundation/search/roadmap.md	status
+warning	frontmatter-invalid	foundation/search/roadmap.md	top_blocker
+warning	item-id-invalid	foundation/search/roadmap.md	S-1
+warning	item-status-invalid	foundation/search/roadmap.md	S-02
+warning	marker-audience	.sdd.yml	-
+warning	marker-key-unknown	.sdd.yml	team
+warning	marker-layout-invalid	.sdd.yml	-
+warning	prd-version-mismatch	foundation/search/prd-v2.md	-
+warning	progress-drift	changes/drifting/change.md	-
+warning	progress-drift	changes/early/change.md	-
+warning	progress-drift	changes/stalled/change.md	-
+warning	progress-name-differs	changes/reviewed/plan.md	Phase 1
+warning	section-order	foundation/search/prd-v2.md	Access Control
+warning	section-order	foundation/search/roadmap.md	Parked
+warning	section-order	foundation/search/roadmap.md	Vision recap
+warning	verification-incomplete	changes/reviewed/change.md	-

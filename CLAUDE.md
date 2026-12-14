@@ -47,7 +47,7 @@ All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line nee
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
-5. Tracing rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md`), the samples in `fixtures/tracing/` and `scripts/validate-tracing-samples.py` together. Write expected results by hand from the contract, never from the script's output.
+5. Tracing and structure rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md` or `skills/sdd-shape/references/context-format.md`), its samples (`fixtures/tracing/` or `fixtures/structure/`) and the code that checks them (`scripts/validate-tracing-samples.py` for tracing) together. Write expected results by hand from the contract, never from a tool's output.
 
 ## Versioning and release
 

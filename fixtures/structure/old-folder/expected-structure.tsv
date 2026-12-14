@@ -1,0 +1,5 @@
+result	pass
+warning	frontmatter-invalid	foundation/notes/roadmap.md	main_goal
+warning	frontmatter-invalid	foundation/notes/roadmap.md	top_blocker
+warning	section-order	foundation/notes/roadmap.md	Backlog Handoff
+warning	verification-incomplete	changes/tag-note/change.md	-

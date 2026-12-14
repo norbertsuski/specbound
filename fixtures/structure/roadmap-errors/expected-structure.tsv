@@ -1,0 +1,8 @@
+result	fail
+error	item-duplicate	foundation/bad-graph/roadmap.md	S-01
+error	prerequisite-cycle	foundation/bad-graph/roadmap.md	S-02
+error	prerequisite-cycle	foundation/bad-graph/roadmap.md	S-03
+error	prerequisite-cycle	foundation/bad-graph/roadmap.md	S-04
+error	prerequisite-unknown	foundation/bad-graph/roadmap.md	S-09
+error	roadmap-table-missing	foundation/no-prerequisites/roadmap.md	-
+error	roadmap-table-missing	foundation/no-table/roadmap.md	-
