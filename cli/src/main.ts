@@ -12,11 +12,12 @@ import {
   reportError,
 } from "./output.ts";
 import { rootsCommand } from "./commands/roots.ts";
+import { validateCommand } from "./commands/validate.ts";
 import { VERSION } from "./version.ts";
 
 const MIN_NODE_MAJOR = 22;
 
-const COMMANDS: Command[] = [rootsCommand];
+const COMMANDS: Command[] = [rootsCommand, validateCommand];
 
 const GLOBAL_OPTIONS = {
   json: { type: "boolean" },

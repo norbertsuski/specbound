@@ -2,12 +2,14 @@
 name: sdd-cli
 description: >
   Run the specbound command-line tool that ships with this skill family: list the
-  repo's context/ roots with their layout and apps, and print the CLI version (later
-  versions also validate context/ folders and report change state). Read-only,
-  offline, no telemetry. Use when the user asks to "run the specbound cli",
-  "specbound cli", "sdd cli", "run the specbound command", "list context roots",
-  "which context roots are there", "uruchom specbound cli", "pokaż katalogi context",
-  or when another sdd-* skill needs the CLI. A helper any skill may call, not a step
+  repo's context/ roots with their layout and apps, validate context/ folders
+  (every requirement with no coverage, and IDs that no longer match the PRD or
+  roadmap), and print the CLI version. Read-only, offline, no telemetry. Use when the
+  user asks to "run the specbound cli", "specbound cli", "sdd cli", "run the specbound
+  command", "list context roots", "which context roots are there", "validate my
+  context folder", "which requirements are not covered", "uruchom specbound cli",
+  "pokaż katalogi context", "sprawdź folder context", or when another sdd-* skill
+  needs the CLI. A helper any skill may call, not a step
   in the idea -> PRD -> roadmap -> plan -> implement chain.
 ---
 
@@ -21,17 +23,17 @@ description: >
 - Offline. It never opens a network connection and collects no usage data.
 - Read-only in this version. No command writes, moves or deletes a file.
 
-**What it is not (yet):** it does not validate `context/` folders or report the state of changes. Those commands come in later releases. Until then the skills do that work themselves, as they always have.
+**What it is not (yet):** it does not report the state of changes, and `validate` checks only requirement tracing so far. It checks documents, never code: a pass means no gaps were found in the documents, not that the code is built.
 
 The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run bundle`.
 
 ## When invoked directly
 
-When the user asks for the CLI itself ("list context roots", "which specbound version is this"):
+When the user asks for the CLI itself ("list context roots", "validate my context folder", "which specbound version is this"):
 
 1. Find the CLI as `references/running-the-cli.md` says: this skill's own `scripts/specbound.mjs` first, then `specbound` on PATH.
-2. Run the command they asked for with `--json`, from the user's project folder, not from this skill's folder. "List context roots" is `roots --json`.
-3. Summarise the result in a few lines: each root with its layout and apps, which one is nearest, and any warnings. On exit 2, report `error.message` and what would fix it.
+2. Run the command they asked for with `--json`, from the user's project folder, not from this skill's folder. "List context roots" is `roots --json`; "validate my context folder" is `validate --json`.
+3. Summarise the result in a few lines. For `roots`: each root with its layout and apps, which one is nearest, and any warnings. For `validate`: each root's result and tracing state, then errors, then warnings, grouped by file (infos only when asked), then the `note`. On exit 2, report `error.message` (or a root's `error.message`) and what would fix it.
 4. When the CLI is not available, say why (step 4 of the reference) and how to enable it.
 
 ## Running it
@@ -54,7 +56,7 @@ In GitHub Actions, pin a commit (or a release tag) so a later change cannot alte
   with:
     node-version: 22
 - run: npm install -g "github:norbertsuski/specbound#<commit-sha>"
-- run: specbound roots --json
+- run: specbound validate --json
 ```
 
 **Updating:** the plugin's copy updates with `/plugin update`. Codex and Cursor copies update when you copy the `sdd-*` folders again. A terminal install updates when you re-run the `npm install -g` line.
@@ -110,13 +112,72 @@ JSON output:
 - With no `.git` above the current folder, the search starts at the current folder and walks everything below it, as the reference's `find` does. Run it from a project folder, or pass `--dir`, rather than from your home folder.
 - Folder names that are not valid UTF-8 are not supported. On Linux such a folder is skipped with an `unreadable-folder` warning, and roots below it are not listed.
 
+### `specbound validate [--root <path>] [--change <id>] [--dir <path>] [--json]`
+
+Checks context roots against the format contracts and reports what it finds. Read-only. Today it runs one family of checks, **tracing**: the rules of `../sdd-shape/references/requirement-tracing.md`. It reports every requirement with no coverage in the roadmap, a change or a plan, and every ID that no longer matches the PRD or the roadmap. A folder that has not opted in to tracing gets `tracing: not-checked`.
+
+- **Which roots:** every root that `roots` finds (same search start, same `--dir`), or only the one `--root` names. `--root` must be a folder holding a `.sdd.yml` marker (exit 2, `bad-root`, otherwise); its marker is used whatever the folder is called.
+- **Nested checkouts:** without `--root`, a root that lies inside a folder below the search start that holds its own `.git` (a git worktree such as `.claude/worktrees/<name>/`, a nested clone or a submodule) is skipped and listed as a `nested-checkout` warning. It is never checked or counted. `--root` checks it on purpose.
+- **One change:** `--change <id>` shows only the findings on that change's files (`changes/<id>/…`, or `<app>/changes/<id>/…` in a per-app root), plus the findings on `.sdd.yml`, which apply to every change, and sets each root's result and the exit code from them. The checks still read the whole root. Only roots that have `changes/<id>/change.md` are reported; when none has it, exit 2 with `change-not-found`.
+- **Per-app roots:** the rules run once for each app, and the root gets one result. File names in findings start with the app folder.
+
+Text output, one block per root:
+
+```
+context  flat  tracing: fail (v1 since 2026-12-13)
+  read: 1 traced project, 0 untraced, 1 roadmap, 2 changes checked, 0 skipped, 0 exempt, 2 plans
+  changes/log-out/plan.md
+    error  plan-gap  FR-002  No phase of the plan covers FR-002.
+
+A pass means no gaps were found in the documents. It never means that the code is built.
+```
+
+The tracing state is `pass`, `fail` or `not-checked`, with `(not opted in)`, `(v1 since <date>)` or `(format vN is newer than this specbound)`. A root that could not be checked shows `tracing: not run` and `could not check: <reason>`. Warnings go to stderr. Names are escaped as in `roots`.
+
+JSON output:
+
+```json
+{
+  "schema_version": 1,
+  "command": "validate",
+  "search_root": "/abs/real/path/of/the/search/start",
+  "checks": ["tracing"],
+  "change": null,
+  "result": "fail",
+  "roots": [
+    {
+      "path": "context",
+      "layout": "flat",
+      "apps": [],
+      "result": "fail",
+      "tracing": { "result": "fail", "version": 1, "since": "2026-12-13" },
+      "checked": { "projects_traced": 1, "projects_untraced": 0, "roadmaps": 1, "changes_checked": 2, "changes_skipped": 0, "changes_exempt": 0, "plans": 2 },
+      "findings": [
+        { "check": "tracing", "severity": "error", "code": "plan-gap", "file": "changes/log-out/plan.md", "id": "FR-002", "message": "No phase of the plan covers FR-002." }
+      ]
+    }
+  ],
+  "warnings": [{ "code": "nested-checkout", "path": ".claude/worktrees/x/context", "message": "skipped: …" }],
+  "note": "A pass means no gaps were found in the documents. It never means that the code is built."
+}
+```
+
+- `path` is shown as in `roots`; a `--root` outside the search start is shown as an absolute path. `file` is relative to the root (the folder with `.sdd.yml`), with `/` separators. `id` is the FR, US or roadmap item ID, or `null`. A finding may also carry `line` (1-based), for example where a code block that is never closed starts.
+- `severity` is `error`, `warning` or `info`. Codes and their severities are the Results table of `requirement-tracing.md`; a finding is listed once.
+- `checked` counts what tracing read: projects with and without FR lines, roadmaps of traced projects, changes checked, skipped (they belong to an untraced project) and exempt (created before the opt-in), and plans.
+- A root's `result`: `fail` when it has an error, `pass` when something was checked, `not-checked` otherwise, and `error` when it could not be checked. Then the root also has `error: { code: "unreadable-file", message }`, naming the file that can't be read or isn't UTF-8, and no findings.
+- The overall `result` is `error` if any root is, else `fail` if any root is, else `pass` if any root is, else `not-checked` (also when no root was found).
+- `note` is always the same sentence. Repeat it when you summarise a result: a pass is about the documents, never about the code.
+
+With no roots it prints `No context roots found under <folder>. Run /sdd-init to create one.` and exits 0.
+
 ## Output and exit codes
 
 | Exit | Meaning |
 |---|---|
 | `0` | Success. |
-| `1` | A check found problems. No command returns it yet; `validate` will. |
-| `2` | The command did not run: an unknown command or option, a bad `--dir`, Node older than 22, an unreadable search folder, or an internal error. Never read it as a pass. |
+| `1` | A check found problems: `validate` found at least one error. |
+| `2` | The command did not run: an unknown command or option, a bad `--dir` or `--root`, an unknown `--change`, a file `validate` can't read or that isn't UTF-8 (even when another root failed), Node older than 22, an unreadable search folder, or an internal error. Never read it as a pass. |
 
 In text mode, results go to stdout, and errors and warnings to stderr. With `--json`, stdout holds exactly one JSON document, errors included. Every document carries `schema_version` (1 today). An error document looks like this:
 
@@ -124,4 +185,4 @@ In text mode, results go to stdout, and errors and warnings to stderr. With `--j
 { "schema_version": 1, "command": "roots", "error": { "code": "bad-dir", "message": "--dir 'x' is not a folder" } }
 ```
 
-`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `unreadable-start` (the search folder or the current folder cannot be read), `node-too-old`, `internal-error`. Warning codes (`roots`): `unreadable-folder` (skipped), `unreadable-marker` (the marker cannot be read or is not a regular file; layout decided by folder structure, and the message says when that structure is hidden too, so the layout may be wrong). A symlink loop or a folder that cannot be searched is treated as absent, never as an error.
+`command` is `null` when no valid command was named. Error codes: `unknown-command`, `unknown-option`, `unexpected-argument`, `invalid-option-value`, `usage` (any other argument error), `bad-dir`, `bad-root` (`validate --root` is not a folder with a marker), `change-not-found` (no checked root has the `--change` ID), `unreadable-start` (the search folder or the current folder cannot be read), `node-too-old`, `internal-error`. A root that `validate` could not check carries its own `error` with the code `unreadable-file`. Warning codes (`roots` and `validate`): `unreadable-folder` (skipped), `unreadable-marker` (the marker cannot be read or is not a regular file; layout decided by folder structure, and the message says when that structure is hidden too, so the layout may be wrong). `validate` only: `nested-checkout` (a root inside another git checkout, skipped). A symlink loop or a folder that cannot be searched is treated as absent, never as an error.

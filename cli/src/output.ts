@@ -1,6 +1,6 @@
 // The output and exit-code contract every specbound command follows.
 //
-// - Exit 0: success. Exit 1: a check found problems (no command returns it yet).
+// - Exit 0: success. Exit 1: a check found problems (`validate` returns it).
 //   Exit 2: the command did not run (usage or environment error).
 // - Text mode: results on stdout, errors and warnings on stderr.
 // - --json mode: exactly one JSON document on stdout, errors included.

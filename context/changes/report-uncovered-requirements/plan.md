@@ -547,30 +547,30 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Automated
 
-- [x] 1.1 Python checker still passes with the amended tracing samples, after adding `code-block-unclosed` to its `CODES` and reading rules
-- [x] 1.2 Repo validators pass
-- [x] 1.3 No committed `.sdd.yml` under `fixtures/`
+- [x] 1.1 Python checker still passes with the amended tracing samples, after adding `code-block-unclosed` to its `CODES` and reading rules — 14ca5d2
+- [x] 1.2 Repo validators pass — 14ca5d2
+- [x] 1.3 No committed `.sdd.yml` under `fixtures/` — 14ca5d2
 
 #### Manual
 
-- [x] 1.4 Every structure code's severity names the skill that stops or misreads (errors) or the writer it deviates from (warnings)
-- [x] 1.5 Every expected result was derived by hand from the contracts
+- [x] 1.4 Every structure code's severity names the skill that stops or misreads (errors) or the writer it deviates from (warnings) — 14ca5d2
+- [x] 1.5 Every expected result was derived by hand from the contracts — 14ca5d2
 
 ### Phase 2: `validate` command with the tracing check
 
 #### Automated
 
-- [ ] 2.1 Bundle rebuilt and fresh
-- [ ] 2.2 Type check passes
-- [ ] 2.3 CLI tests pass, including every tracing sample
-- [ ] 2.4 Offline guard passes
-- [ ] 2.5 Same answer as the Python checker on this repo
-- [ ] 2.6 Repo validators pass
+- [x] 2.1 Bundle rebuilt and fresh
+- [x] 2.2 Type check passes
+- [x] 2.3 CLI tests pass, including every tracing sample
+- [x] 2.4 Offline guard passes
+- [x] 2.5 Same answer as the Python checker on this repo
+- [x] 2.6 Repo validators pass
 
 #### Manual
 
-- [ ] 2.7 Text output of a failing sample reads clearly to a person and ends with the note
-- [ ] 2.8 A folder that has not opted in shows `tracing: not-checked` and exits 0
+- [x] 2.7 Text output of a failing sample reads clearly to a person and ends with the note
+- [x] 2.8 A folder that has not opted in shows `tracing: not-checked` and exits 0
 
 ### Phase 3: Structure check for `change.md` and `plan.md`
 

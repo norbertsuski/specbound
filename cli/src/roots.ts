@@ -78,7 +78,7 @@ function realPath(target: string): string {
   return fs.realpathSync.native(target);
 }
 
-function isSameOrInside(child: string, parent: string): boolean {
+export function isSameOrInside(child: string, parent: string): boolean {
   if (child === parent) return true;
   const prefix = parent.endsWith(path.sep) ? parent : parent + path.sep;
   return child.startsWith(prefix);
@@ -191,6 +191,12 @@ function markNearest(roots: Root[], searchRoot: string, cwd: string): void {
   if (best !== undefined && !tied) best.nearest = true;
 }
 
+/** Describes the root in `folder` (shown as `relative`): its layout and, when legacy, its apps. */
+export function rootAt(folder: string, relative: string, warnings: Warning[]): Root {
+  const layout = readLayout(folder, relative, warnings);
+  return { path: relative, layout, apps: layout === "legacy" ? readApps(folder, relative, warnings) : [], nearest: false };
+}
+
 /** Finds every context root under the search start. Never writes anything. */
 export function discover(cwd: string, dir: string | undefined): Discovery {
   // Resolve cwd first: once it resolves, so do its ancestors in searchStart.
@@ -221,10 +227,7 @@ export function discover(cwd: string, dir: string | undefined): Discovery {
       continue;
     }
     for (const entry of entries) {
-      if (entry.name === MARKER && !entry.isDirectory()) {
-        const layout = readLayout(folder, relative, warnings);
-        roots.push({ path: relative, layout, apps: layout === "legacy" ? readApps(folder, relative, warnings) : [], nearest: false });
-      }
+      if (entry.name === MARKER && !entry.isDirectory()) roots.push(rootAt(folder, relative, warnings));
       // Dirent does not follow links: a symlinked folder is a link here and is never entered.
       if (entry.isDirectory() && !EXCLUDED_FOLDERS.has(entry.name)) {
         pending.push(path.join(folder, entry.name));
