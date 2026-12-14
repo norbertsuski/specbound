@@ -229,11 +229,11 @@ Listed roughly in pipeline order.
 | `sdd-lesson` | Capture a recurring rule / lesson |
 | `sdd-archive` | Archive a completed change |
 | `sdd-archive-project` | Archive a whole completed project (foundation folder) |
-| `sdd-cli` | Run the `specbound` command-line tool (a helper outside the chain): list context roots, show its version; see [The CLI](#the-cli-specbound) |
+| `sdd-cli` | Run the `specbound` command-line tool (a helper outside the chain): list context roots, check a `context/` folder with `specbound validate`, show its version; see [The CLI](#the-cli-specbound) |
 
 ## The CLI (`specbound`)
 
-`specbound` is a small command-line tool for the `context/` files the skills read and write. Agents parse its JSON, people read its text, and CI keys on its exit codes. Today it has `specbound roots` (list the context roots, their layout and apps, and mark the nearest) and `specbound --version`. Later releases add validation and change status.
+`specbound` is a small command-line tool for the `context/` files the skills read and write. Agents parse its JSON, people read its text, and CI keys on its exit codes. Today it has `specbound roots` (list the context roots, their layout and apps, and mark the nearest), `specbound validate` (check a `context/` folder: requirements no plan covers, IDs that no longer match the PRD or roadmap, and the shape of the files the skills write; `--change <id>` checks one change) and `specbound --version`. `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` run `validate` for the change they work on. A later release adds change status.
 
 - **Needs:** Node.js 22 or later, on macOS or Linux (Windows through WSL). No dependencies.
 - **Offline, no telemetry.** It never opens a network connection and collects no usage data. This version never writes a file.

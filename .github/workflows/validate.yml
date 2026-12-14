@@ -51,3 +51,5 @@ jobs:
           echo "specbound --version: $actual (package.json: $expected)"
           test "$actual" = "$expected"
           specbound roots --json
+          # This repo's own context/ must validate clean (exit 0) with the installed command.
+          specbound validate --json
