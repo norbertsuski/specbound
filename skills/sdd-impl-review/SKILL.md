@@ -49,13 +49,14 @@ Create a task named "Implementation Review" with active form "Loading context"
    git diff --name-only "${FIRST}^..HEAD" 2>/dev/null
    ```
    If `created` is missing or not `YYYY-MM-DD`, skip these commands. In that case, or if the range can't be cleanly determined, fall back to commits whose messages reference the plan/feature.
+
+   Compare changed-file list against plan-file list:
+
+   - **In plan AND in diff** → expected change, verify content matches intent
+   - **In diff but NOT in plan** → unplanned change, investigate and flag
+   - **In plan but NOT in diff** → potentially missing implementation
+
 7. **Document check (specbound validate)**: follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for this change, phase-scoped or not. Keep its summary, or its "Skipped validating this change: …" sentence, for the report's "Document checks (specbound validate)" block (Step 4). It checks the change's documents (`change.md`, `plan.md`, requirement coverage), never the code. Its findings are not review findings: they don't count toward any dimension or the overall verdict, and they never block approval on their own. Ask nothing new because of them.
-
-Compare changed-file list against plan-file list:
-
-- **In plan AND in diff** → expected change, verify content matches intent
-- **In diff but NOT in plan** → unplanned change, investigate and flag
-- **In plan but NOT in diff** → potentially missing implementation
 
 Don't pre-read every changed file into the main context — let the sub-agents read what they need. Main context should carry the plan and the diff summary, not the full source of 20 files.
 

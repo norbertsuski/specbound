@@ -184,6 +184,10 @@ export function visibleLines(text: string): Visible {
   let rest = text;
   let offset = 0;
   let lineNumber = 1;
+  // Where the next `-->` and `<!--` start in `text` (-1: none left). `rest` only moves
+  // forward through `text`, so each is searched again only once `rest` has passed it.
+  let nextClose = 0;
+  let nextOpen = 0;
   while (rest !== "") {
     // `rest` is always a suffix of `text`, so its start is where this line started.
     const start = text.length - rest.length;
@@ -209,9 +213,31 @@ export function visibleLines(text: string): Visible {
     }
     let comment = commentStart(line, 0);
     while (comment >= 0) {
-      const [inside, closed, after] = partition(`${line.slice(comment + 4)}\n${rest}`, "-->");
-      if (closed && !inside.includes("<!--")) {
-        [line, , rest] = partition(line.slice(0, comment) + after, "\n");
+      // The comment closes at the first `-->` after it, in this line or a later one; it
+      // counts only when no `<!--` comes before that `-->`. Later lines are searched in
+      // `text` itself through cached positions, so a file full of unclosed `<!--` stays
+      // linear instead of re-scanning the rest of the file for each one.
+      const tail = line.slice(comment + 4);
+      const inLine = tail.indexOf("-->");
+      if (inLine !== -1) {
+        if (!tail.slice(0, inLine).includes("<!--")) {
+          line = line.slice(0, comment) + tail.slice(inLine + 3);
+          comment = commentStart(line, comment);
+        } else {
+          comment = commentStart(line, comment + 4); // ordinary text
+        }
+        continue;
+      }
+      const restStart = text.length - rest.length;
+      if (nextClose !== -1 && nextClose < restStart) nextClose = text.indexOf("-->", restStart);
+      if (nextOpen !== -1 && nextOpen < restStart) nextOpen = text.indexOf("<!--", restStart);
+      const closed = rest !== "" && nextClose !== -1;
+      const opensFirst = tail.includes("<!--") || (nextOpen !== -1 && nextOpen + 4 <= nextClose);
+      if (closed && !opensFirst) {
+        const afterStart = nextClose + 3;
+        const lineEnd = text.indexOf("\n", afterStart);
+        line = line.slice(0, comment) + text.slice(afterStart, lineEnd === -1 ? text.length : lineEnd);
+        rest = lineEnd === -1 ? "" : text.slice(lineEnd + 1);
         comment = commentStart(line, comment);
       } else {
         comment = commentStart(line, comment + 4); // ordinary text

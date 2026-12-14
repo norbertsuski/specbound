@@ -137,7 +137,7 @@ function readLayout(root, relative5, warnings) {
     problem = info === void 0 ? "cannot read the marker" : "the marker is not a regular file";
   } else {
     try {
-      text = fs.readFileSync(marker, "utf8");
+      text = fs.readFileSync(marker, "utf8").replace(/^\uFEFF/, "");
     } catch (error) {
       problem = `cannot read the marker (${errorText(error)})`;
     }
@@ -417,6 +417,8 @@ function visibleLines(text) {
   let rest = text;
   let offset = 0;
   let lineNumber = 1;
+  let nextClose = 0;
+  let nextOpen = 0;
   while (rest !== "") {
     const start = text.length - rest.length;
     for (let index = text.indexOf("\n", offset); index !== -1 && index < start; index = text.indexOf("\n", index + 1)) {
@@ -441,10 +443,27 @@ function visibleLines(text) {
     }
     let comment = commentStart(line, 0);
     while (comment >= 0) {
-      const [inside, closed, after] = partition(`${line.slice(comment + 4)}
-${rest}`, "-->");
-      if (closed && !inside.includes("<!--")) {
-        [line, , rest] = partition(line.slice(0, comment) + after, "\n");
+      const tail = line.slice(comment + 4);
+      const inLine = tail.indexOf("-->");
+      if (inLine !== -1) {
+        if (!tail.slice(0, inLine).includes("<!--")) {
+          line = line.slice(0, comment) + tail.slice(inLine + 3);
+          comment = commentStart(line, comment);
+        } else {
+          comment = commentStart(line, comment + 4);
+        }
+        continue;
+      }
+      const restStart = text.length - rest.length;
+      if (nextClose !== -1 && nextClose < restStart) nextClose = text.indexOf("-->", restStart);
+      if (nextOpen !== -1 && nextOpen < restStart) nextOpen = text.indexOf("<!--", restStart);
+      const closed = rest !== "" && nextClose !== -1;
+      const opensFirst = tail.includes("<!--") || nextOpen !== -1 && nextOpen + 4 <= nextClose;
+      if (closed && !opensFirst) {
+        const afterStart = nextClose + 3;
+        const lineEnd = text.indexOf("\n", afterStart);
+        line = line.slice(0, comment) + text.slice(afterStart, lineEnd === -1 ? text.length : lineEnd);
+        rest = lineEnd === -1 ? "" : text.slice(lineEnd + 1);
         comment = commentStart(line, comment);
       } else {
         comment = commentStart(line, comment + 4);
@@ -541,7 +560,6 @@ var TRACING_CODES = {
   "change-not-planned": "info",
   "change-no-behaviour": "info"
 };
-var MARKER2 = ".sdd.yml";
 var FR_LINE = /^- (FR-[0-9]{3}): ([^\n]*)/;
 var US_LINE = /^### (US-[0-9]{2}): /;
 var LIKE_DEFINITION = /^\s*(?<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?[`*_]*(?:\[[^\]]*\][`*_\s]*)*(?:\[[`*_]*)?(?<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?<colon>:)?/;
@@ -930,8 +948,8 @@ function coveredIds(plan, shown) {
 }
 function checkTracing(root) {
   const check = new Check(root.absolute);
-  const marker = path2.join(root.absolute, MARKER2);
-  const keys = parseKeys(readText(marker, MARKER2).split("\n"));
+  const marker = path2.join(root.absolute, MARKER);
+  const keys = parseKeys(readText(marker, MARKER).split("\n"));
   const value = keys.get("tracing") ?? null;
   const since = keys.get("tracing_since") ?? null;
   let version = null;
@@ -999,7 +1017,6 @@ var STRUCTURE_CODES = {
   "marker-audience": "warning",
   "marker-key-unknown": "warning"
 };
-var MARKER3 = ".sdd.yml";
 var MARKER_KEYS = /* @__PURE__ */ new Set(["layout", "tracing", "tracing_since", "audience"]);
 var ITEM_ID = /^[FS]-[0-9]{2}$/;
 var PREREQUISITE = /(?<![\p{L}\p{N}-])[FS]-[0-9]{2}(?![\p{L}\p{N}-])/gu;
@@ -1190,7 +1207,7 @@ var Check2 = class {
     this.findings.add(severity, code, this.name(file), id, message);
   }
   checkMarker(file) {
-    const keys = parseKeys(readText(file, MARKER3).split("\n"));
+    const keys = parseKeys(readText(file, MARKER).split("\n"));
     const layout = keys.get("layout") ?? null;
     if (layout !== null && layout !== "flat") {
       this.report("warning", "marker-layout-invalid", file, null, `layout is ${JSON.stringify(layout)}; the only layout is flat.`);
@@ -1433,7 +1450,7 @@ function isVerified(keys) {
 }
 function checkStructure(root) {
   const check = new Check2(root.absolute);
-  check.checkMarker(path3.join(root.absolute, MARKER3));
+  check.checkMarker(path3.join(root.absolute, MARKER));
   if (root.layout === "flat") {
     check.checkContextRoot(root.absolute, null);
   } else {
@@ -1446,7 +1463,6 @@ function checkStructure(root) {
 var NOTE = "A pass means no gaps were found in the documents. It never means that the code is built.";
 var CHECKS = ["tracing", "structure"];
 var SEVERITY_ORDER = ["error", "warning", "info"];
-var MARKER4 = ".sdd.yml";
 function realFolder(target) {
   try {
     const real = fs3.realpathSync.native(target);
@@ -1458,13 +1474,6 @@ function realFolder(target) {
 function hasEntry(target) {
   try {
     return fs3.lstatSync(target, { throwIfNoEntry: false }) !== void 0;
-  } catch {
-    return false;
-  }
-}
-function isFile2(target) {
-  try {
-    return fs3.statSync(target, { throwIfNoEntry: false })?.isFile() === true;
   } catch {
     return false;
   }
@@ -1483,12 +1492,18 @@ function nestedCheckout(searchRoot, root) {
 }
 function changeFolders(root, changeId) {
   const bases = root.layout === "flat" ? [""] : root.apps.map((app) => `${app}/`);
-  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile2(path4.join(root.absolute, folder, "change.md")));
+  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile(path4.join(root.absolute, folder, "change.md")));
 }
 function isChangeId(value) {
   return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
 }
-function checkRoot(root, absolute, changeId) {
+function rootProblem(root, warnings) {
+  const marker = root.path === "." ? MARKER : `${root.path}/${MARKER}`;
+  return warnings.find(
+    (warning) => warning.code === "unreadable-folder" && warning.path === root.path || warning.code === "unreadable-marker" && warning.path === marker
+  );
+}
+function checkRoot(root, absolute, changeId, warnings) {
   const resolved = { absolute, layout: root.layout, apps: root.apps };
   const report = {
     path: root.path,
@@ -1500,6 +1515,11 @@ function checkRoot(root, absolute, changeId) {
     checked: {},
     findings: []
   };
+  const problem = rootProblem(root, warnings);
+  if (problem !== void 0) {
+    report.error = { code: problem.code, message: `${problem.path}: ${problem.message}` };
+    return report;
+  }
   let tracing;
   let structure;
   try {
@@ -1513,7 +1533,7 @@ function checkRoot(root, absolute, changeId) {
   let keep = (_finding) => true;
   if (changeId !== null) {
     const folders = changeFolders(resolved, changeId);
-    keep = (finding) => finding.file === MARKER4 || folders.some((folder) => finding.file.startsWith(folder));
+    keep = (finding) => finding.file === MARKER || folders.some((folder) => finding.file.startsWith(folder));
   }
   const tracingFindings = tracing.findings.filter(keep);
   const structureFindings = structure.findings.filter(keep);
@@ -1568,14 +1588,14 @@ function rootText(report) {
   }
   const severityWidth = Math.max(...report.findings.map((finding) => finding.severity.length));
   const codeWidth = Math.max(...report.findings.map((finding) => finding.code.length));
-  const idWidth = Math.max(...report.findings.map((finding) => (finding.id ?? "").length));
+  const idWidth = Math.max(...report.findings.map((finding) => printable(finding.id ?? "").length));
   const files = [...new Set(report.findings.map((finding) => finding.file))].sort(byteOrder);
   const rank = (finding) => SEVERITY_ORDER.indexOf(finding.severity);
   for (const file of files) {
     lines.push(`  ${printable(file)}`);
     const inFile = report.findings.filter((entry) => entry.file === file);
     for (const finding of inFile.sort((a, b) => rank(a) - rank(b))) {
-      const parts = [finding.severity.padEnd(severityWidth), finding.code.padEnd(codeWidth), (finding.id ?? "").padEnd(idWidth)];
+      const parts = [finding.severity.padEnd(severityWidth), finding.code.padEnd(codeWidth), printable(finding.id ?? "").padEnd(idWidth)];
       lines.push(`    ${parts.join("  ")}  ${printable(finding.message)}`.trimEnd());
     }
   }
@@ -1603,8 +1623,8 @@ var validateCommand = {
     if (rootOption !== void 0) {
       searchRoot = searchStart(cwd, dir);
       const absolute = rootOption === "" ? void 0 : realFolder(path4.resolve(cwd, rootOption));
-      if (absolute === void 0 || !hasEntry(path4.join(absolute, MARKER4))) {
-        throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER4} marker`);
+      if (absolute === void 0 || !hasEntry(path4.join(absolute, MARKER))) {
+        throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER} marker`);
       }
       candidates.push({ root: rootAt(absolute, shownPath(searchRoot, absolute), warnings), absolute });
     } else {
@@ -1632,7 +1652,7 @@ var validateCommand = {
         throw new CliError("change-not-found", `no checked context root has a change '${changeId}' (changes/${changeId}/change.md)`);
       }
     }
-    const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId));
+    const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId, warnings));
     const result = overall(reports);
     const exit = result === "error" ? EXIT_NOT_RUN : result === "fail" ? EXIT_PROBLEMS : EXIT_OK;
     if (json) {

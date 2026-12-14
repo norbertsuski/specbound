@@ -87,7 +87,7 @@ Never stop a step that worked before the CLI just because the CLI is missing. Ne
 
    > Skipped validating this change: the specbound CLI is not available (<reason>). To enable it, install Node.js 22 or later and keep the `sdd-cli` skill next to this one (reinstall the plugin, or copy the `sdd-*` folders again), or run `npm install -g github:norbertsuski/specbound`.
 
-   On exit 2 the `<reason>` is the document's `error.message`, or, when the root itself could not be checked, the root's `error.code` and `error.message`, which name the file that can't be read or isn't UTF-8. One such file anywhere in the root stops the check, so naming it is how the user finds and fixes it. Then go on with the rest of the calling step as it worked before the CLI.
+   On exit 2 the `<reason>` is the document's `error.message`, or, when the root itself could not be checked, the root's `error.code` and `error.message`, which name the file that can't be read or isn't UTF-8 (or the root folder that can't be listed). One such file anywhere in the root stops the check, so naming it is how the user finds and fixes it. Then go on with the rest of the calling step as it worked before the CLI.
 
 ## Related
 

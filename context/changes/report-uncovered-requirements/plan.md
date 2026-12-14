@@ -539,6 +539,22 @@ The command reads every Markdown file in a root once; this repo has tens of file
 - Python reference: `scripts/validate-tracing-samples.py`
 - OpenSpec's `validate` (structural, item or bulk scope, ERROR/WARNING/INFO, `--strict`), consulted for the command's shape
 
+## Implementation addenda
+
+Recorded after the implementation review (`reviews/impl-review.md`, 2026-12-14). These differences from the plan were kept on purpose:
+
+- Structure contract (`context-format.md`) against the starting table in Phase 1:
+  - `status-archived-active` is an **error**, because `/sdd-archive` stops on it.
+  - A Progress phase whose name differs from the body is the warning `progress-name-differs`; `progress-mismatch` covers only numbers and order.
+  - `progress-drift` is reported on `change.md`.
+  - The new warning `marker-layout-invalid` exists, and `marker-key-unknown` treats `audience` as known because `marker-audience` covers it.
+- `validate --change` also keeps the `.sdd.yml` findings, since they apply to every change.
+- The result of a root, of a check and of the run can be `error` (the check did not run, exit 2). A root's `error.code` is `unreadable-file`, `unreadable-folder` or `unreadable-marker`.
+- The text counts line is shown only for a root that opted in to tracing.
+- The tracing contract also lets an untraced PRD give `code-block-unclosed`, says which files give it, and says in Compatibility that a new warning or info finding keeps version 1.
+- `/sdd-plan` Step 5 fixes structure errors in the plan it just wrote and re-runs the check once; if errors remain, it reports them.
+- `cli/test/read.test.ts` holds the shared reader's unit tests from the Testing Strategy.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -639,5 +655,5 @@ The command reads every Markdown file in a root once; this repo has tens of file
 
 #### Manual
 
-- [x] 7.6 After `/plugin update`, `/sdd-cli` "validate my context folder" runs `validate` on this repo and summarises it — efd4392
+- [x] 7.6 After `/plugin update`, `/sdd-cli` "validate my context folder" runs `validate` on this repo and summarises it — efd4392 (checked by loading the plugin from the branch with `--plugin-dir`; repeat with `/plugin update` after the merge)
 - [x] 7.7 A Codex/Cursor-style copy (`cp -R skills/sdd-* <tmp>/skills/`) finds the bundle from `sdd-plan` through `../sdd-cli/scripts/specbound.mjs` — efd4392

@@ -19,6 +19,7 @@ import {
   splitFrontmatter,
   visibleLines,
 } from "../read.ts";
+import { MARKER } from "../roots.ts";
 import { type CheckResult, Findings, type ResolvedRoot, type Severity } from "./result.ts";
 import { currentPrd } from "./tracing.ts";
 
@@ -61,7 +62,6 @@ export const STRUCTURE_CODES: Readonly<Record<string, string>> = {
   "marker-key-unknown": "warning",
 };
 
-const MARKER = ".sdd.yml";
 const MARKER_KEYS: ReadonlySet<string> = new Set(["layout", "tracing", "tracing_since", "audience"]);
 
 const ITEM_ID = /^[FS]-[0-9]{2}$/;

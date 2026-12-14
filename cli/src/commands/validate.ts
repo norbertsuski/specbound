@@ -20,8 +20,8 @@ import {
   printWarning,
   printable,
 } from "../output.ts";
-import { Unreadable } from "../read.ts";
-import { type Layout, type Root, type Warning, byteOrder, discover, isSameOrInside, rootAt, searchStart } from "../roots.ts";
+import { Unreadable, isFile } from "../read.ts";
+import { MARKER, type Layout, type Root, type Warning, byteOrder, discover, isSameOrInside, rootAt, searchStart } from "../roots.ts";
 
 /** Every result says this, so nobody reads a pass as "the code is built". */
 export const NOTE =
@@ -29,7 +29,6 @@ export const NOTE =
 
 const CHECKS: CheckName[] = ["tracing", "structure"];
 const SEVERITY_ORDER: Severity[] = ["error", "warning", "info"];
-const MARKER = ".sdd.yml";
 
 type RootResult = "pass" | "fail" | "not-checked" | "error";
 
@@ -58,14 +57,6 @@ function realFolder(target: string): string | undefined {
 function hasEntry(target: string): boolean {
   try {
     return fs.lstatSync(target, { throwIfNoEntry: false }) !== undefined;
-  } catch {
-    return false;
-  }
-}
-
-function isFile(target: string): boolean {
-  try {
-    return fs.statSync(target, { throwIfNoEntry: false })?.isFile() === true;
   } catch {
     return false;
   }
@@ -102,7 +93,20 @@ function isChangeId(value: string): boolean {
   return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
 }
 
-function checkRoot(root: Root, absolute: string, changeId: string | null): RootReport {
+/**
+ * A warning that means the root itself could not be read (its folder can't be listed, or
+ * its marker can't be read): its checks would see nothing and pass, so the root is not run.
+ */
+function rootProblem(root: Root, warnings: readonly Warning[]): Warning | undefined {
+  const marker = root.path === "." ? MARKER : `${root.path}/${MARKER}`;
+  return warnings.find(
+    (warning) =>
+      (warning.code === "unreadable-folder" && warning.path === root.path) ||
+      (warning.code === "unreadable-marker" && warning.path === marker),
+  );
+}
+
+function checkRoot(root: Root, absolute: string, changeId: string | null, warnings: readonly Warning[]): RootReport {
   const resolved: ResolvedRoot = { absolute, layout: root.layout, apps: root.apps };
   const report: RootReport = {
     path: root.path,
@@ -114,6 +118,11 @@ function checkRoot(root: Root, absolute: string, changeId: string | null): RootR
     checked: {},
     findings: [],
   };
+  const problem = rootProblem(root, warnings);
+  if (problem !== undefined) {
+    report.error = { code: problem.code, message: `${problem.path}: ${problem.message}` };
+    return report;
+  }
   let tracing: TracingResult;
   let structure: ReturnType<typeof checkStructure>;
   try {
@@ -194,7 +203,7 @@ function rootText(report: RootReport): string[] {
   }
   const severityWidth = Math.max(...report.findings.map((finding) => finding.severity.length));
   const codeWidth = Math.max(...report.findings.map((finding) => finding.code.length));
-  const idWidth = Math.max(...report.findings.map((finding) => (finding.id ?? "").length));
+  const idWidth = Math.max(...report.findings.map((finding) => printable(finding.id ?? "").length));
   // By file, then errors before warnings before infos; within that, the findings' own order.
   const files = [...new Set(report.findings.map((finding) => finding.file))].sort(byteOrder);
   const rank = (finding: Finding): number => SEVERITY_ORDER.indexOf(finding.severity);
@@ -202,7 +211,7 @@ function rootText(report: RootReport): string[] {
     lines.push(`  ${printable(file)}`);
     const inFile = report.findings.filter((entry) => entry.file === file);
     for (const finding of inFile.sort((a, b) => rank(a) - rank(b))) {
-      const parts = [finding.severity.padEnd(severityWidth), finding.code.padEnd(codeWidth), (finding.id ?? "").padEnd(idWidth)];
+      const parts = [finding.severity.padEnd(severityWidth), finding.code.padEnd(codeWidth), printable(finding.id ?? "").padEnd(idWidth)];
       lines.push(`    ${parts.join("  ")}  ${printable(finding.message)}`.trimEnd());
     }
   }
@@ -266,7 +275,7 @@ export const validateCommand: Command = {
       }
     }
 
-    const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId));
+    const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId, warnings));
     const result = overall(reports);
     const exit = result === "error" ? EXIT_NOT_RUN : result === "fail" ? EXIT_PROBLEMS : EXIT_OK;
 
