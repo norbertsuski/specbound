@@ -350,6 +350,12 @@ old_prd=$(grep -rlF 'foundation/*/prd.md' skills || true)
 [[ -z "$old_prd" ]] \
   && ok "no skill globs foundation/*/prd.md (the old fixed-prd.md project glob)" \
   || err "skills still glob foundation/*/prd.md instead of finding the current PRD: $old_prd"
+# A PRD lives in foundation/<project-slug>/. A path with no slug folder finds no project.
+# prd-schema.md is allowed: it names the old location as a fallback.
+flat_prd=$(grep -rlE 'foundation/(prd(-v[0-9N]+)?|roadmap)\.md' skills | grep -vxF 'skills/sdd-shape/references/prd-schema.md' || true)
+[[ -z "$flat_prd" ]] \
+  && ok "no skill reads a PRD or roadmap at foundation/ without a project folder" \
+  || err "skills read foundation/prd.md or foundation/roadmap.md with no <project-slug> folder (use prd-schema.md \"Finding the project's PRD\"): $flat_prd"
 
 # --- 15. the CLI package, plugin and bundle stay in sync -----------------
 # One bundled file serves the plugin, Codex/Cursor copies and npm installs.

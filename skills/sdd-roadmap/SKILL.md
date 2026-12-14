@@ -133,7 +133,7 @@ Ask the user:
   header: "Input?"
   options:
   - label: "Run /sdd-prd first (Recommended)"
-    description: "Stop here. Run /sdd-prd to produce prd.md, then re-invoke /sdd-roadmap."
+    description: "Stop here. Run /sdd-prd to produce the PRD, then re-invoke /sdd-roadmap."
   - label: "Provide a different path"
     description: "I'll wait for you to give me the path."
   - label: "Cancel"

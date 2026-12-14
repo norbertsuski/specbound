@@ -21,14 +21,14 @@ This skill operates under the `CONTEXT_ROOT` handed to it (or the resolved PRD p
 
 ## When to use, when to skip
 
-**Use when**: the user has an existing project and wants to evaluate how well their stack supports AI agent workflows. The project directory should contain recognizable project markers (`package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, `*.csproj`, `pubspec.yaml`). Optionally, `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`; brownfield) exists — if present, the skill uses it to contextualize the assessment (e.g., which components are in the change scope).
+**Use when**: the user has an existing project and wants to evaluate how well their stack supports AI agent workflows. The project directory should contain recognizable project markers (`package.json`, `Cargo.toml`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, `*.csproj`, `pubspec.yaml`). Optionally, a project has a brownfield PRD (`$CONTEXT_ROOT/foundation/<project-slug>/prd.md` or a `prd-vN.md` next to it) — if present, the skill uses it to contextualize the assessment (e.g., which components are in the change scope).
 
 **Skip when**: the user is starting a new project from scratch — redirect to `/sdd-tech-stack-selector`. Skip also when the user just wants a dependency audit or security scan without the quality-gate framing — that is `/sdd-health-check` territory.
 
 ## Relationship to other skills
 
 - `/sdd-shape` — upstream. Produces `shape-notes.md` with `context_type: brownfield`.
-- `/sdd-prd` — upstream. Produces `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`; brownfield template). Optional input — the skill can run without a PRD.
+- `/sdd-prd` — upstream. Produces the project's PRD, `$CONTEXT_ROOT/foundation/<project-slug>/prd.md` and later `prd-vN.md` versions (legacy: `context/<app>/foundation/<project-slug>/`; brownfield template). Optional input — the skill can run without a PRD.
 - `/sdd-tech-stack-selector` — greenfield parallel. Same quality gates, different job (selection vs evaluation).
 - `/sdd-health-check` — downstream consumer. Reads `$CONTEXT_ROOT/foundation/stack-assessment.md` (legacy: `context/<app>/foundation/stack-assessment.md`) to focus health checks on identified gaps.
 
@@ -39,14 +39,14 @@ This skill operates under the `CONTEXT_ROOT` handed to it (or the resolved PRD p
 
 ## Optional inputs
 
-1. `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`) — if present and has `context_type: brownfield`, the skill uses the PRD's `## Scope of Change` and `## Current System Overview` to focus the assessment on the relevant stack components.
+1. The project's current PRD, found as `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") says — if there is one and it has `context_type: brownfield`, the skill uses the PRD's `## Scope of Change` and `## Current System Overview` to focus the assessment on the relevant stack components.
 
 ## Initial Response
 
 When this skill is invoked:
 
-1. **If a path argument was provided** (e.g. `/sdd-stack-assess @$CONTEXT_ROOT/foundation/prd.md` or `@context/<app>/foundation/prd.md` (legacy)), strip a leading `@` if present and use the path as the PRD location for this run. The PRD is optional context, not a precondition — the skill runs without it.
-2. **If no argument was provided**, check for `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`). If present and has `context_type: brownfield`, load it for context. If absent, proceed without PRD context.
+1. **If a path argument was provided** (e.g. `/sdd-stack-assess @$CONTEXT_ROOT/foundation/<project-slug>/prd-v2.md` or `@context/<app>/foundation/<project-slug>/prd.md` (legacy)), strip a leading `@` if present and use the path as the PRD location for this run. When it is not the current PRD of its folder, print the one line `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") gives. The PRD is optional context, not a precondition — the skill runs without it.
+2. **If no argument was provided**, find the project's current PRD as `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") says (several projects → ask once which). If there is one and it has `context_type: brownfield`, load it for context. If there is none, proceed without PRD context.
 
 ## Workflow
 

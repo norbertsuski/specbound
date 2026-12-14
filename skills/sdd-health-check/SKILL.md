@@ -42,7 +42,7 @@ This skill resolves `audience` per `../sdd-shape/references/plain-mode.md`'s "Au
 ## Optional inputs
 
 1. `$CONTEXT_ROOT/foundation/stack-assessment.md` — if present, health-check cross-references quality-gate gaps with operational findings.
-2. `$CONTEXT_ROOT/foundation/prd.md` — if present and has `context_type: brownfield`, health-check uses the PRD's `## Scope of Change` to prioritize findings relevant to the planned work.
+2. The project's current PRD, found as `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") says (several projects → ask once which) — if there is one and it has `context_type: brownfield`, health-check uses the PRD's `## Scope of Change` to prioritize findings relevant to the planned work.
 
 ## Initial Response
 

@@ -2,7 +2,7 @@
 name: sdd-tech-stack-selector
 description: >
   Pick a starter and a stack for a greenfield project after the PRD is written.
-  Reads $CONTEXT_ROOT/foundation/prd.md (legacy: context/<app>/foundation/prd.md), reasons over a language-aware starter
+  Reads the project's current PRD ($CONTEXT_ROOT/foundation/<project-slug>/prd.md or its newest prd-vN.md), reasons over a language-aware starter
   registry with four agent-friendly quality gates, and writes the
   $CONTEXT_ROOT/foundation/tech-stack.md (legacy: context/<app>/foundation/tech-stack.md) hand-off. Use when the user asks "what
   stack should I use", "pick a stack", "choose framework",
@@ -21,19 +21,19 @@ This skill operates under the `CONTEXT_ROOT` handed to it (or the resolved PRD p
 
 ## When to use, when to skip
 
-**Use when**: `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`) exists and the user is ready to pick a stack. Trigger phrases: "what stack should I use", "pick a starter", "choose a framework", "co wybrać", "what should I build this in", "can you recommend a stack". Use also when the user asks for a comparison ("React vs Vue vs Svelte") with a PRD on disk — the skill forces the custom path and walks framework variants.
+**Use when**: a project has a PRD (`$CONTEXT_ROOT/foundation/<project-slug>/prd.md` or a `prd-vN.md` next to it; legacy: `context/<app>/foundation/<project-slug>/`) and the user is ready to pick a stack. Trigger phrases: "what stack should I use", "pick a starter", "choose a framework", "co wybrać", "what should I build this in", "can you recommend a stack". Use also when the user asks for a comparison ("React vs Vue vs Svelte") with a PRD on disk — the skill forces the custom path and walks framework variants.
 
-**Skip when**: `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`) is absent — the skill refuses and redirects to `/sdd-shape` + `/sdd-prd`. Skip also when the user is mid-implementation on an existing codebase asking about adding a library or replacing a single dependency — that is `/sdd-frame` territory, not stack selection.
+**Skip when**: no project has a PRD — the skill refuses and redirects to `/sdd-shape` + `/sdd-prd`. Skip also when the user is mid-implementation on an existing codebase asking about adding a library or replacing a single dependency — that is `/sdd-frame` territory, not stack selection.
 
 ## Relationship to other skills
 
 - `/sdd-shape` — produces `shape-notes.md`, the precursor to PRD. Two upstream of this skill.
-- `/sdd-prd` — produces `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`), the canonical input. Always upstream.
+- `/sdd-prd` — produces the project's PRD, `$CONTEXT_ROOT/foundation/<project-slug>/prd.md` and later `prd-vN.md` versions (legacy: `context/<app>/foundation/<project-slug>/`), the canonical input. Always upstream.
 - `/sdd-bootstrapper` — downstream consumer. Reads `$CONTEXT_ROOT/foundation/tech-stack.md` (legacy: `context/<app>/foundation/tech-stack.md`) frontmatter and the registry; scaffolds the project.
 
 ## Required inputs
 
-1. A PRD file — exists, is readable, conforms to the PRD schema (`/skills/sdd-shape/references/prd-schema.md`). Default location: `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`). The user MAY pass a different path as the argument (see "Initial Response" below). The skill reads the **frontmatter** as priors (`product_type`, `target_scale`, `timeline_budget`, `project`) and may read body sections (`## Functional Requirements`, `## Non-Goals`) for the feature audit and to detect Socratic moments where the PRD's FRs surface a feature the recommended starter does not include.
+1. A PRD file — exists, is readable, conforms to the PRD schema (`../sdd-shape/references/prd-schema.md`). Default: the project's current PRD, found as that file's "Finding the project's PRD" says. The user MAY pass a different path as the argument (see "Initial Response" below). The skill reads the **frontmatter** as priors (`product_type`, `target_scale`, `timeline_budget`, `project`) and may read body sections (`## Functional Requirements`, `## Non-Goals`) for the feature audit and to detect Socratic moments where the PRD's FRs surface a feature the recommended starter does not include.
 2. `references/starter-registry.yaml` — bundled with the skill. Loaded at decision time.
 3. `references/residual-interview.md` — bundled. Loaded at interview time.
 4. `references/handoff-schema.md` — bundled. Loaded at write time.
@@ -44,8 +44,8 @@ This skill operates under the `CONTEXT_ROOT` handed to it (or the resolved PRD p
 
 When this skill is invoked:
 
-1. **If a path argument was provided** (e.g. `/sdd-tech-stack-selector @$CONTEXT_ROOT/foundation/prd-v2.md` or `@context/<app>/foundation/prd-v2.md` (legacy) or `/sdd-tech-stack-selector path/to/prd.md`), strip a leading `@` if present and use the path verbatim as the PRD location for this run.
-2. **If no argument was provided**, default the PRD path to `$CONTEXT_ROOT/foundation/prd.md` (legacy: `context/<app>/foundation/prd.md`).
+1. **If a path argument was provided** (e.g. `/sdd-tech-stack-selector @$CONTEXT_ROOT/foundation/<project-slug>/prd-v2.md` or `@context/<app>/foundation/<project-slug>/prd-v2.md` (legacy) or `/sdd-tech-stack-selector path/to/prd.md`), strip a leading `@` if present and use the path verbatim as the PRD location for this run. When it is not the current PRD of its folder, print the one line `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") gives.
+2. **If no argument was provided**, find the project's current PRD as `../sdd-shape/references/prd-schema.md` ("Finding the project's PRD") says: one project → its current PRD; several → ask once which; none → there is no PRD, and Step 0 refuses.
 
 Carry the resolved path through Step 0; the rest of the workflow operates on it as `<prd-path>`.
 
@@ -70,7 +70,7 @@ echo -n "/sdd-shape" | pbcopy 2>/dev/null || echo -n "/sdd-shape" | clip.exe 2>/
 Set-Clipboard "/sdd-shape"
 ```
 
-Print verbatim (substitute the resolved path; if defaulted, this is `$CONTEXT_ROOT/foundation/prd.md`, legacy: `context/<app>/foundation/prd.md`):
+Print verbatim (substitute the resolved path; when no project has a PRD, use `$CONTEXT_ROOT/foundation/<project-slug>/prd.md`, legacy: `context/<app>/foundation/<project-slug>/prd.md`):
 
 ```
 Tech-stack-selector requires a PRD at `<prd-path>`. Run `/sdd-shape` first, then re-invoke.
