@@ -1,10 +1,10 @@
 ---
 change_id: report-uncovered-requirements
 title: Validate context folders with the CLI and report uncovered requirements
-status: implemented
+status: archived
 created: 2026-12-14
 updated: 2026-12-14
-archived_at: null
+archived_at: 2026-12-14T18:51:25Z
 verified_source: review:reviews/impl-review.md
 verified_verdict: NEEDS ATTENTION
 verified_fingerprint: sha256:9943eaede036ab01be28c14d5db2328b34e5b32df1cfb2160602cf458b0da98a
