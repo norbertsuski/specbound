@@ -74,7 +74,8 @@ The shaping/PRD skills apply two defaults, auto-adapted per repo:
                    │
             ┌──────▼──────┐
             │  /sdd-plan  │  change-id ──▶ $CONTEXT_ROOT/changes/<change-id>/plan.md + plan-brief.md
-            └──────┬──────┘
+            └──────┬──────┘  (hand-off includes `specbound validate --change`: uncovered requirements,
+                   │          plan/Progress shape; /sdd-plan-review and /sdd-impl-review run it too)
                    │
             ┌──────▼─────────┐
             │ /sdd-implement │  plan.md ──▶ code + commits, phase by phase (flips ## Progress)
@@ -128,7 +129,7 @@ Every artifact lives under a resolved **`CONTEXT_ROOT`** — a `context/` direct
 | `/sdd-impl-review-ci` | a PR + its plan | `reviews/impl-review.md` committed to the PR branch + a summary comment | Non-interactive review in CI / GitHub Actions against a PR | Local interactive review (use `/sdd-impl-review`) |
 | `/sdd-mr`      | a completed change (`status: implemented` or `impl_reviewed`) | an open GitLab MR (or the URL to open one) targeting the integration branch | You want to open a review request for a finished change — the plain-mode operator's final step | Not implemented yet (run `/sdd-implement`); you'll merge it yourself by hand |
 | `/sdd-lesson`  | a recurring rule / pitfall you spotted | appends to `<CONTEXT_ROOT>/foundation/lessons.md` | You hit a *class* of bug or design pitfall worth enforcing in future reviews & plans | A one-off mistake with no recurring pattern |
-| `/sdd-cli`     | a repo with `context/` roots | nothing (read-only): `specbound roots` lists the context roots, their layout and apps; `specbound --version` prints the CLI version | You or a skill need the `specbound` command-line tool | You want a workflow step (it is a helper outside the chain) |
+| `/sdd-cli`     | a repo with `context/` roots | nothing (read-only): `specbound roots` lists the context roots, their layout and apps; `specbound validate` checks them (requirements with no coverage, IDs that no longer match the PRD or roadmap, files whose shape the skills can't read; `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` run it for their change); `specbound --version` prints the CLI version | You or a skill need the `specbound` command-line tool | You want a workflow step (it is a helper outside the chain) |
 | `/sdd-archive` | a completed change's `<change-id>` | git-moves the change to `<CONTEXT_ROOT>/archive/<date>-<change-id>/`, stamps `change.md` archived, closes its roadmap item | The change is implemented and you want to close it out and free up `changes/` | Still implementing; uncommitted edits in the change folder (it hard-blocks) |
 
 ## Where the artifacts live

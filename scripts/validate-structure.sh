@@ -469,6 +469,21 @@ done
   && ok "every folder in fixtures/scenarios/ has scenario.json and workspace/" \
   || err "scenario folder(s) missing scenario.json or workspace/:$scenario_problems"
 
+# --- 18. skills that run validate never skip it silently (FR-016) ---------
+RUN_CLI=skills/sdd-cli/references/running-the-cli.md
+grep -qF '## 5. Running `validate` for one change' "$RUN_CLI" \
+  && grep -qF 'Skipped validating this change' "$RUN_CLI" \
+  && ok "running-the-cli.md defines how a skill runs validate for one change" \
+  || err "$RUN_CLI lacks the 'Running \`validate\` for one change' section or its Skipped sentence"
+for skill in sdd-plan sdd-plan-review sdd-impl-review; do
+  file="skills/$skill/SKILL.md"
+  grep -qF '../sdd-cli/references/running-the-cli.md' "$file" \
+    && grep -qF 'Running `validate` for one change' "$file" \
+    && grep -qF 'Skipped validating this change' "$file" \
+    && ok "$skill runs validate through running-the-cli.md and prints Skipped when it can't" \
+    || err "$file must link ../sdd-cli/references/running-the-cli.md, follow 'Running \`validate\` for one change' and print 'Skipped validating this change' (FR-016)"
+done
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "validate-structure: ALL CHECKS PASSED"

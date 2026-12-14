@@ -11,6 +11,12 @@ This file links to those rules rather than defining them.
   "Uncovered requirements") when it writes the plan.
 - `/sdd-plan-review` checks a plan against the plan sections.
 
+The check that this file keeps mentioning ("a check reports …") is `specbound validate`
+(`../../sdd-cli/SKILL.md`). `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` run it
+for their change as "Running `validate` for one change" in
+`../../sdd-cli/references/running-the-cli.md` says, and say "Skipped …" when the CLI is
+missing. Its findings never add a question to this procedure.
+
 Everything here runs only in a folder that has opted in. In any other folder, skip
 this file: write nothing new, ask nothing new and print nothing new.
 

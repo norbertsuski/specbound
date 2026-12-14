@@ -676,9 +676,13 @@ Coverage shows where the work is planned. It does not show that the work is buil
 
    - `ls "$CONTEXT_ROOT/changes/<change-id>/plan.md" "$CONTEXT_ROOT/changes/<change-id>/plan-brief.md"` should both exist.
 
-   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate. When a listed requirement is in no phase, add one plain sentence that names what the plan leaves out.
+   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate. When a listed requirement is in no phase, add one plain sentence that names what the plan leaves out. Add the document check's result (item 2 below) as one plain sentence.
 
-2. **Copy quick start command to clipboard**:
+2. **Check the change's documents with the CLI.** Follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for `<change-id>`, now that `change.md`, `plan.md` and `plan-brief.md` are written. Put its summary, or its "Skipped validating this change: …" sentence, in the hand-off below. It runs in every folder: in an untraced folder only the structure check reports anything. It asks nothing new, whatever it finds.
+   - **Traced folders:** compare its `plan-gap` findings with what Step 4's "Requirement coverage" found ("Uncovered requirements" in `../sdd-shape/references/tracing-in-skills.md`). A must-have left uncovered on purpose is expected to appear as a `plan-gap` error: say that it is the one the user chose to leave out. When the CLI reports a `plan-gap` for an ID that Step 4 matched to a phase, or Step 4 found an uncovered ID that the CLI does not report, say so in one line: the two disagree, so one of them is wrong (often a `**Covers**:` line that doesn't count, such as `**Covers:**` or one below the phase's first `###`). Don't fix the plan on your own; the user decides.
+   - **Errors in the plan's structure** (for example `progress-mismatch` or `depends-invalid`) mean `/sdd-implement` or `/sdd-run` would misread this plan. You wrote it, so fix the plan and run the check again before the hand-off, then mention what you fixed.
+
+3. **Copy quick start command to clipboard**:
 
    - After writing the plan, copy the implementation command to clipboard:
 
@@ -691,7 +695,7 @@ Coverage shows where the work is planned. It does not show that the work is buil
    Set-Clipboard "/sdd-implement <change-id> phase 1"
    ```
 
-3. **Present both the brief and full plan**:
+4. **Present both the brief and full plan**:
 
    ```
    I've created the implementation plan:
@@ -703,6 +707,8 @@ Coverage shows where the work is planned. It does not show that the work is buil
 
    Not covered by any phase: FR-003 (nice-to-have), FR-005 (must-have, left out on purpose)   ← only when a listed requirement is in no phase
 
+   specbound validate: 1 error — plan-gap FR-005 (the must-have left out on purpose). A pass means no gaps in the documents, not that the code is built.   ← or the "Skipped validating this change: …" sentence
+
    Review the brief first, then check the full plan for anything that needs adjustment:
    - Are the phases properly scoped?
    - Are the success criteria specific enough?
@@ -710,14 +716,14 @@ Coverage shows where the work is planned. It does not show that the work is buil
    - Missing edge cases or considerations?
    ```
 
-4. **Iterate based on feedback** - be ready to:
+5. **Iterate based on feedback** - be ready to:
 
    - Add missing phases
    - Adjust technical approach
    - Clarify success criteria (both automated and manual)
    - Add/remove scope items
 
-5. **Continue refining** until the user is satisfied
+6. **Continue refining** until the user is satisfied
 
 ## Important Guidelines
 

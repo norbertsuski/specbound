@@ -23,6 +23,8 @@ description: >
 - Offline. It never opens a network connection and collects no usage data.
 - Read-only in this version. No command writes, moves or deletes a file.
 
+**Who calls it:** `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` run `validate --change <id>` for the change they work on, as "Running `validate` for one change" in `references/running-the-cli.md` says, and print "Skipped validating this change: …" when the CLI is missing.
+
 **What it is not (yet):** it does not report the state of changes. It checks documents, never code: a pass means no gaps were found in the documents, not that the code is built.
 
 The file is generated from `cli/src` in the Specbound repo. Never edit it by hand: change `cli/src` and run `npm run bundle`.
