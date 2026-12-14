@@ -7,9 +7,9 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 - `.claude-plugin/plugin.json` — plugin manifest (name `specbound`, `version`).
 - `.claude-plugin/marketplace.json` — marketplace `specbound`; one plugin with `source: "./"` (repo root is the plugin).
 - `skills/sdd-*/SKILL.md` — one folder per skill (30 today). Optional `references/` per skill; a few ship scripts (e.g. `sdd-map`: `render-roadmap-map.sh`, `roadmap-map-hook.sh`; `sdd-estimate`: `rollup-estimate.sh`).
-- `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`.
-- `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh`, `scripts/validate-tracing-samples.py` — the only automated checks. The last one is a test aid, not a CLI for users.
-- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs those three scripts; `cli` runs typecheck, tests, the bundle check, the offline guard, a dry run of the agent scenarios and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
+- `fixtures/tracing/` — sample `context/` folders with expected results for requirement tracing. Their markers are named `sdd.yml`, never `.sdd.yml`; see its `README.md`. `fixtures/structure/` does the same for the structure check (`expected-structure.tsv`).
+- `scripts/validate-structure.sh`, `scripts/validate-orchestration-evals.sh` — the repo's bash validators. The tracing and structure samples, and the guards that keep each contract's code table equal to the CLI's, run in `npm test` (`cli/test/tracing-samples.test.ts`, `structure-samples.test.ts`, `contracts.test.ts`).
+- `.github/workflows/validate.yml` — CI on push to `main` and on PRs: `validate-sdd-contracts` runs the two bash validators; `cli` runs typecheck, tests, the bundle check, the offline guard, a dry run of the agent scenarios and an install smoke test on {ubuntu, macos} × {Node 22, newest LTS}.
 - `package.json` (name `specbound`, `private`, zero runtime dependencies) and `package-lock.json` — the repo's only package. `bin.specbound` points at `skills/sdd-cli/scripts/specbound.mjs`.
 - `cli/src/` — CLI source (TypeScript, erasable syntax only); `cli/test/` — `node:test` tests that run the committed bundle; `cli/build.mjs` — esbuild bundler (`--check` compares instead of writing); `cli/check-offline.mjs` — fails if the bundle can reach the network or start processes.
 - `skills/sdd-cli/scripts/specbound.mjs` — the generated, committed bundle that the plugin, Codex/Cursor copies and `npm install -g github:norbertsuski/specbound` all run.
@@ -22,12 +22,11 @@ Source repo of the **specbound** Claude Code plugin (Spec-Driven Development: id
 ```
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
-python3 scripts/validate-tracing-samples.py
 npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 npm run eval:agents -- --dry-run
 ```
 
-All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash and Python. Try the plugin live with `claude --plugin-dir /path/to/specbound`. Live agent checks (`npm run eval:agents`, no `--dry-run`) are on demand only: they use the maintainer's own Claude login and count against its usage.
+All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line needs Node.js 22.18 or later; the validators need only bash (Python optional). Try the plugin live with `claude --plugin-dir /path/to/specbound`. Live agent checks (`npm run eval:agents`, no `--dry-run`) are on demand only: they use the maintainer's own Claude login and count against its usage.
 
 ## Writing skills
 
@@ -47,7 +46,7 @@ All must exit 0 (the validators print `FAIL:` lines otherwise). The npm line nee
 2. Changing orchestration wording: the validator greps for exact phrases (e.g. "Agent Factory for a Single Change", "sole writer", "ends the session awaiting merge", "FACTORY RESULT"). Rewording them breaks CI; update the script in the same change.
 3. New roadmap-state/eval behaviour -> add a case row to `skills/sdd-project-run/references/eval-cases.md` (IDs like `PS-01`, `MR-02`) and, if the transition is deterministic, to `validate-orchestration-evals.sh`.
 4. Starter changes: registry `cmd_template` must match its `cwd_strategy` and have a row in `sdd-bootstrapper/references/scaffold-merge.md`.
-5. Tracing and structure rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md` or `skills/sdd-shape/references/context-format.md`), its samples (`fixtures/tracing/` or `fixtures/structure/`) and the code that checks them (`scripts/validate-tracing-samples.py` for tracing) together. Write expected results by hand from the contract, never from a tool's output.
+5. Tracing and structure rule changes: update the contract (`skills/sdd-shape/references/requirement-tracing.md` or `skills/sdd-shape/references/context-format.md`), its samples (`fixtures/tracing/` or `fixtures/structure/`) and the CLI code that checks them (`cli/src/checks/tracing.ts` or `cli/src/checks/structure.ts`, with its code→severity map) together; `cli/test/contracts.test.ts` fails when the contract's code table and the map differ, or a code is in no expected result. Write expected results by hand from the contract, never from a tool's output.
 
 ## Versioning and release
 

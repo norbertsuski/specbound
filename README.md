@@ -350,7 +350,6 @@ Issues and pull requests are welcome. Before opening a PR, run the same checks C
 ```
 bash scripts/validate-structure.sh
 bash scripts/validate-orchestration-evals.sh
-python3 scripts/validate-tracing-samples.py
 npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline
 ```
 
