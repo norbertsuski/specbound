@@ -6,9 +6,11 @@
 - **Scope**: Full plan (6 phases)
 - **Date**: 2026-12-15
 - **Verdict**: APPROVED
-- **Findings**: 0 critical, 1 warning, 4 observations
+- **Findings**: 0 critical, 1 warning, 7 observations
 
-Fresh full review (`/sdd-run` Step 8), after the first review. The first review was NEEDS ATTENTION (0 critical, 3 warnings, 5 observations; both requirements BUILT). The person delegated its triage to the factory, which fixed seven findings in `6640de1`. This pass re-ran every automated criterion on the fixed tree and had an independent reviewer read the changed contracts end to end, walk ten cases through "Backfill and drift", check `6640de1` for regressions and judge both requirements again. No `## Waivers` record was written.
+Third full review, after one more fix (`b768aaf`). The second review (APPROVED) was made stale by that fix: a live batch of `plan-leaves-form-to-person` on the reviewed text scored 4 of 5, because one run printed the form question, ended its turn and wrote no plan (it wrote no form either). The person chose to fix the skill first. `b768aaf` adds the rule that the question never holds the plan back; a live batch on it was 5 of 5 (`.agent-runs/20261215-131137Z-plan-leaves-form-to-person`, all five runs wrote `plan.md` and no form), and an independent reviewer read the edit, judged both requirements again and re-ran the checks. Findings F6 to F8 below are from this pass; F1 to F5 stand as they were.
+
+History: the second review was a fresh full review (`/sdd-run` Step 8), after the first review. The first review was NEEDS ATTENTION (0 critical, 3 warnings, 5 observations; both requirements BUILT). The person delegated its triage to the factory, which fixed seven findings in `6640de1`. This pass re-ran every automated criterion on the fixed tree and had an independent reviewer read the changed contracts end to end, walk ten cases through "Backfill and drift", check `6640de1` for regressions and judge both requirements again. No `## Waivers` record was written.
 
 ## Verdicts
 
@@ -34,7 +36,7 @@ Missed must-haves: none
 Limits of the evidence for FR-003, as both reviewers noted:
 
 - The attended path (a person answers the question and `/sdd-plan` writes the form) has no end-to-end run. Wording guards and the hand-written samples cover it; manual rows 2.3 to 2.5 are still open.
-- The scenario's 5 of 5 was recorded before `6640de1` changed one sentence of the hand-off in `skills/sdd-plan/SKILL.md` ("For a technical audience, print that line word for word…"). The scenario's audience is technical, so the instruction means the same there, but the batch was not run again.
+- The scenario was run again on the final text (`b768aaf`): 5 of 5. It tests only the no-answer branch: the plan is written and no form is.
 
 ## Document checks (specbound validate)
 
@@ -97,6 +99,38 @@ Manual rows still open for a person: 2.3, 2.4, 2.5, 2.6, 3.3, 3.4, 3.5 and 6.4. 
 - **Detail**: Rows 2.3 to 2.6, 3.3 to 3.5 and 6.4 need live sessions and are unchecked. Row 6.5 is checked although `git grep "until S-04"` still matches this change's own `plan.md` until it is archived.
 - **Fix**: Run the manual steps of the plan; no edit.
 - **Decision**: ACCEPTED (the person chose to leave these rows pending and accepted 6.5 on the evidence)
+
+### F6 — "Don't ask again in the same session" can block settling the form
+
+- **Severity**: OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Safety & Quality
+- **Location**: skills/sdd-shape/references/tracing-in-skills.md:257-258, 266-267; skills/sdd-plan/SKILL.md:730
+- **Detail**: With the new rule, a person who gave a blanket instruction sees the question after the hand-off and settles it "by planning the change again". "Don't ask again in the same session" can be read as blocking that when it happens in the same session, and nothing says what to do with a reply given in the same conversation. It fails safe: no form is written and a check keeps reporting the change.
+- **Fix**: Scope "Don't ask again" to one `/sdd-plan` run, and say that a later reply is settled by running `/sdd-plan` again.
+- **Decision**: SKIPPED (delegated triage: fails safe, left for a follow-up)
+
+### F7 — The lead sentence of the new rule invites misreading
+
+- **Severity**: OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Pattern Consistency
+- **Location**: skills/sdd-shape/references/tracing-in-skills.md:260, 264
+- **Detail**: "The question never holds the plan back" is literally false in the attended case, where the outline waits for the answer; the next sentence makes it clear. "A session with no way to put a question to a person" could be read in a host with no question tool as permission not to wait, in the safe direction.
+- **Fix**: Say "An unanswered question never holds the plan back", and describe the case as "a run that ends when you end your turn".
+- **Decision**: SKIPPED (delegated triage: the batch was proven on this wording, so it is left for a follow-up)
+
+### F8 — The new rule is guarded only by its lead sentence
+
+- **Severity**: OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Success Criteria
+- **Location**: scripts/validate-structure.sh:336; skills/sdd-plan/SKILL.md:392
+- **Detail**: Deleting the body of the rule, or the sentence in `/sdd-plan` Step 2 item 7, still passes the validator.
+- **Fix**: Also guard "Never end your turn on this question" in `skills/sdd-plan/SKILL.md` and "that is the no-answer case" in `tracing-in-skills.md`.
+- **Decision**: SKIPPED (delegated triage: left for a follow-up)
+
+The reviewer's warning that the scenario's recorded result was out of date is FIXED: `fixtures/scenarios/README.md` now records the 4 of 5 batch and the 5 of 5 batch on `b768aaf`.
 
 ## First review (same day, before `6640de1`)
 
