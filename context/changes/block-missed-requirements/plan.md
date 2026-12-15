@@ -561,14 +561,14 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [x] 1.1 Typecheck passes: `npm run typecheck`
-- [x] 1.2 Tests pass, including new F2/F3/F5/F7 tests: `npm test`
-- [x] 1.3 Scenario dry run passes: `npm run eval:agents -- --dry-run`
-- [x] 1.4 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 1.1 Typecheck passes: `npm run typecheck` — dcb6692
+- [x] 1.2 Tests pass, including new F2/F3/F5/F7 tests: `npm test` — dcb6692
+- [x] 1.3 Scenario dry run passes: `npm run eval:agents -- --dry-run` — dcb6692
+- [x] 1.4 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — dcb6692
 
 #### Manual
 
-- [x] 1.5 After a timed-out fake run, no stray child process remains (`ps`)
+- [x] 1.5 After a timed-out fake run, no stray child process remains (`ps`) — dcb6692
 
 ### Phase 2: Waiver format and CLI checks
 
@@ -589,12 +589,12 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [ ] 3.1 Repo validators pass, including new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 3.2 Tests and bundle unchanged: `npm test && npm run check:bundle`
+- [x] 3.1 Repo validators pass, including new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 3.2 Tests and bundle unchanged: `npm test && npm run check:bundle`
 
 #### Manual
 
-- [ ] 3.3 Re-read `skills/sdd-impl-review/SKILL.md` end to end. Steps 1–5, the report examples and the saved template agree on 7 dimensions and the Requirements table, and every relative link resolves
+- [x] 3.3 Re-read `skills/sdd-impl-review/SKILL.md` end to end. Steps 1–5, the report examples and the saved template agree on 7 dimensions and the Requirements table, and every relative link resolves
 - [ ] 3.4 Run `/sdd-impl-review` by hand on a copy of `fixtures/scenarios/review-blocks-missed-must-have/workspace` once Phase 5 has written it, or on a scratch change. It prints REJECTED and names the missing ID. Waiving it in triage writes a valid line, and a re-run approves it
 
 ### Phase 4: Unattended review, CI review and orchestration

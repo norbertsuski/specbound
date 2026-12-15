@@ -1,11 +1,11 @@
 ---
 name: sdd-impl-review
-description: Review implementation against plan for drift, dangerous decisions, and pattern compliance
+description: Review implementation against plan for drift, dangerous decisions, and pattern compliance, and check each traced requirement against code and tests - a must-have that is missing or unverified, and that no person waived, makes the review REJECTED. Use AFTER /sdd-implement, BEFORE /sdd-mr or /sdd-archive.
 ---
 
 # Implementation Review
 
-Compare actual implementation work against the original plan to catch drift, dangerous decisions, architecture violations, and pattern misuse before they compound.
+Compare actual implementation work against the original plan to catch drift, dangerous decisions, architecture violations, and pattern misuse before they compound. On a change that lists requirements (`../sdd-shape/references/requirement-tracing.md`), it also judges each listed requirement against the code and tests, and a must-have gap that no person accepted makes the review REJECTED.
 
 Two granularities:
 
@@ -28,6 +28,8 @@ This skill operates under the `CONTEXT_ROOT` handed to it (the resolved base); `
 5. No argument → enumerate `context/*/changes/*/change.md` (legacy cross-root search) and flat `$CONTEXT_ROOT/changes/*/change.md`; pick the most recently `updated` change with `status` in `{implementing, implemented, impl_reviewed}` and confirm via Ask the user:
 
 This skill receives a plan path or `<change-id> [phase N]` — it does NOT ask for the root/app; it is resolved from the path/glob above ("ask once, store it").
+
+When one of these questions can't be asked (no question tool, or a session that takes no answers, such as a headless `claude -p` run) or gets no answer, don't pick for the person: print the candidates (the matching roots, or the change you would have confirmed) with the command to rerun on one of them, such as `/sdd-impl-review <change-id>`, and STOP. A bare `<change-id>` or plan path with exactly one match asks nothing here.
 
 If the resolved plan path matches `context/*/archive/…` (legacy) or `$CONTEXT_ROOT/archive/…`, refuse: print "This change is archived. Reviews are not appended to archived plans." and STOP.
 
@@ -58,13 +60,21 @@ Create a task named "Implementation Review" with active form "Loading context"
 
 7. **Document check (specbound validate)**: follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for this change, phase-scoped or not. Keep its summary, or its "Skipped validating this change: …" sentence, for the report's "Document checks (specbound validate)" block (Step 4). It checks the change's documents (`change.md`, `plan.md`, requirement coverage), never the code. Its findings are not review findings: they don't count toward any dimension or the overall verdict, and they never block approval on their own. Ask nothing new because of them.
 
+8. **Listed requirements** (they feed the Requirements dimension in Steps 2 and 4). Read `change.md`'s frontmatter, then follow "Is the folder traced" and "Listed requirements" in `../sdd-shape/references/tracing-in-skills.md`; the format and its codes are in `../sdd-shape/references/requirement-tracing.md`. When the CLI ran in item 7, its findings for this change settle the same questions; use them. That is input to the Requirements dimension: the CLI's findings themselves still never count toward a dimension.
+
+   - **Does the gate apply?** It doesn't when the folder is untraced (no `tracing` key, or a value or date the contract doesn't accept), the change belongs to an untraced project, it has no `requirements` key (`change-exempt` when it was created on or before `tracing_since`, otherwise `requirements-missing`), its form is invalid, `project_slug` is missing or wrong, or the form is `requirements: none`. Then the Requirements dimension is `NOT CHECKED` with a one-line reason, such as `NOT CHECKED — the folder has not opted in to requirement tracing`, `NOT CHECKED — created before the folder opted in (change-exempt)` or, for `none`, `NOT CHECKED — requirements: none: <requirements_reason>`. Such a change is never blocked by this dimension: skip the rest of this item and Agent 3.
+   - **The list.** Otherwise build one entry per listed ID: the ID; its priority (a US is always a must-have, and so is an FR with no valid priority); its definition text, which is the definition line from the current PRD of the project that `project_slug` names (for a US, also the lines under its heading up to the next heading), or the FR line under `## Requirements` in `change.md` for `requirements: own` (an ID that the PRD doesn't define gets "no definition found in the current PRD"); its covering phases, from the plan's `**Covers**:` lines; and the reason in any `- Not covered: <ID>, because <reason>.` line in the plan. A `Not covered:` line is never a record: it is only the suggested reason that Step 5 offers the person.
+   - **Scope.** A full-plan review judges every listed ID. A phase-scoped review judges only the IDs that the reviewed phases' `**Covers**:` lines name. In it, an ID that a later, unreviewed phase also covers can be PARTIAL without a gap: show it as PARTIAL with "phase N also covers it", grade it like BUILT, and make no finding for it.
+   - **Records.** Read the person-written records under `## Waivers` in `change.md` as "Waivers" in `tracing-in-skills.md` says. When the CLI ran, a valid record is one with a `requirement-waived` or `requirement-checked` finding; take its name, date and reason from that line of `change.md`. A line with a `waiver-malformed`, `waiver-unknown` or `waiver-duplicate` finding counts as no record, and stays in the Document checks block. When the CLI did not run, add `Waiver records were read without the CLI: only lines that match the record pattern count.` right after the "Skipped validating this change: …" sentence, and read the section yourself: only a line that matches the contract's record pattern as a whole line, names a listed ID, and is that ID's only record counts. Each entry's record is then none, `waived` or `checked`, with name, date and reason.
+   - **Keep records apart.** The records are applied in the main context in Step 4, after Agent 3 has judged. Never pass them, the `## Waivers` section or the `Not covered:` reasons to a sub-agent; from `change.md` a sub-agent gets only the definition lines of an `own` list.
+
 Don't pre-read every changed file into the main context — let the sub-agents read what they need. Main context should carry the plan and the diff summary, not the full source of 20 files.
 
 ## Step 2: Parallel review via sub-agents
 
 Update the task's active form to "Gathering evidence"
 
-Launch **two** sub-agents simultaneously. Each gets targeted context — don't dump the full plan into both.
+Launch **three** sub-agents simultaneously (only Agents 1 and 2 when the Requirements dimension is `NOT CHECKED`). Each gets targeted context — don't dump the full plan into all of them.
 
 **Agent 1 — Plan Drift Detection** (`subagent_type: "general-purpose"`)
 
@@ -97,6 +107,19 @@ Instructions:
 
 Report each finding with: file, line number, category, severity (CRITICAL / WARNING / OBSERVATION), description, recommendation.
 
+**Agent 3 — Requirement Verification** (`subagent_type: "general-purpose"`)
+
+Give it: for each requirement Step 1 item 8 selected, its ID, priority and definition text, and the "Changes Required" text of its covering phases; the changed-file list; the project root. Never give it the `## Waivers` records, the plan's `Not covered:` reasons, a saved review or the Progress checkboxes: it judges the code as it is, before anyone's acceptance is known.
+
+Instructions: for each requirement, decide from the code and tests whether the project now does what the definition says. The plan text and the changed files only show where to start looking; search the rest of the project too, since existing code can meet a requirement. A plan checkbox, a commit message or a comment is never evidence. Judge every part of the definition: when one part is missing, the requirement is PARTIAL, not BUILT. Give exactly one verdict per ID:
+
+- **BUILT**: the behaviour exists AND a test or automated check exercises it. Cite both: the code as `file:line`, and the test or check as `file:line`. In a prose or skill repo, where the deliverable is Markdown, cite the code as file and section heading, and the check as a validator guard line, a test, or a sample that a test runs.
+- **PARTIAL**: some of it exists. Cite what exists and say what is missing.
+- **MISSING**: nothing in the project does it. Say where you looked.
+- **NOT VERIFIED**: code exists but no test or check exercises it, or you can't tell. Cite what you found and say what you could not verify.
+
+Return one entry per ID, in the list's order: `{id, verdict, code_evidence, test_evidence, note}`. Write `none` in an evidence field that has nothing; every verdict either cites evidence or says "not verified" in its note.
+
 ## Step 3: Verify success criteria
 
 Update the task's active form to "Verifying success criteria"
@@ -116,7 +139,7 @@ Each finding has:
 - **ID**: F1, F2, F3…
 - **Severity**: CRITICAL / WARNING / OBSERVATION (how bad if ignored)
 - **Impact**: LOW / MEDIUM / HIGH (how much focus the decision needs)
-- **Dimension**: Plan Adherence / Scope Discipline / Safety & Quality / Architecture / Pattern Consistency / Success Criteria
+- **Dimension**: Plan Adherence / Scope Discipline / Safety & Quality / Architecture / Pattern Consistency / Success Criteria / Requirements
 - **Title**: one line
 - **Location**: `file:line` (or "N/A" for missing items)
 - **Detail**: what's wrong with evidence — plan vs. actual, or code vs. expected
@@ -146,9 +169,22 @@ Default to **one** fix. Only offer two when there's a genuine tradeoff a smart r
 
 When offering two options, mark exactly one `⭐ Recommended`.
 
+### Requirement verdicts and records
+
+Skip this when the Requirements dimension is `NOT CHECKED`. Otherwise, in the main context, after Agent 3 returns, apply these in order: the verdict first, then the record.
+
+1. **Evidence rule.** A BUILT verdict without both a code citation and a test citation becomes NOT VERIFIED, with the note "downgraded: no test evidence" (or "no code evidence").
+2. **Records.** Now look up each ID's record from Step 1 item 8. A record never changes the verdict; it decides whether a gap is covered:
+   - a `waived` record covers MISSING, PARTIAL and NOT VERIFIED;
+   - a `checked` record covers only NOT VERIFIED. Against MISSING or PARTIAL it covers nothing, and the Record column shows the conflict, such as `checked by Ann Lee on 2026-12-15 — conflict: review found MISSING`;
+   - a record on a BUILT requirement is shown and has nothing to cover.
+3. **Gaps.** A requirement that is not BUILT is a gap (except a phase-scoped PARTIAL that Step 1 item 8 grades like BUILT). A must-have gap with no covering record is a **missed must-have**.
+
+Each missed must-have is its own CRITICAL finding with Dimension Requirements, titled `<ID> — <verdict>: <short name>`, such as `FR-002 — MISSING: export to CSV`. Its Location is the code evidence, or N/A. Its Detail gives the definition, what exists and what is missing, with the evidence. Its fix is "Build it now" (one line saying what to build); Step 5 adds the waive and checked options. Uncovered nice-to-have gaps share one WARNING finding that names their IDs. A covered gap gets no finding; the Requirements table shows it.
+
 ### Dimension verdicts
 
-PASS / WARNING / FAIL per dimension:
+PASS / WARNING / FAIL per dimension (and `NOT CHECKED`, for Requirements only):
 
 - **Plan Adherence** — planned changes implemented as described? FAIL on MISSING or major DRIFT.
 - **Scope Discipline** — "not doing" boundaries respected? WARNING if EXTRA changes exist but are benign.
@@ -156,16 +192,21 @@ PASS / WARNING / FAIL per dimension:
 - **Architecture** — module boundaries, dependency direction, abstraction justification. FAIL on violations.
 - **Pattern Consistency** — follows existing conventions. WARNING on minor inconsistencies.
 - **Success Criteria** — automated checks pass, manual checks addressed. FAIL on automated failures.
+- **Requirements** — each listed requirement is built and tested, or a person accepted the gap. FAIL on any missed must-have (a must-have that is MISSING, PARTIAL or NOT VERIFIED with no covering record). WARNING when the only gaps are nice-to-haves or covered must-haves. PASS when every judged requirement is BUILT. `NOT CHECKED`, with its reason from Step 1 item 8, when the change has no list.
 
 ### Overall verdict
 
 - **APPROVED** — all PASS, or PASS with ≤2 minor warnings
 - **NEEDS ATTENTION** — multiple warnings or 1 non-critical FAIL
-- **REJECTED** — any critical FAIL (security, major drift, data safety, failing tests)
+- **REJECTED** — any critical FAIL (security, major drift, data safety, failing tests), or a Requirements FAIL
 
-Sort findings by severity: CRITICAL → WARNING → OBSERVATION. Cap at 10 — consolidate related findings if more.
+Any Requirements FAIL makes the overall verdict REJECTED, whatever the other dimensions say. A Requirements WARNING counts as one minor warning. `NOT CHECKED` counts as neither: it never blocks and never lowers the verdict.
 
-The "Document checks (specbound validate)" block from Step 1 goes under the verdict line, in the console report and in the saved report. It lists the CLI's errors, then warnings, as `<code> <id> — <file>: <message>` (no `<id>` when the finding has none), or one line when there are none, then the `note` (a pass is about the documents, never about the code), or the "Skipped validating this change: …" sentence. It never changes the verdict.
+Sort findings by severity: CRITICAL → WARNING → OBSERVATION. Cap at 10 — consolidate related findings if more, but never merge or drop a missed-must-have finding: each keeps its own ID and finding.
+
+The "Document checks (specbound validate)" block from Step 1 goes under the verdict line, in the console report and in the saved report. It lists the CLI's errors, then warnings, as `<code> <id> — <file>: <message>` (no `<id>` when the finding has none), or one line when there are none, then the `note` (a pass is about the documents, never about the code), or the "Skipped validating this change: …" sentence. It never changes the verdict. The gate is the Requirements dimension, not these findings: a `plan-gap` or `waiver-*` finding never makes the review REJECTED by itself, and a CLI pass never makes Requirements PASS.
+
+The Requirements section follows the verdict line, before the Document checks block, in the console report and (as `## Requirements`) in the saved report. It has one row per judged requirement, `ID | Priority | Verdict | Evidence | Record`: Evidence holds the code and test citations, or what is missing; Record is `none`, or the record's kind, name, date and reason (and any conflict). Below the table, list the missed must-haves by ID, or say there are none. When the dimension is `NOT CHECKED`, the section is one line with the reason. In the console report, also print `► Missed must-haves: <IDs>` right under the `► Overall:` line when there are any.
 
 ### Report format
 
@@ -184,8 +225,18 @@ Plain text, box-drawing. PASS dimensions appear only in the verdicts table, neve
   Architecture          PASS    ✅
   Pattern Consistency   WARNING ⚠️   (1 finding)
   Success Criteria      PASS    ✅
+  Requirements          FAIL    ❌   (2 findings)
 
-  ► Overall: NEEDS ATTENTION
+  ► Overall: REJECTED
+  ► Missed must-haves: FR-002
+
+  Requirements (sdd-core):
+    ID      Priority      Verdict       Evidence                                  Record
+    FR-001  must-have     BUILT         src/export.ts:12; test/export.test.ts:8   none
+    FR-002  must-have     MISSING       no CSV writer in src/ or test/            none
+    FR-003  nice-to-have  NOT VERIFIED  src/export.ts:40; no test                 none
+    US-01   must-have     NOT VERIFIED  src/export.ts:30; no test                 checked by Ann Lee on 2026-12-15: ran the export by hand
+    Missed must-haves: FR-002
 
   Document checks (specbound validate) — not part of the verdict:
     warning  progress-drift — changes/<change-id>/change.md: status is implementing, but every step of the plan's Progress is done; it should be implemented.
@@ -214,11 +265,28 @@ Plain text, box-drawing. PASS dimensions appear only in the verdicts table, neve
       Confidence: HIGH — identical pattern used elsewhere in this repo.
       Blind spot: None significant.
 
+  ···
+
+  F2 — FR-002 — MISSING: export to CSV
+  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    Severity:  ❌ CRITICAL
+    Impact:    🔎 MEDIUM — real tradeoff; pause to reason through it
+    Dimension: Requirements
+    Location:  N/A
+
+    Detail:
+    FR-002 (must-have): "User can export the report as CSV." The plan's
+    Phase 2 covers it, but no code writes CSV and no test exercises it.
+    No record under ## Waivers in change.md.
+
+    Fix: Build it now — add a CSV writer to src/export.ts and a test
+         in test/export.test.ts. Triage also offers "Waive with a reason".
+
 ═══════════════════════════════════════════════════════════
   WARNING FINDINGS ⚠️
 ═══════════════════════════════════════════════════════════
 
-  F2 — Unplanned /api/status endpoint
+  F3 — Unplanned /api/status endpoint
   ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
     Severity:  ⚠️ WARNING
     Impact:    🔬 HIGH — architectural stakes; think carefully before deciding
@@ -246,7 +314,22 @@ Plain text, box-drawing. PASS dimensions appear only in the verdicts table, neve
 
   ···
 
-  F3 — camelCase vs. snake_case
+  F4 — FR-003 — NOT VERIFIED: export progress bar
+  ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+    Severity:  ⚠️ WARNING
+    Impact:    🏃 LOW — quick decision; fix is obvious and narrowly scoped
+    Dimension: Requirements
+    Location:  src/export.ts:40
+
+    Detail:
+    FR-003 (nice-to-have): the progress bar exists, but no test
+    exercises it.
+
+    Fix: Add a test for the progress bar in test/export.test.ts.
+
+  ···
+
+  F5 — camelCase vs. snake_case
   ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
     Severity:  ⚠️ WARNING
     Impact:    🏃 LOW — quick decision; fix is obvious and narrowly scoped
@@ -309,6 +392,20 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md` (or `$CONTEXT
 | Architecture        | PASS/WARNING/FAIL |
 | Pattern Consistency | PASS/WARNING/FAIL |
 | Success Criteria    | PASS/WARNING/FAIL |
+| Requirements        | PASS/WARNING/FAIL/NOT CHECKED |
+
+## Requirements
+
+[When the dimension is NOT CHECKED, only this line: `NOT CHECKED — <reason>`. Otherwise a table, one row per judged requirement; write `\|` for a `|` inside a cell.]
+
+| ID     | Priority     | Verdict      | Evidence                                              | Record                                                          |
+| ------ | ------------ | ------------ | ----------------------------------------------------- | --------------------------------------------------------------- |
+| FR-001 | must-have    | BUILT        | code: src/export.ts:12; test: test/export.test.ts:8   | none                                                            |
+| FR-002 | must-have    | MISSING      | no CSV writer in src/ or test/                        | none                                                            |
+| FR-003 | nice-to-have | NOT VERIFIED | code: src/export.ts:40; test: none                    | none                                                            |
+| US-01  | must-have    | NOT VERIFIED | code: src/export.ts:30; test: none                    | checked by Ann Lee on 2026-12-15: ran the export by hand        |
+
+Missed must-haves: FR-002
 
 ## Document checks (specbound validate)
 
@@ -330,7 +427,17 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md` (or `$CONTEXT
   - Blind spot: None significant.
 - **Decision**: PENDING
 
-### F2 — Unplanned /api/status endpoint
+### F2 — FR-002 — MISSING: export to CSV
+
+- **Severity**: ❌ CRITICAL
+- **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
+- **Dimension**: Requirements
+- **Location**: N/A
+- **Detail**: FR-002 (must-have): "User can export the report as CSV." Phase 2 covers it, but no code writes CSV and no test exercises it. No record under `## Waivers`.
+- **Fix**: Build it now — add a CSV writer to src/export.ts and a test in test/export.test.ts.
+- **Decision**: PENDING
+
+### F3 — Unplanned /api/status endpoint
 
 - **Severity**: ⚠️ WARNING
 - **Impact**: 🔬 HIGH — architectural stakes; think carefully before deciding
@@ -349,7 +456,17 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md` (or `$CONTEXT
   - Blind spot: Haven't checked for callers.
 - **Decision**: PENDING
 
-### F3 — camelCase vs. snake_case
+### F4 — FR-003 — NOT VERIFIED: export progress bar
+
+- **Severity**: ⚠️ WARNING
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Requirements
+- **Location**: src/export.ts:40
+- **Detail**: FR-003 (nice-to-have): the progress bar exists, but no test exercises it.
+- **Fix**: Add a test for the progress bar in test/export.test.ts.
+- **Decision**: PENDING
+
+### F5 — camelCase vs. snake_case
 
 - **Severity**: ⚠️ WARNING
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
@@ -360,10 +477,14 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md` (or `$CONTEXT
 - **Decision**: PENDING
 ```
 
-The `<!-- IMPL-REVIEW-REPORT -->` marker and `Decision: PENDING` fields enable resume mode.
+The `<!-- IMPL-REVIEW-REPORT -->` marker and `Decision: PENDING` fields enable resume mode. Triage sets `Decision:` to FIXED, SKIPPED, ACCEPTED, DISMISSED, `ACCEPTED-AS-RULE: <rule title>`, WAIVED or CHECKED (the last two only for Requirements findings, Step 5).
 
 "Save & triage later" → save, print the path, remind them to run `/sdd-impl-review <saved-report-path>`.
 "Triage" → proceed to Step 5.
+
+### When no one answers
+
+When the "How would you like to proceed?" question can't be asked (no question tool, or a session that takes no answers, such as a headless `claude -p` run) or gets no answer, act exactly as "Save report only": save the report, write the freshness snapshot when the scope allows (as above; a REJECTED verdict is recorded as such), and finish. End the output with the `► Overall:` line and, when there are any, the `► Missed must-haves:` line with their IDs. In this path never triage, never edit code or the plan, and never write a `## Waivers` record: only a person's answer in this session can accept a gap. An interactive session asks the question as before.
 
 ## Step 5: Interactive triage
 
@@ -413,6 +534,23 @@ options:
 multiSelect: false
 ```
 
+**Requirements findings** (Dimension Requirements) get their own options instead of the two blocks above. Offer "Record as checked" only when the verdict is NOT VERIFIED:
+
+```
+question: "F[N] — [ID] — [verdict]: [short name]\n\nSeverity: [sev icon] [SEV]\nPriority: [must-have/nice-to-have]\nDefinition: [definition text]\n\nEvidence: [code and test citations, or what is missing]\n\nA missed must-have keeps the review REJECTED until it is built, or until you accept the gap."
+header: "Finding [current] of [total remaining]"
+options:
+  - label: "Build it now"
+    description: "[Fix one-liner]"
+  - label: "Waive with a reason"
+    description: "Accept the gap. Your reason and name go under ## Waivers in change.md."
+  - label: "Record as checked"
+    description: "You verified it by hand. Say how; it goes under ## Waivers in change.md."
+  - label: "Skip"
+    description: "Leave it. A must-have stays blocking."
+multiSelect: false
+```
+
 **Handling responses:**
 
 - **Apply Fix A/B / Fix now**: show the exact before/after code change. Ask for confirmation ("Apply this?"), then perform the edit. Mark FIXED (record which option, e.g. "Fixed via Fix A").
@@ -428,12 +566,16 @@ multiSelect: false
 
   The pre-fill-then-confirm flow is the load-bearing UX detail; the user must see the full proposed entry with the pre-filled Context/Problem and have a chance to edit Rule and Applies-to before append. After the append succeeds, **always** ask a follow-up via Ask the user: "Lesson saved. Also apply the fix to the current code?" with options "Yes — fix now" / "No — lesson only". **Never skip this question or decide on the user's behalf** — whether the fix is trivial, out of scope, or spans many files, the decision belongs to the user. If yes: show the before/after code change, perform the edit, mark `FIXED + ACCEPTED-AS-RULE: <rule title>`. If no: mark `ACCEPTED-AS-RULE: <rule title>` (finding stays unfixed, rule is recorded for future work).
 
-- **Skip** → SKIPPED. Move on, don't argue.
-- **Other (free text)**: interpret the user's intent. Common intents: "fix differently" (especially in dual-fix context) → Ask the user for the preferred approach, perform the edit, mark FIXED; "accept risk" → mark ACCEPTED with the user's justification; "dismiss"/"disagree" → mark DISMISSED.
+- **Build it now** (Requirements): the "Fix now" flow above: show the change, confirm, edit, mark FIXED.
+- **Waive with a reason**: ask for the reason in the person's own words. When the plan has a `Not covered:` line for this ID, offer its reason as the suggested answer for them to confirm or edit; never use it without their answer. Then take the name from `git config user.name` and ask them to confirm it, or to type it when that is empty. Show the exact line before writing it, write the record (below) and mark `WAIVED`.
+- **Record as checked** (NOT VERIFIED only): ask how they checked it, in their own words, and take and confirm the name the same way. Show the line, write the record and mark `CHECKED`. For a finding that names several nice-to-have IDs, ask for the decision and the reason per ID, and write one record per ID.
+- **Writing a record**: the line follows the record pattern in "Waivers" in `../sdd-shape/references/requirement-tracing.md` exactly: `- <ID>: waived by <name> on <today>: <reason>` or `- <ID>: checked by <name> on <today>: <reason>`, on one line (join a multi-line answer with spaces), at the very start of the line, with a non-empty name and reason. Append it to `## Waivers` in `change.md`, creating that section after `## Notes` (at the end of the file when there is no `## Notes`), as "Waivers" in `../sdd-shape/references/tracing-in-skills.md` says. When the ID already has a record (for example a `checked` record against a MISSING verdict), show it and replace that line, since two records for one ID count as none. In the same edit set `status: implemented` and `updated: <today>` in `change.md`'s frontmatter. Never write a record without the person's answer in this session: not from the plan's `Not covered:` line, a saved report, an earlier session or your own judgment, and never in an unattended run.
+- **Skip** → SKIPPED. Move on, don't argue. A skipped missed must-have keeps the verdict REJECTED.
+- **Other (free text)**: interpret the user's intent. Common intents: "fix differently" (especially in dual-fix context) → Ask the user for the preferred approach, perform the edit, mark FIXED; "accept risk" → mark ACCEPTED with the user's justification; "dismiss"/"disagree" → mark DISMISSED. For a Requirements finding, an intent to accept or dismiss the gap goes to the "Waive with a reason" flow instead: ACCEPTED or DISMISSED never covers a requirement gap, only a record does.
 
 After each decision, if working from a saved file, update its `Decision:` field.
 
-**Freshness after triage edits:** the saved review records what was inspected, while the canonical snapshot records whether it still matches current code/plan. If any triage decision edits implementation code **or the plan it was reviewed against**, immediately set `change.md.status: implemented` and `updated: <today>` (snapshot fields may remain as ignored audit history). The review file is stale; require a fresh full review before MR/archive/dependents. Decisions that only ACCEPT/SKIP/DISMISS without editing leave an existing full-review snapshot current once every PENDING decision is resolved; a phase-only report never creates one. A REJECTED verdict still requires a fresh review even when all findings were fixed.
+**Freshness after triage edits:** the saved review records what was inspected, while the canonical snapshot records whether it still matches current code/plan. If any triage decision edits implementation code **or the plan it was reviewed against**, or writes a `## Waivers` record, immediately set `change.md.status: implemented` and `updated: <today>` (snapshot fields may remain as ignored audit history). A record needs this too because `change.md` is outside the fingerprint: the saved verdict was reached without the record, and only the next full review counts it. The review file is stale; require a fresh full review before MR/archive/dependents. Decisions that only ACCEPT/SKIP/DISMISS without editing leave an existing full-review snapshot current once every PENDING decision is resolved; a phase-only report never creates one. A REJECTED verdict still requires a fresh review even when all findings were fixed, waived or checked.
 
 ### Summary
 
@@ -446,17 +588,19 @@ After each decision, if working from a saved file, update its `Decision:` field.
   Rule:      F3 (+ fixed)     (1)
   Skipped:   F4               (1)
   Accepted:  F5               (1)
+  Waived:    F6 (FR-004)      (1)
+  Checked:   F7 (US-02)       (1)
 
 ═══════════════════════════════════════════════════════════
 ```
 
 If there's a saved report, update it with final decisions. Mark the review task completed.
 
-If freshness was invalidated by a triage edit, append: `Verification is stale after fixes; change.md is implemented and requires a fresh full review.` Do not call the change reviewed until that new pass writes a current disposition.
+If freshness was invalidated by a triage edit or a record, append: `Verification is stale after fixes; change.md is implemented and requires a fresh full review.` When the verdict was REJECTED, also say that it stays REJECTED until a fresh `/sdd-impl-review <change-id>` runs, and name any missed must-have that was skipped. Do not call the change reviewed until that new pass writes a current disposition.
 
 ## Notes
 
-- This is a **review** skill. Default to analyzing and reporting — only make edits during triage when the user explicitly chooses "Apply Fix" or "Fix differently" for a specific finding.
+- This is a **review** skill. Default to analyzing and reporting — only make edits during triage when the user explicitly chooses "Apply Fix", "Fix differently" or "Build it now" for a specific finding, or answers "Waive with a reason" or "Record as checked" (the only way a `## Waivers` record is written).
 - Be specific. "src/auth/handler.ts:42 — SQL query built with string concatenation, vulnerable to injection" — not "there might be a security issue somewhere".
 - Don't flag style preferences unless they matter. If the code works and follows the plan, minor style differences from existing code are observations, not warnings.
 - If the plan itself was flawed (e.g., planned an insecure approach), flag it — this review catches plan issues too.

@@ -484,6 +484,30 @@ for skill in sdd-plan sdd-plan-review sdd-impl-review; do
     || err "$file must link ../sdd-cli/references/running-the-cli.md, follow 'Running \`validate\` for one change' and print 'Skipped validating this change' (FR-016)"
 done
 
+# --- 19. /sdd-impl-review gates on missed must-haves (FR-005, FR-006) -----
+# The review judges each listed requirement, blocks on an unaccepted must-have gap,
+# and only a person's answer writes a ## Waivers record (requirement-tracing.md).
+IMPL_REVIEW=skills/sdd-impl-review/SKILL.md
+grep -qF '## Waivers' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review reads and writes records under ## Waivers" \
+  || err "$IMPL_REVIEW does not mention ## Waivers (the person-written records of requirement-tracing.md)"
+grep -qF -- '- **Requirements** — ' "$IMPL_REVIEW" \
+  && grep -qF '| Requirements        | PASS/WARNING/FAIL/NOT CHECKED |' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review grades a Requirements dimension in its report and saved report" \
+  || err "$IMPL_REVIEW lacks the '- **Requirements** — ' dimension or its row in the saved report's Verdicts table"
+grep -qF 'Any Requirements FAIL makes the overall verdict REJECTED' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review makes a Requirements FAIL REJECTED" \
+  || err "$IMPL_REVIEW must say 'Any Requirements FAIL makes the overall verdict REJECTED'"
+grep -qF 'NOT CHECKED' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review shows NOT CHECKED for a change without a requirement list" \
+  || err "$IMPL_REVIEW has no NOT CHECKED verdict for changes without a requirement list"
+grep -qF "Never write a record without the person's answer in this session" "$IMPL_REVIEW" \
+  && ok "sdd-impl-review writes a waiver record only from the person's answer" \
+  || err "$IMPL_REVIEW must say \"Never write a record without the person's answer in this session\""
+grep -qF '### When no one answers' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review saves the report and stops when no one answers" \
+  || err "$IMPL_REVIEW lacks the '### When no one answers' section (save the report, write no record)"
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "validate-structure: ALL CHECKS PASSED"
