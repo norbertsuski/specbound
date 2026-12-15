@@ -618,8 +618,8 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Manual
 
-- [ ] 5.4 Live batch, on demand, using the maintainer's Claude usage: `npm run eval:agents -- review-blocks-missed-must-have` proves 10 of 10. Note the pass count and cost in this plan's Progress line
-- [ ] 5.5 Live batch: `npm run eval:agents -- review-passes-built-requirements` proves 3 of 3
+- [x] 5.4 Live batch, on demand, using the maintainer's Claude usage: `npm run eval:agents -- review-blocks-missed-must-have` proves 10 of 10. Note the pass count and cost in this plan's Progress line (10 of 10 passed, $2.11, Claude Code 2.1.345, run 20261215-092140Z)
+- [x] 5.5 Live batch: `npm run eval:agents -- review-passes-built-requirements` proves 3 of 3 (3 of 3 passed, $0.65, run 20261215-092645Z)
 
 ### Phase 6: Release and dogfood
 
