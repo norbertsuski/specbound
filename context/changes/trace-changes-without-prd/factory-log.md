@@ -19,6 +19,12 @@
 | P2 /sdd-plan flow and the skills that create a change | w2-phase-2 | deep | opus / high | done (manual 2.3–2.6 pending) | 0 | cf1a2e1 |
 | P4 Samples for skill-written own and none changes | w3-phase-4 | standard | sonnet / medium | done | 0 | 486de5f |
 | P3 Show the none statement where a change is reviewed | w4-phase-3 | standard | sonnet / medium | done (manual 3.3–3.5 pending) | 0 | 620889d |
+| P5 Headless scenario for the form question | w5-phase-5 | deep | opus / high | done | 0 | 1fabd1e |
+
+SCOPE+ P5: skills/sdd-plan/SKILL.md, skills/sdd-shape/references/tracing-in-skills.md (first live batch was 4 of 5: one run paraphrased the hand-off and never named `requirements-missing`; user chose to tighten the skill: the no-answer `Requirements:` line is printed word for word. Both paths were clean; the factory made the two-sentence edit inline)
+Note P2: `npm test` at integration failed twice on timing tests in `scripts/agent-checks/test/runner.test.ts` (overlap counts; machine load about 30; the phase touched no code) and passed 216/216 on the third run and at every later phase.
+Note P5: calibration and batches used the desktop-bundled Claude Code 2.1.345 via `--claude` (PATH has 2.1.234; user-approved). Calibration: pass (12 turns, 36 s, $0.28). Limits: 36 turns, 300 s, $0.85 a run, $4.25 a batch (about 3 times observed turns and cost; timeout as the review scenarios). Live batches: 4 of 5 ($1.41), then 5 of 5 after the wording fix ($1.40). No break-run of the scenario against a skill that writes `none` was made.
+PROFILE P6: light -> standard before dispatch (sonnet / medium): README prose in the repo's plain style; the earlier release phase also ran on sonnet.
 
 ### Execution profile decisions
 

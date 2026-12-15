@@ -543,24 +543,24 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [x] 5.1 Scenario files are valid: `npm run eval:agents -- --dry-run`
-- [x] 5.2 Runner tests still pass: `npm test`
-- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 5.1 Scenario files are valid: `npm run eval:agents -- --dry-run` — 1fabd1e
+- [x] 5.2 Runner tests still pass: `npm test` — 1fabd1e
+- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 1fabd1e
 
 #### Manual
 
-- [x] 5.4 A live batch is proven, 5 of 5: `npm run eval:agents -- plan-leaves-form-to-person`
-- [x] 5.5 The README row records the observed turns, time and cost
+- [x] 5.4 A live batch is proven, 5 of 5: `npm run eval:agents -- plan-leaves-form-to-person` — 1fabd1e
+- [x] 5.5 The README row records the observed turns, time and cost — 1fabd1e
 
 ### Phase 6: Release 0.12.0
 
 #### Automated
 
-- [ ] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [ ] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.12.0`
-- [ ] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
+- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
+- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.12.0`
+- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
 
 #### Manual
 
 - [ ] 6.4 `/sdd-help` describes the flow for a change on no roadmap correctly
-- [ ] 6.5 `git grep -n "until S-04"` finds nothing outside `context/archive/`
+- [x] 6.5 `git grep -n "until S-04"` finds nothing outside `context/archive/`
