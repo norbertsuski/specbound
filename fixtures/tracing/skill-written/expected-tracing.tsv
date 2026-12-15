@@ -1,3 +1,5 @@
 result	pass
 info	change-no-behaviour	changes/recipe-storage/change.md	-
+info	change-no-behaviour	changes/tidy-readme/change.md	-
 info	item-not-started	foundation/recipes/roadmap.md	S-02
+warning	plan-gap	changes/fix-empty-title/plan.md	FR-002

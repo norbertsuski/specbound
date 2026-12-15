@@ -502,8 +502,8 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [x] 2.1 Repo validators pass with the new guard: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 2.2 Relative links in the edited skills resolve: `bash scripts/validate-structure.sh`
+- [x] 2.1 Repo validators pass with the new guard: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — cf1a2e1
+- [x] 2.2 Relative links in the edited skills resolve: `bash scripts/validate-structure.sh` — cf1a2e1
 
 #### Manual
 
@@ -529,15 +529,15 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [ ] 4.1 Every tracing sample, including the extended `skill-written`, gives its expected result: `npm test`
-- [ ] 4.2 Typecheck passes: `npm run typecheck`
-- [ ] 4.3 Bundle matches source: `npm run check:bundle`
-- [ ] 4.4 Offline guard passes: `npm run check:offline`
-- [ ] 4.5 No real marker was committed: `bash scripts/validate-structure.sh`
+- [x] 4.1 Every tracing sample, including the extended `skill-written`, gives its expected result: `npm test`
+- [x] 4.2 Typecheck passes: `npm run typecheck`
+- [x] 4.3 Bundle matches source: `npm run check:bundle`
+- [x] 4.4 Offline guard passes: `npm run check:offline`
+- [x] 4.5 No real marker was committed: `bash scripts/validate-structure.sh`
 
 #### Manual
 
-- [ ] 4.6 The two sample `change.md` files match the "Writing" rules of "Changes on no roadmap"
+- [x] 4.6 The two sample `change.md` files match the "Writing" rules of "Changes on no roadmap"
 
 ### Phase 5: Headless scenario for the form question
 

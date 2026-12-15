@@ -16,6 +16,7 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 Authoring procedure in the shared contract | w1-phase-1 | deep | opus / high | done | 0 | 31c1722 |
+| P2 /sdd-plan flow and the skills that create a change | w2-phase-2 | deep | opus / high | done (manual 2.3–2.6 pending) | 0 | cf1a2e1 |
 
 ### Execution profile decisions
 
