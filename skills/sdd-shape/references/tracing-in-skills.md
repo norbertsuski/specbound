@@ -123,9 +123,12 @@ first one counts, and act on what it holds:
   when there are no keys to write, say nothing. This also gives a list to a change
   created before the opt-in date, because planning it again is the time to add one.
 - **`own` with at least one FR line under `## Requirements`, or `none` with a reason
-  and no `project_slug`:** a person chose this form. Keep it for now. Once the new
-  approach is agreed, follow "Re-planning a change that has a form" in "Changes on no
-  roadmap".
+  and no `project_slug`:** run "Find the roadmap item".
+  - The change is off-roadmap: a person chose this form. Keep it for now. Once the new
+    approach is agreed, follow "Re-planning a change that has a form" in "Changes on no
+    roadmap".
+  - A roadmap has the change, and the form is `own`: never change it, and say nothing.
+  - A roadmap has the change, and the form is `none`: act as the next case says.
 - **A list of IDs, or `none` with a reason and a `project_slug`:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -289,14 +292,15 @@ and the Change ID filled in:
 | `none` | `Requirements: none (<reason>)` |
 | No answer | `Requirements: no list, because no roadmap has <change-id> and no form was chosen. A tracing check reports this change (requirements-missing).` |
 
-A change created on or before `tracing_since` gets `change-exempt` from a check
-instead, so its no-answer line ends with `(change-exempt)` in place of
-`(requirements-missing)`.
+A change with no `requirements` key that was created on or before `tracing_since`
+gets `change-exempt` from a check instead, so its no-answer line ends with
+`(change-exempt)` in place of `(requirements-missing)`.
 
 ### Re-planning a change that has a form
 
-This applies to a change that "Backfill and drift" kept with `own`, or with `none` and
-no `project_slug`. Once the new approach is agreed, compare it with the form:
+This applies to an off-roadmap change that "Backfill and drift" kept with `own`, or
+with `none` and no `project_slug`. Once the new approach is agreed, compare it with
+the form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line
@@ -419,7 +423,8 @@ only says how the skills use it.
   `Not covered:` line, a review report, an earlier session), or in an unattended run,
   which stops instead.
 - **How to write one.** Append the record as one line to `## Waivers` in `change.md`,
-  dated today, and create the section after `## Notes` when there is none. In the same
+  dated today. When there is no such section, create it after `## Requirements` when
+  the change has one, and otherwise after `## Notes`. In the same
   edit, set `status: implemented` and `updated: <today>` in its frontmatter. The
   review that judged the change was made without the record, so this makes it stale,
   and the next full review counts the record.

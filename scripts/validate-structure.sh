@@ -329,7 +329,7 @@ if [[ -f "$TIS" ]]; then
   grep -qxF "## Changes on no roadmap" "$TIS" \
     && ok "tracing-in-skills.md has the Changes on no roadmap section" \
     || err "$TIS lacks the heading line \"## Changes on no roadmap\""
-  for phrase in "leave the change without a list" \
+  for phrase in "3. leave the change without a list" \
                 "Only a person's answer writes a form." \
                 "Without an answer, write neither form." \
                 "use your recommended options"; do
@@ -349,6 +349,10 @@ done
 grep -qF "Changes on no roadmap" skills/sdd-plan/SKILL.md \
   && ok "sdd-plan runs Changes on no roadmap" \
   || err "skills/sdd-plan/SKILL.md no longer names \"Changes on no roadmap\" (the form question for a change on no roadmap)"
+# The no-answer hand-off line is printed as written: the plan-leaves-form-to-person scenario reads it.
+grep -qF "print that line word for word" skills/sdd-plan/SKILL.md \
+  && ok "sdd-plan prints the no-answer Requirements line word for word" \
+  || err "skills/sdd-plan/SKILL.md no longer says \"print that line word for word\" (the no-answer hand-off line)"
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
     && ok "sdd-new change.md template has $field" \
@@ -360,7 +364,7 @@ grep -qE '^\*\*Covers\*\*: ' skills/sdd-plan/SKILL.md \
 grep -qF -- '- **Requirement coverage**' skills/sdd-plan-review/SKILL.md \
   && ok "sdd-plan-review checks requirement coverage" \
   || err "skills/sdd-plan-review/SKILL.md lacks the Requirement coverage check"
-# A `none` statement is shown where a change is reviewed (Phase 3 of trace-changes-without-prd).
+# A `none` statement is shown where a change is reviewed ("Changes on no roadmap" in tracing-in-skills.md).
 grep -qF 'change-no-behaviour' skills/sdd-cli/references/running-the-cli.md \
   && ok "running-the-cli.md keeps the change-no-behaviour exception" \
   || err "skills/sdd-cli/references/running-the-cli.md lost the change-no-behaviour exception (always mention it with its message)"

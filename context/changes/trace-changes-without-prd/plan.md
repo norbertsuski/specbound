@@ -556,11 +556,11 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.12.0`
-- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
+- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run` — f3f8af5
+- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.12.0` — f3f8af5
+- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context` — f3f8af5
 
 #### Manual
 
 - [ ] 6.4 `/sdd-help` describes the flow for a change on no roadmap correctly
-- [x] 6.5 `git grep -n "until S-04"` finds nothing outside `context/archive/`
+- [x] 6.5 `git grep -n "until S-04"` finds nothing outside `context/archive/` — f3f8af5

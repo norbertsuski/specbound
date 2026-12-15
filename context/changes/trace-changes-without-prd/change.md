@@ -1,7 +1,7 @@
 ---
 change_id: trace-changes-without-prd
 title: Support requirements in changes that have no PRD
-status: implementing
+status: implemented
 created: 2026-12-15
 updated: 2026-12-15
 archived_at: null

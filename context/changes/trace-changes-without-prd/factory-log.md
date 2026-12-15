@@ -20,6 +20,7 @@
 | P4 Samples for skill-written own and none changes | w3-phase-4 | standard | sonnet / medium | done | 0 | 486de5f |
 | P3 Show the none statement where a change is reviewed | w4-phase-3 | standard | sonnet / medium | done (manual 3.3–3.5 pending) | 0 | 620889d |
 | P5 Headless scenario for the form question | w5-phase-5 | deep | opus / high | done | 0 | 1fabd1e |
+| P6 Release 0.12.0 | w6-phase-6 | standard | sonnet / medium | done (manual 6.4 pending) | 0 | f3f8af5 |
 
 SCOPE+ P5: skills/sdd-plan/SKILL.md, skills/sdd-shape/references/tracing-in-skills.md (first live batch was 4 of 5: one run paraphrased the hand-off and never named `requirements-missing`; user chose to tighten the skill: the no-answer `Requirements:` line is printed word for word. Both paths were clean; the factory made the two-sentence edit inline)
 Note P2: `npm test` at integration failed twice on timing tests in `scripts/agent-checks/test/runner.test.ts` (overlap counts; machine load about 30; the phase touched no code) and passed 216/216 on the third run and at every later phase.
