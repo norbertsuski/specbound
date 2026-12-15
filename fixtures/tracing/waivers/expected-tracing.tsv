@@ -1,0 +1,10 @@
+result	fail
+error	waiver-duplicate	changes/export-invoices/change.md	US-01
+error	waiver-malformed	changes/export-invoices/change.md	-
+error	waiver-malformed	changes/export-invoices/change.md	FR-001
+error	waiver-malformed	changes/export-invoices/change.md	FR-002
+error	waiver-malformed	changes/export-invoices/change.md	FR-003
+error	waiver-malformed	changes/export-invoices/change.md	FR-004
+error	waiver-unknown	changes/export-invoices/change.md	FR-009
+error	waiver-unknown	changes/invoice-storage/change.md	FR-001
+info	change-no-behaviour	changes/invoice-storage/change.md	-

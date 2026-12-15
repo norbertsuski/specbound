@@ -60,6 +60,12 @@ A phase without the line covers no requirement.
 Each change is judged separately, because several roadmap items can share a requirement.
 a change is active for an item when it has the item's Change ID and belongs to the item's project.
 \`change-gap\` and \`plan-gap\` are errors for a must-have and warnings for a nice-to-have.
+\`plan-gap\` for an ID with a valid \`waived\` record is a warning, whatever the priority.
+The section is read only for a change that reaches step 6 of "Order of checks".
+Every list item in the section must be a record.
+^- (<FR or US ID>): (waived|checked) by (<name>) on (<YYYY-MM-DD>): (<reason>)$
+None of that ID's records counts.
+The form \`none\` lists nothing, so every record in such a change is unknown.
 \`fail\`: there is at least one error.
 \`not-checked\`: the folder has no traced project and no change with the form \`own\`.
 It never means that the code is done.

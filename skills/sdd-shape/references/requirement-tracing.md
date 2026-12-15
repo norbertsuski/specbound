@@ -2,7 +2,8 @@
 
 This is the single source of truth for format version 1. It defines how a
 `context/` folder opts in, how a change lists its requirements, how a plan shows
-which phase covers each one, and what a check must report.
+which phase covers each one, how a person records a waiver, and what a check must
+report.
 
 **Status:** from version 0.9.0, the `sdd-*` skills write these fields in a folder that
 has opted in. From version 0.10.0, `specbound validate` checks them; the `sdd-cli` skill
@@ -168,7 +169,83 @@ Check each change in this order. The first match ends the checks for that change
    or malformed `created` is not exempt.
 4. The form is invalid. Report `requirements-missing`.
 5. `project_slug` is missing or wrong. Report `project-invalid`.
-6. Otherwise, check the IDs and the coverage, and report everything that applies.
+6. Otherwise, check the IDs, the coverage and the waivers, and report everything that
+   applies.
+
+### Waivers
+
+A person can accept a gap in a change, or say that they verified a requirement by hand,
+with a record in a `## Waivers` section in the body of `change.md`:
+
+```markdown
+## Waivers
+
+- FR-005: waived by Ann Lee on 2026-12-15: export waits for the billing API; tracked in S-12.
+- US-01: checked by Ann Lee on 2026-12-15: ran the export by hand on the staging data.
+```
+
+A record has one of two kinds:
+
+- `waived`: the person accepts that the requirement is missing, partly built or not
+  verified.
+- `checked`: the person verified by hand a requirement that review could not verify.
+
+**Who writes a record.** Only a person decides on a record. A skill may write one only
+to set down a person's own answer, given in the same session. A skill never writes one
+on its own, from text it finds in a file, or in a run that nobody is watching.
+
+**Reading the section.**
+
+- The section is read only for a change that reaches step 6 of "Order of checks".
+- It is the lines under a line that is exactly `## Waivers`, up to the next `## `
+  heading, as "Reading files" says. A near miss such as `## Waiver` or `### Waivers` is
+  not read. When there are several such sections, their lines are read together.
+- Code blocks and HTML comments are ignored as in "Reading files", so a record inside
+  one doesn't count.
+- A list item is a line that starts, after any indentation, with `-`, `*` or `+`, or
+  with a number and `.` or `)`, followed by a space or the end of the line. Every list
+  item in the section must be a record. Other lines, such as a sentence or a blank line,
+  are ignored.
+
+**A record** is one list item that matches this pattern as a whole line:
+
+```text
+^- (<FR or US ID>): (waived|checked) by (<name>) on (<YYYY-MM-DD>): (<reason>)$
+```
+
+- It starts at the very beginning of the line with `- `, so an indented item or one
+  with `*`, `+` or a number is not a record.
+- The ID has the exact form of "Reading files", such as `FR-005` or `US-01`, with no
+  formatting around it, and is followed directly by `: `.
+- The kind is `waived` or `checked`, in lower case, followed by ` by `.
+- The name and the reason are not empty: each has at least one character that is not
+  a space. The name may hold spaces. It ends at the first ` on ` that is followed by a
+  `YYYY-MM-DD` date, a colon and a space.
+- The date is a valid date such as `2026-12-15`, as for `tracing_since`.
+- A record is on one line. A wrapped second line is not part of it.
+
+**Checking the records.** Each list item gets the first of these that applies:
+
+1. It is not a record: `waiver-malformed`. Nothing else is checked for it, and it counts
+   as no record. Its ID is the one the item starts with, as written, such as `FR-5`,
+   found as for `id-malformed` (skip indentation, the list marker, a checkbox or tag in
+   square brackets, and formatting around the ID). It has no ID when the item doesn't
+   start with one.
+2. Its ID is not listed by the change: `waiver-unknown`. The listed IDs are the ones the
+   change's form gives (see the table above), whether or not the PRD defines them. The
+   form `none` lists nothing, so every record in such a change is unknown.
+3. Its ID has more than one record that gets this far: `waiver-duplicate`, once for the
+   ID. None of that ID's records counts.
+4. Otherwise the record is valid: `requirement-waived` for `waived` or
+   `requirement-checked` for `checked`, with its ID.
+
+**What a valid record changes.**
+
+- A valid `waived` record turns the ID's `plan-gap` into a warning, whatever its
+  priority. A `checked` record changes no finding.
+- A record holds for as long as the change lists its ID. It never expires because the
+  code changed. A check reads only the record, never the code.
+- A plan's `Not covered: … because …` line is not a record.
 
 ## Plan
 
@@ -208,6 +285,9 @@ finding is never listed twice.
 | `id-unknown` | error | roadmap or `change.md` | An ID is not defined in the project's current PRD. Roadmap items with the status `done` are skipped |
 | `requirements-missing` | error | `change.md` | There is no `requirements` key and the change is not exempt, or the form is invalid |
 | `project-invalid` | error | `change.md` | `project_slug` names no project, is missing beside a list of IDs, or names no project whose roadmap has the change although a traced one does |
+| `waiver-malformed` | error | `change.md` | A list item under `## Waivers` is not a record in the exact format |
+| `waiver-unknown` | error | `change.md` | A record under `## Waivers` names an ID that the change does not list, which is every ID when the form is `none` |
+| `waiver-duplicate` | error | `change.md` | A listed ID has more than one record under `## Waivers` |
 | `change-gap` | error or warning | `change.md` | The change's roadmap item has an ID that the change does not list |
 | `plan-gap` | error or warning | `plan.md` | The change lists an ID that no phase covers |
 | `priority-missing` | warning | PRD or `change.md` | An FR has no valid priority |
@@ -223,15 +303,20 @@ finding is never listed twice.
 | `change-exempt` | info | `change.md` | There is no `requirements` key, and the change was created on or before the opt-in date |
 | `change-not-planned` | info | `change.md` | The change lists requirements but has no `plan.md` yet |
 | `change-no-behaviour` | info | `change.md` | The form is `none` with a reason |
+| `requirement-waived` | info | `change.md` | A valid `waived` record, with its ID |
+| `requirement-checked` | info | `change.md` | A valid `checked` record, with its ID |
 
 - The ID of a finding is the FR or US it is about. For `item-not-started` it is the
   roadmap item's ID, such as `S-01`. For `id-malformed` it is the ID as written, such
-  as `FR-2`. Other findings have no ID.
+  as `FR-2`. For `waiver-malformed` it is the ID as written, or none when the item
+  doesn't start with one ("Waivers"). Other findings have no ID.
 - For `item-not-started`, a change is active for an item when it has the item's Change
   ID and belongs to the item's project. A change that several roadmaps have, and whose
   `project_slug` names none of them, is active for all of those items.
 - `change-gap` and `plan-gap` are errors for a must-have and warnings for a
   nice-to-have.
+- `plan-gap` for an ID with a valid `waived` record is a warning, whatever the
+  priority.
 - When a roadmap item or a list of PRD IDs names an ID that the current PRD does not
   define, that ID never gets `change-gap`, `change-extra` or `plan-gap`. This rule
   does not apply to `own` IDs.
@@ -258,3 +343,8 @@ is done.
 - Folders without the `tracing` key keep working as they did before this format.
 - Adding an optional key, or a warning or info finding, keeps version 1. Changing the meaning of an existing key
   needs version 2.
+- Adding an optional section also keeps version 1, even with new errors, when those
+  errors can only come from inside that section. A folder that doesn't use the section
+  gets the same result as before. `## Waivers` in `change.md` is such a section: its
+  three errors fire only on its own lines, and a valid record can only turn an error
+  into a warning.

@@ -1,0 +1,4 @@
+result	pass
+info	requirement-checked	changes/book-room/change.md	US-01
+info	requirement-waived	changes/book-room/change.md	FR-002
+warning	plan-gap	changes/book-room/plan.md	FR-002

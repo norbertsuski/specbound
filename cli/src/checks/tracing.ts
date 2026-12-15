@@ -32,6 +32,9 @@ export const TRACING_CODES: Readonly<Record<string, string>> = {
   "id-unknown": "error",
   "requirements-missing": "error",
   "project-invalid": "error",
+  "waiver-malformed": "error",
+  "waiver-unknown": "error",
+  "waiver-duplicate": "error",
   "change-gap": "error or warning",
   "plan-gap": "error or warning",
   "priority-missing": "warning",
@@ -47,6 +50,8 @@ export const TRACING_CODES: Readonly<Record<string, string>> = {
   "change-exempt": "info",
   "change-not-planned": "info",
   "change-no-behaviour": "info",
+  "requirement-waived": "info",
+  "requirement-checked": "info",
 };
 
 /** The tracing state of a root, beside its CheckResult. */
@@ -66,6 +71,11 @@ const LIKE_DEFINITION =
   /^\s*(?<marker>(?:[-*+]|[0-9]+[.)]|#+)\s+)?[`*_]*(?:\[[^\]]*\][`*_\s]*)*(?:\[[`*_]*)?(?<id>(?:FR|US)-[0-9][A-Za-z0-9]*)[`*_\]]*(?<colon>:)?/;
 // The last `Priority:` on the line counts, even when its value is unknown.
 const PRIORITY = /Priority:(?![^\n]*Priority:) (?:([Mm]ust-have)|[Nn]ice-to-have)(?![\p{L}\p{N}_-])/u;
+// A list item under `## Waivers`: a bullet or a number, after any indentation.
+const LIST_ITEM = /^\s*(?:[-*+]|[0-9]+[.)])(?:\s|$)/;
+// A waiver record: `- <ID>: waived|checked by <name> on <YYYY-MM-DD>: <reason>`.
+const WAIVER =
+  /^- (FR-[0-9]{3}|US-[0-9]{2}): (waived|checked) by (\S(?:[^\n]*?\S)?) on ([0-9]{4}-[0-9]{2}-[0-9]{2}): (\S[^\n]*)$/;
 
 // --- Definitions ------------------------------------------------------------
 
@@ -470,6 +480,8 @@ class Check {
       }
     }
 
+    const waived = this.checkWaivers(change, listed);
+
     const plan = path.join(change.folder, "plan.md");
     if (!isFile(plan)) {
       if (listed.size > 0) {
@@ -482,7 +494,9 @@ class Check {
     this.unclosed(plan, unclosedAt);
     for (const id of listed) {
       if (!covered.has(id) && defs !== null && defs.mustHave.has(id)) {
-        this.report(defs.severity(id), "plan-gap", plan, id, `No phase of the plan covers ${id}.`);
+        const severity = waived.has(id) ? "warning" : defs.severity(id);
+        const note = waived.has(id) ? " A person waived it in change.md." : "";
+        this.report(severity, "plan-gap", plan, id, `No phase of the plan covers ${id}.${note}`);
       }
     }
     for (const id of covered) {
@@ -490,6 +504,42 @@ class Check {
         this.report("warning", "plan-extra", plan, id, `A phase covers ${id}, which change ${change.id} does not list.`);
       }
     }
+  }
+
+  /**
+   * The records under `## Waivers` in change.md, for a change at step 6. Reports each
+   * malformed, unknown or duplicate record, and each valid one as info. Returns the IDs
+   * with a valid `waived` record.
+   */
+  checkWaivers(change: Change, listed: ReadonlySet<string>): Set<string> {
+    const records = new Map<string, string[]>(); // listed ID -> kinds, in document order
+    for (const line of section(visibleLines(change.body).lines, "## Waivers")) {
+      if (!LIST_ITEM.test(line)) continue;
+      const record = WAIVER.exec(line);
+      if (record === null || !isDate(record[4])) {
+        const written = LIKE_DEFINITION.exec(line)?.groups?.id ?? null;
+        this.report("error", "waiver-malformed", change.file, written, `A list item under ## Waivers is not a record in the format "- <ID>: waived|checked by <name> on <YYYY-MM-DD>: <reason>".`);
+        continue;
+      }
+      const id = record[1] ?? "";
+      if (!listed.has(id)) {
+        this.report("error", "waiver-unknown", change.file, id, `A record under ## Waivers names ${id}, which change ${change.id} does not list.`);
+        continue;
+      }
+      records.set(id, [...(records.get(id) ?? []), record[2] ?? ""]);
+    }
+    const waived = new Set<string>();
+    for (const [id, kinds] of records) {
+      if (kinds.length > 1) {
+        this.report("error", "waiver-duplicate", change.file, id, `${id} has ${kinds.length} records under ## Waivers, so none of them counts.`);
+      } else if (kinds[0] === "waived") {
+        waived.add(id);
+        this.report("info", "requirement-waived", change.file, id, `A person waived ${id}.`);
+      } else {
+        this.report("info", "requirement-checked", change.file, id, `A person checked ${id} by hand.`);
+      }
+    }
+    return waived;
   }
 }
 

@@ -25,6 +25,8 @@ Small `context/` folders with the result that a tracing check must give for each
 | `easy-to-miss` | `Nice-to-have` with a capital is a nice-to-have, `\|` inside a table cell is text, and a change in no roadmap that names an untraced project is skipped | `pass` |
 | `covers-typo` | Only a line that starts with exactly `**Covers**:` covers a requirement. `**Covers:**` and `Covers:` cover nothing | `fail` |
 | `skill-written` | Files written exactly as `/sdd-new` and `/sdd-plan` say pass: a list from the roadmap, `**Covers**:` lines (one after `**Depends on**:`), and `requirements: none` for an item with only NFR refs | `pass` |
+| `waivers` | Every kind of bad record under `## Waivers` is an error: a wrong kind, a missing name, an impossible date, an empty reason, a missing ID, an ID the change doesn't list, a record in a change with `requirements: none`, and two records for one ID. A record in a code block doesn't count | `fail` |
+| `waived-complete` | Valid `waived` and `checked` records are reported as infos, a commented-out record doesn't count, and a must-have that the plan leaves out but a person waived is only a `plan-gap` warning, so the folder passes | `pass` |
 
 ## Use a sample
 

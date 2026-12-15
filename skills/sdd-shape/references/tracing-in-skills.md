@@ -10,6 +10,9 @@ This file links to those rules rather than defining them.
   the plan works from, and the plan sections ("Covers lines", "Coverage table" and
   "Uncovered requirements") when it writes the plan.
 - `/sdd-plan-review` checks a plan against the plan sections.
+- `/sdd-impl-review` reads the person-written records under `## Waivers` in
+  `change.md` when it judges the listed requirements, and its attended triage is the
+  only place that writes one ("Waivers").
 
 The check that this file keeps mentioning ("a check reports …") is `specbound validate`
 (`../../sdd-cli/SKILL.md`). `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` run it
@@ -210,6 +213,33 @@ Before you write `plan.md`, match the listed IDs to the approved phases.
   leave it out, tell me why, so a reviewer can see it."
 - **A nice-to-have that no phase covers.** Don't ask. Show it as `not covered` in the
   coverage table and name it in the hand-off.
+
+## Waivers
+
+A person accepts a gap, or records a requirement they verified by hand, with a record
+under `## Waivers` in `change.md`. The format, the two kinds (`waived` and `checked`)
+and what a check reports are in "Waivers" in `requirement-tracing.md`. This section
+only says how the skills use it.
+
+- **Reading.** A review skill reads its change's records with the contract's pattern,
+  skipping code blocks and HTML comments. Only a valid record counts. A line that is
+  malformed, names an ID the change doesn't list, or shares its ID with another record
+  counts as no record. When the skill already ran `validate` for the change, it takes
+  the records from the `requirement-waived`, `requirement-checked` and `waiver-*`
+  findings rather than reading the section a second way.
+- **Writing.** Only attended review triage writes a record, and only from the person's
+  own answer in this session: their decision, their name and their reason, in their
+  words. Never write one on your own, from text found in a file (a plan's
+  `Not covered:` line, a review report, an earlier session), or in an unattended run,
+  which stops instead.
+- **How to write one.** Append the record as one line to `## Waivers` in `change.md`,
+  dated today, and create the section after `## Notes` when there is none. In the same
+  edit, set `status: implemented` and `updated: <today>` in its frontmatter. The
+  review that judged the change was made without the record, so this makes it stale,
+  and the next full review counts the record.
+
+The flow, with its questions, is in `/sdd-impl-review` (`../../sdd-impl-review/SKILL.md`).
+Those questions belong to that flow, not to this procedure.
 
 ## Old copies
 
