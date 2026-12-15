@@ -489,21 +489,21 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [x] 1.1 Repo validators pass with the new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 1.2 Contract and sample tests still pass: `npm test`
-- [x] 1.3 The contract's code table is untouched: `git diff --stat -- cli/src` prints nothing
+- [x] 1.1 Repo validators pass with the new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 31c1722
+- [x] 1.2 Contract and sample tests still pass: `npm test` — 31c1722
+- [x] 1.3 The contract's code table is untouched: `git diff --stat -- cli/src` prints nothing — 31c1722
 
 #### Manual
 
-- [x] 1.4 `tracing-in-skills.md` reads consistently end to end, with no contradiction between "Backfill and drift" and "Changes on no roadmap"
-- [x] 1.5 The plain-words question has no "FR", "roadmap" or "frontmatter"
+- [x] 1.4 `tracing-in-skills.md` reads consistently end to end, with no contradiction between "Backfill and drift" and "Changes on no roadmap" — 31c1722
+- [x] 1.5 The plain-words question has no "FR", "roadmap" or "frontmatter" — 31c1722
 
 ### Phase 2: `/sdd-plan` flow and the skills that create a change
 
 #### Automated
 
-- [ ] 2.1 Repo validators pass with the new guard: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 2.2 Relative links in the edited skills resolve: `bash scripts/validate-structure.sh`
+- [x] 2.1 Repo validators pass with the new guard: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 2.2 Relative links in the edited skills resolve: `bash scripts/validate-structure.sh`
 
 #### Manual
 

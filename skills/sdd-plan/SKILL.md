@@ -97,7 +97,7 @@ Before any reading, identify what kinds of upstream artifacts the user passed in
    - Related implementation plans
    - Any JSON/data files mentioned
    - `$CONTEXT_ROOT/foundation/lessons.md` if present — treat its rules as priors when probing scope, edge cases, and architecture choices; rules already accepted by the team narrow which design pitfalls still need fresh questioning.
-   - The change's `change.md`, when the change folder already exists (found as Step 4's bare-`<change-id>` resolution describes). In a traced folder, first follow "Backfill and drift" in `../sdd-shape/references/tracing-in-skills.md`, which settles the requirement list the plan works from; it is written to `change.md` only in Step 4, together with `plan.md`. Follow the same section when there is no change folder yet but the call names a `<change-id>` (resolve `CONTEXT_ROOT` here as Step 4 describes) (for example from `/sdd-run` or a roadmap item), so a change that this skill creates also has its list before research. Then read the definition of every listed requirement (in the project's current PRD; for `requirements: own`, under `## Requirements` in `change.md`): those requirements are what the plan has to deliver, so treat them like a research doc's findings and don't ask about what they already say.
+   - The change's `change.md`, when the change folder already exists (found as Step 4's bare-`<change-id>` resolution describes). In a traced folder, first follow "Backfill and drift" in `../sdd-shape/references/tracing-in-skills.md`, which settles the requirement list the plan works from; it is written to `change.md` only in Step 4, together with `plan.md`. Follow the same section when there is no change folder yet but the call names a `<change-id>` (resolve `CONTEXT_ROOT` here as Step 4 describes) (for example from `/sdd-run` or a roadmap item), so a change that this skill creates also has its list before research. When that section finds the change on no roadmap with no valid form, or keeps an `own` or `none` form a person chose, it settles nothing more here: "Changes on no roadmap" in the same file does that once the approach is agreed (Step 2, item 7). Then read the definition of every listed requirement (in the project's current PRD; for `requirements: own`, under `## Requirements` in `change.md`): those requirements are what the plan has to deliver, so treat them like a research doc's findings and don't ask about what they already say.
    - **IMPORTANT**: Read files WITHOUT limit/offset parameters to read entire files
    - **CRITICAL**: DO NOT spawn sub-tasks before reading these files yourself in the main context
    - **NEVER** read files partially - if a file is mentioned, read it completely
@@ -382,6 +382,15 @@ After getting initial clarifications from the user, NOW is when you address the 
 
    **When `audience: plain`:** do not ask the operator to choose an approach — pick the best approach yourself and record it in the `plan-brief.md` `## Auto-decisions (for review)` block with a one-line rationale.
 
+7. **Settle the requirement form of a change on no roadmap (traced folders only)**:
+
+   Once the approach is agreed and before the outline in Step 3, follow "Changes on no roadmap" in `../sdd-shape/references/tracing-in-skills.md` when it applies (its opening conditions: a traced folder, a change that no roadmap has, no valid form yet): propose `own` or `none` from the agreed scope and ask its one question. For a change that already has `own`, or `none` with no `project_slug`, follow its "Re-planning a change that has a form" instead. A change on a roadmap never gets this question. When no `<change-id>` is known yet (the call named none, by ID or path), resolve `CONTEXT_ROOT` now as Step 4 describes; in a traced folder, also derive the change-id now and run "Backfill and drift" for it, so this item knows whether the change is on a roadmap.
+
+   - This question does not count toward the complexity-scaled question count of Step 1.
+   - **When `audience: plain`:** ask it in the section's plain words. It is a product-level question, never an auto-decision.
+   - Write nothing to `change.md` here. Step 4 writes the answer together with `plan.md`.
+   - Without an answer (the person leaves it open, their reply does not choose, or nobody can answer), the change keeps no form and planning goes on to Step 3. This is not an open question that stops the plan (Guideline 7), and you never pick the recommended form yourself.
+
 ### Step 3: Plan Structure Development
 
 Once aligned on approach:
@@ -416,7 +425,7 @@ Once aligned on approach:
        description: "Split some phases — there are hidden complexities."
        multiSelect: false
 
-   When the change lists requirements, as settled in Step 1 (see "Listed requirements" in `../sdd-shape/references/tracing-in-skills.md`), add the IDs each phase would cover to its outline line, e.g. `1. [Phase name] - [what it accomplishes] (covers FR-002, US-01)`.
+   When the change lists requirements, as settled in Step 1 or by Step 2's item 7 (see "Listed requirements" in `../sdd-shape/references/tracing-in-skills.md`), add the IDs each phase would cover to its outline line, e.g. `1. [Phase name] - [what it accomplishes] (covers FR-002, US-01)`. For `requirements: own` these are the change's own IDs, e.g. `(covers FR-001)`.
 
 ### Step 4: Detailed Plan Writing
 
@@ -425,11 +434,11 @@ After structure approval:
 1. **Resolve `CONTEXT_ROOT`, resolve the change folder, then write the plan** to `$CONTEXT_ROOT/changes/<change-id>/plan.md`.
    - **Resolve `CONTEXT_ROOT`** per `../sdd-shape/references/context-resolution.md`: prefer inheriting it from an input path when one was given — a roadmap slice / frame / research path under a discovered root reveals both the root and (for legacy roots) the `<app>`. Otherwise run the reference's discovery + pick algorithm — auto-detect from cwd when inside a workspace dir (e.g. `packages/apps/<app>/…`), else list the discovered roots (and, for a chosen legacy root, its `<app>` subdirectories) and ask the user which one via the interactive-question mechanism. Confirm before creating anything. This sets `CONTEXT_ROOT` to a flat root or a resolved `root/<app>`, per the reference.
    - **Bare-`<change-id>` resolution** (resume/refine): if the user invoked `/sdd-plan <change-id>` with no path, search every discovered root (per the reference's discovery step) for a `changes/<change-id>/` subfolder — legacy roots at `context/<app>/…`, flat roots at `<dir>/context/…` — exactly one match → use it (derive `CONTEXT_ROOT` from the matched root); more than one → ask which root; zero → it's a new change (resolve `CONTEXT_ROOT` as above).
-   - If `$CONTEXT_ROOT/changes/<change-id>/` already exists, use it. Otherwise use the `<change-id>` the call named, or derive a kebab-case one from the topic, `mkdir -p "$CONTEXT_ROOT/changes/<change-id>"`, and create `change.md` (mirroring `/sdd-new` semantics, including the requirement fields in a traced folder per `../sdd-shape/references/tracing-in-skills.md`: the ones Step 1 settled, without looking them up or asking again; only a derived ID that Step 1 never saw runs that procedure now) before writing. For an existing change, write the requirement fields that Step 1's "Backfill and drift" settled just before writing `plan.md`, after the "Requirement coverage" bullet below. Gate `app:` frontmatter on layout per the reference's "Frontmatter rule": write `app: <app>` only when `CONTEXT_ROOT` resolved to a **legacy** root; omit it for flat roots.
+   - If `$CONTEXT_ROOT/changes/<change-id>/` already exists, use it. Otherwise use the `<change-id>` the call named, or derive a kebab-case one from the topic, `mkdir -p "$CONTEXT_ROOT/changes/<change-id>"`, and create `change.md` (mirroring `/sdd-new` semantics, including the requirement fields in a traced folder per `../sdd-shape/references/tracing-in-skills.md`: the ones Step 1 or Step 2's item 7 settled, without looking them up or asking again; only a derived ID that Steps 1 and 2 never saw runs that procedure now) before writing. For an existing change, write the requirement fields that Step 1's "Backfill and drift" settled just before writing `plan.md`, after the "Requirement coverage" bullet below. For a change on no roadmap, write the form that Step 2's item 7 settled, or its re-plan update, at the same moment, as "Writing" in "Changes on no roadmap" says: for `own` this includes the `## Requirements` section in the body, and without an answer no key is written. Gate `app:` frontmatter on layout per the reference's "Frontmatter rule": write `app: <app>` only when `CONTEXT_ROOT` resolved to a **legacy** root; omit it for flat roots.
    - Refuse if the resolved path falls under the root's `archive/` folder (legacy: `context/<app>/archive/`) — print: "This change is archived. Open a new change with `/sdd-new` instead." and STOP.
    - Update `change.md`: set `status: planned` and `updated: <today>`.
    - **Resolve `audience`.** Per `../sdd-shape/references/plain-mode.md` (`## Audience resolution`): read `audience:` from `$CONTEXT_ROOT/.sdd.local.yml`; if present, use it. Else ask the operator the plain question from the contract, then write the answer as `audience: <plain|technical>` into `$CONTEXT_ROOT/.sdd.local.yml` (creating it if needed, and ensuring `$CONTEXT_ROOT/.gitignore` contains a `.sdd.local.yml` line first). Default `technical` if unanswered. This value governs how the rest of this run questions and reports; downstream skills (`/sdd-implement`, `/sdd-goal-implement`) re-resolve it the same way from `$CONTEXT_ROOT/.sdd.local.yml` rather than inheriting it. Do NOT write `audience:` into `change.md` frontmatter — it is a per-operator preference, never a committed field.
-   - **Requirement coverage (traced folders only).** When `change.md` lists requirements, follow "Uncovered requirements" in `../sdd-shape/references/tracing-in-skills.md` before writing `plan.md`: match the listed IDs to the approved phases and, when a must-have is in no phase, ask once, in plain words when `audience: plain`. Then write a `**Covers**:` line in each phase that delivers a listed requirement, as its "Covers lines" section says. A change with no list gets no `**Covers**:` line.
+   - **Requirement coverage (traced folders only).** When `change.md` lists requirements (with `own` settled in Step 2's item 7, the FR lines the person confirmed), follow "Uncovered requirements" in `../sdd-shape/references/tracing-in-skills.md` before writing `plan.md`: match the listed IDs to the approved phases and, when a must-have is in no phase, ask once, in plain words when `audience: plain`. Then write a `**Covers**:` line in each phase that delivers a listed requirement, as its "Covers lines" section says. A change with no list gets no `**Covers**:` line.
 2. **Use this template structure** (Phase blocks contain plain bullets — `- ` not `- [ ]` — and a single canonical `## Progress` section at the bottom owns the checkbox state, see `references/progress-format.md` for the contract):
 
 ```markdown
@@ -643,7 +652,7 @@ For non-software: structure, workflow, key dependencies.]
 
 ## Requirement Coverage
 
-[OPTIONAL section. Only when change.md lists requirements; omit it otherwise. Layout and rules: "Coverage table" in ../sdd-shape/references/tracing-in-skills.md.]
+[OPTIONAL section. Only when change.md lists requirements, or has `requirements: none`; omit it otherwise. For `none` it holds one line in place of the note and the table: `No behaviour to trace (requirements: none): <reason>`. Layout and rules: "Coverage table" in ../sdd-shape/references/tracing-in-skills.md.]
 
 Coverage shows where the work is planned. It does not show that the work is built.
 
@@ -676,7 +685,7 @@ Coverage shows where the work is planned. It does not show that the work is buil
 
    - `ls "$CONTEXT_ROOT/changes/<change-id>/plan.md" "$CONTEXT_ROOT/changes/<change-id>/plan-brief.md"` should both exist.
 
-   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate. When a listed requirement is in no phase, add one plain sentence that names what the plan leaves out. Add the document check's result (item 2 below) as one plain sentence.
+   **When `audience: plain`:** do not print the review checklist, the `echo … | pbcopy` command, or the literal `/sdd-implement …` command. Copy `/sdd-implement <change-id> phase 1` to the clipboard silently as usual, then give the plain hand-off from the contract: 2–4 plain sentences on what the plan will build and what you decided for them (pointing at the "things a developer should double-check" list), then a plain "want me to start building it?" gate. When a listed requirement is in no phase, add one plain sentence that names what the plan leaves out. For a change on no roadmap, add the requirement line of item 4 as one plain sentence; when no form was chosen, say that a check will flag this change until `/sdd-plan <change-id>` is run again and the question answered. Add the document check's result (item 2 below) as one plain sentence.
 
 2. **Check the change's documents with the CLI.** Follow "Running `validate` for one change" in `../sdd-cli/references/running-the-cli.md` (needs specbound 0.10.0 or later; use the bundle `../sdd-cli/scripts/specbound.mjs` next to this skill first, and `specbound` on PATH only when there is none) for `<change-id>`, now that `change.md`, `plan.md` and `plan-brief.md` are written. Put its summary, or its "Skipped validating this change: …" sentence, in the hand-off below. It runs in every folder: in an untraced folder only the structure check reports anything. It asks nothing new, whatever it finds.
    - **Traced folders:** compare its `plan-gap` findings with what Step 4's "Requirement coverage" found ("Uncovered requirements" in `../sdd-shape/references/tracing-in-skills.md`). A must-have left uncovered on purpose is expected to appear as a `plan-gap` error: say that it is the one the user chose to leave out. When the CLI reports a `plan-gap` for an ID that Step 4 matched to a phase, or Step 4 found an uncovered ID that the CLI does not report, say so in one line: the two disagree, so one of them is wrong (often a `**Covers**:` line that doesn't count, such as `**Covers:**` or one below the phase's first `###`). Don't fix the plan on your own; the user decides.
@@ -707,6 +716,8 @@ Coverage shows where the work is planned. It does not show that the work is buil
 
    Not covered by any phase: FR-003 (nice-to-have), FR-005 (must-have, left out on purpose)   ← only when a listed requirement is in no phase
 
+   Requirements: own, FR-001 and FR-002 (written in change.md)   ← only for a change on no roadmap: the line "Changes on no roadmap" gives for the answer
+
    specbound validate: 1 error — plan-gap FR-005 (the must-have left out on purpose). A pass means no gaps in the documents, not that the code is built.   ← or the "Skipped validating this change: …" sentence
 
    Review the brief first, then check the full plan for anything that needs adjustment:
@@ -715,6 +726,8 @@ Coverage shows where the work is planned. It does not show that the work is buil
    - Any technical details that need adjustment?
    - Missing edge cases or considerations?
    ```
+
+   When Step 2's item 7 got no answer, the `Requirements:` line is the section's no-answer line. Also say that `specbound validate` reports this change as `requirements-missing` (`change-exempt` for a change created on or before `tracing_since`, as the section says) and that running `/sdd-plan <change-id>` again settles it.
 
 5. **Iterate based on feedback** - be ready to:
 
@@ -778,6 +791,7 @@ Coverage shows where the work is planned. It does not show that the work is buil
    - Do NOT write the plan with unresolved questions
    - The implementation plan must be complete and actionable
    - Every decision must be made before finalizing the plan
+   - One exception: the requirement-form question of Step 2's item 7. Without an answer to it, write the plan with no form, as that item says
    - "Critical Implementation Details" subsections are opt-in: include them only when a real constraint, gotcha, or ordering requirement applies. Default to omission. A plan without that section is not incomplete.
 
 8. **Declare phase dependencies only when they unlock something**:

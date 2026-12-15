@@ -345,6 +345,10 @@ for s in sdd-new sdd-plan sdd-research sdd-frame; do
     && ok "$s links tracing-in-skills.md" \
     || err "skills/$s/SKILL.md does not link ../sdd-shape/references/tracing-in-skills.md"
 done
+# /sdd-plan is the only skill that runs "Changes on no roadmap" (the form question).
+grep -qF "Changes on no roadmap" skills/sdd-plan/SKILL.md \
+  && ok "sdd-plan runs Changes on no roadmap" \
+  || err "skills/sdd-plan/SKILL.md no longer names \"Changes on no roadmap\" (the form question for a change on no roadmap)"
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
     && ok "sdd-new change.md template has $field" \

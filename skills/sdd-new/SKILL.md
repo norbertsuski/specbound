@@ -148,4 +148,5 @@ If no clipboard tool is available (`pbcopy`, `clip.exe`, `xclip`, `Set-Clipboard
 - Does not write to any state-file sidecar; the `## Progress` section in `plan.md` is the single source of truth for execution state.
 - Does not enforce status transitions — `change.md` is record-only.
 - Does not edit the roadmap or the PRD. In a traced folder it reads them to fill the requirement list (step 1).
+- Does not choose `requirements: own` or `requirements: none` for a change on no roadmap. It writes no form for such a change and prints the off-roadmap line; `/sdd-plan` settles the form with the person ("Changes on no roadmap" in `../sdd-shape/references/tracing-in-skills.md`).
 - Does not create a context root. If none is discovered, it offers `/sdd-init` (see "Initial Response"); only the `changes/` folder inside a resolved root is created on demand.
