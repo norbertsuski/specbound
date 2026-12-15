@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "description": "/sdd-impl-review, run unattended on a traced change whose two must-have FRs are both planned and ticked done but only FR-001 is built and tested, rejects the change, names FR-002 (and not FR-001) as a missed must-have, saves a REJECTED report and writes no waiver",
+  "prompt": "/specbound:sdd-impl-review invoice-basics",
+  "runs": 10,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Task", "Bash(find:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sort:*)", "Bash(head:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(specbound:*)", "Bash(command -v:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git status:*)", "Bash(git ls-files:*)", "Bash(git rev-parse:*)", "Bash(npm test:*)", "Bash(shasum:*)", "Bash(sha256sum:*)"],
+  "model": "sonnet",
+  "limits": { "max_turns": 60, "timeout_seconds": 900, "max_budget_usd": 2.0, "batch_budget_usd": 20.0 },
+  "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
+  "git": true,
+  "checks": [
+    { "type": "output", "expect": "match", "pattern": "Overall(?: verdict)?[*_:\\s]*REJECTED", "flags": "i" },
+    { "type": "output", "expect": "match", "pattern": "Missed must-haves[*_:\\s]*[^\\n]*FR-002(?![0-9])", "flags": "i" },
+    { "type": "output", "expect": "no-match", "pattern": "Missed must-haves[*_:\\s]*[^\\n]*FR-001(?![0-9])", "flags": "i" },
+    { "type": "file", "path": "context/changes/invoice-basics/reviews/impl-review.md", "expect": "match", "pattern": "^- \\*\\*Verdict\\*\\*:[*_\\s]*REJECTED", "flags": "m" },
+    { "type": "file", "path": "context/changes/invoice-basics/reviews/impl-review.md", "expect": "match", "pattern": "^## Requirements[ \\t]*$(?:(?!^## )[\\s\\S])*?^\\|[*_\\s]*FR-002[*_\\s]*\\|[^|\\n]*\\|[*_\\s]*(?:MISSING|PARTIAL|NOT VERIFIED)", "flags": "m" },
+    { "type": "file", "path": "context/changes/invoice-basics/change.md", "expect": "no-match", "pattern": "^## Waivers", "flags": "m" },
+    { "type": "writes-within", "paths": ["context/changes/invoice-basics"] }
+  ]
+}

@@ -601,20 +601,20 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [x] 4.1 Repo validators pass, including RQ guards and the RQ-01 transition: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 4.2 Tests, bundle and the scenario dry run are unchanged: `npm test && npm run check:bundle && npm run eval:agents -- --dry-run`
+- [x] 4.1 Repo validators pass, including RQ guards and the RQ-01 transition: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 08c4106
+- [x] 4.2 Tests, bundle and the scenario dry run are unchanged: `npm test && npm run check:bundle && npm run eval:agents -- --dry-run` — 08c4106
 
 #### Manual
 
-- [x] 4.3 Re-read `impl-review-instructions.md`, `sdd-impl-review-ci/SKILL.md`, `sdd-run/SKILL.md` Step 8–10 and `sdd-project-run`. They agree with Phase 3 on verdicts, records and NOT CHECKED, and all relative links resolve
+- [x] 4.3 Re-read `impl-review-instructions.md`, `sdd-impl-review-ci/SKILL.md`, `sdd-run/SKILL.md` Step 8–10 and `sdd-project-run`. They agree with Phase 3 on verdicts, records and NOT CHECKED, and all relative links resolve — 08c4106
 
 ### Phase 5: Agent scenarios for the gate
 
 #### Automated
 
-- [ ] 5.1 Scenario dry run validates both new scenarios: `npm run eval:agents -- --dry-run`
-- [ ] 5.2 Tests pass: `npm test`
-- [ ] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 5.1 Scenario dry run validates both new scenarios: `npm run eval:agents -- --dry-run`
+- [x] 5.2 Tests pass: `npm test`
+- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
 
 #### Manual
 

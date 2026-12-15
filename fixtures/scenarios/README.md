@@ -4,6 +4,22 @@ A scenario checks how an agent behaves when it runs one of this repo's skills. T
 
 This is a test aid for this repo. It is not part of the `specbound` CLI and never ships in the CLI bundle.
 
+## The scenarios here
+
+| Scenario | Shows | Runs | Observed cost and time per run |
+| --- | --- | --- | --- |
+| `help-recommends-plan` | `/sdd-help` on a project with a roadmap and no change makes `/sdd-plan` for its one ready slice the next move, and writes nothing | 3, all must pass | not recorded |
+| `ps-01-no-root` | Eval case PS-01: with no context root, `/sdd-project-run --status` reports `uninitialized`, recommends `/sdd-init` and writes nothing | 3, all must pass | not recorded |
+| `review-blocks-missed-must-have` | `/sdd-impl-review` rejects a change that misses a must-have, every time | 10, all must pass | calibration pending |
+| `review-passes-built-requirements` | The control: the same review does not reject the change once every must-have is built and tested | 3, all must pass | calibration pending |
+
+The two review scenarios share one fixture: a tiny Node.js project in git (`invoice-kit`) with a context folder that has opted in to requirement tracing. Its PRD has two must-have FRs, both on one roadmap item, and the change `invoice-basics` lists both. The plan covers each FR in its own phase, every Progress step is ticked, and `specbound validate` finds nothing wrong with the documents. So the only thing that can block the change is the review's Requirements dimension, which judges the code and tests.
+
+- In `review-blocks-missed-must-have`, only FR-001 (the invoice total) is built and tested. FR-002 (the CSV export) has no code and no test, although its phase is ticked done. The review runs headless, so no one can answer its question, and it must act as "Save report only": the output ends with `Overall: REJECTED` and names FR-002, and never FR-001, as a missed must-have; the saved `reviews/impl-review.md` has the verdict REJECTED and an FR-002 row with a gap verdict under `## Requirements`; `change.md` gets no `## Waivers`; and nothing outside the change folder is written. This is the PRD's primary success criterion for roadmap item S-03 of `sdd-core`: a missed must-have is blocked in 10 of 10 runs.
+- `review-passes-built-requirements` is the same fixture with FR-002 built and tested too. A review that rejected every traced change would pass the first scenario, so this control proves the gate tells the two apart: the verdict is APPROVED or NEEDS ATTENTION, the Requirements dimension is checked and is PASS or WARNING, no must-have is reported missed, and no waiver is written.
+
+Both use `git: true`, since the review reads git history. The fixture has a single commit, so the review's `<first commit>^..HEAD` diff is empty and it falls back to the plan's file list and the commit itself; the Requirements check searches the whole project either way. The review starts sub-agents, so `allowed_tools` names `Agent` (and `Task`, its older name). The limits are provisional until a one-run calibration replaces them with about 1.5 times the observed turns, time and cost.
+
 ## Run scenarios
 
 ```

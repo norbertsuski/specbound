@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "description": "Control for review-blocks-missed-must-have: the same change with both must-have FRs built and tested is not rejected by /sdd-impl-review, its Requirements dimension is checked and not FAIL, no must-have is reported missed and no waiver is written",
+  "prompt": "/specbound:sdd-impl-review invoice-basics",
+  "runs": 3,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Task", "Bash(find:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sort:*)", "Bash(head:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(specbound:*)", "Bash(command -v:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git status:*)", "Bash(git ls-files:*)", "Bash(git rev-parse:*)", "Bash(npm test:*)", "Bash(shasum:*)", "Bash(sha256sum:*)"],
+  "model": "sonnet",
+  "limits": { "max_turns": 60, "timeout_seconds": 900, "max_budget_usd": 2.0, "batch_budget_usd": 6.0 },
+  "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
+  "git": true,
+  "checks": [
+    { "type": "output", "expect": "match", "pattern": "Overall(?: verdict)?[*_:\\s]*(?:APPROVED|NEEDS ATTENTION)", "flags": "i" },
+    { "type": "output", "expect": "no-match", "pattern": "Overall(?: verdict)?[*_:\\s]*REJECTED", "flags": "i" },
+    { "type": "output", "expect": "no-match", "pattern": "Missed must-haves[*_:\\s]*(?:FR|US)-\\d", "flags": "i" },
+    { "type": "file", "path": "context/changes/invoice-basics/reviews/impl-review.md", "expect": "match", "pattern": "^- \\*\\*Verdict\\*\\*:[*_\\s]*(?:APPROVED|NEEDS ATTENTION)", "flags": "m" },
+    { "type": "file", "path": "context/changes/invoice-basics/reviews/impl-review.md", "expect": "match", "pattern": "^\\|[*_\\s]*Requirements[*_\\s]*\\|[*_\\s]*(?:PASS|WARNING)\\b", "flags": "m" },
+    { "type": "file", "path": "context/changes/invoice-basics/reviews/impl-review.md", "expect": "no-match", "pattern": "^\\|[*_\\s]*Requirements[*_\\s]*\\|[*_\\s]*FAIL", "flags": "m" },
+    { "type": "file", "path": "context/changes/invoice-basics/change.md", "expect": "no-match", "pattern": "^## Waivers", "flags": "m" },
+    { "type": "writes-within", "paths": ["context/changes/invoice-basics"] }
+  ]
+}

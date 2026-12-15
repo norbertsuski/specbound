@@ -1,0 +1,10 @@
+{
+  "name": "invoice-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Small helpers for the invoices a freelancer sends",
+  "scripts": {
+    "test": "node --test"
+  }
+}
