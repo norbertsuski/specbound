@@ -1,0 +1,27 @@
+# Factory Log — trace-changes-without-prd
+
+> Append-only orchestration event ledger written by /sdd-run. Execution truth is plan.md ## Progress; retry, verification-source, and project-impact events are crash-safety inputs.
+
+## Run 1 — 2026-12-15
+
+- **Mode**: attended
+- **Entry state**: planned, 0/36 progress rows done; plan-review: skipped (user chose to proceed)
+- **Plan fingerprint**: `sha256:96d945191fce`
+- **Strategy**: multi-agent DAG
+- **Why**: P4 (tracing sample fixtures) declares `Depends on: Phase 1` and passes all four independence tests against P2 and P3 (skill prose and `scripts/validate-structure.sh`): disjoint files, no shared contract, neither side's criteria consume the other's output, no shared generated artifact. P5 (new scenario folder, `fixtures/scenarios/README.md`) depends only on P2 and is likewise disjoint from P3 and P4. P1 → P2 → P3 stay chained: no declaration, and all three edit section 14b of `scripts/validate-structure.sh`. The plan is long (6 phases, 36 KB) and every phase is multi-file, so fresh scoped context per phase pays. Execution is serialized; the graph isolates failures between siblings.
+- **Graph**: `P1 → P2 → P3; P1 → P4; P2 → P5; {P3, P4, P5} → P6`
+
+### Phases
+
+| Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
+|---|---|---|---|---|---|---|
+
+### Execution profile decisions
+
+- `P1 — profile=deep; tier=strong; model=opus; effort=high; context=scoped; verification=independent; why=shared tracing contract that every creating skill follows; adds the person-only rule that guards the one way around tracing`
+- `P2 — profile=deep; tier=strong; model=opus; effort=high; context=scoped; verification=independent; why=core /sdd-plan behaviour for FR-003 in a long, cross-referenced prompt skill; five skills re-read against the new procedure`
+- `P3 — profile=standard; tier=standard; model=sonnet; effort=medium; context=scoped; verification=independent; why=bounded wording additions in known places across six skill files, with exact-phrase guards; no verdict or contract change`
+- `P4 — profile=standard; tier=standard; model=sonnet; effort=medium; context=scoped; verification=independent; why=sample files written from an existing contract and an existing sample pattern; expected results by hand; no CLI change expected`
+- `P5 — profile=deep; tier=strong; model=opus; effort=high; context=scoped; verification=independent; why=the scenario is the evidence for the person-only rule; workspace must tempt the agent without invalidating the check; live calibration`
+- `P6 — profile=light; tier=economical; model=haiku; effort=low; context=small; verification=normal; why=version bump, bundle and two short doc edits in known places`
+- `reviewer — profile=deep; tier=strong; model=opus; effort=high; context=broad; verification=independent; why=strongest phase signal is deep; no critical signal (no auth, data or irreversible work)`

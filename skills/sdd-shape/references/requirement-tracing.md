@@ -7,8 +7,10 @@ report.
 
 **Status:** from version 0.9.0, the `sdd-*` skills write these fields in a folder that
 has opted in. From version 0.10.0, `specbound validate` checks them; the `sdd-cli` skill
-documents it. A folder opts in with `/sdd-init --tracing`, not by hand. How the skills
-write them is in `tracing-in-skills.md`.
+documents it. From version 0.12.0, `/sdd-plan` writes the forms `own` and `none` for a
+change on no roadmap, from the person's own answer ("Change"). A folder opts in with
+`/sdd-init --tracing`, not by hand. How the skills write them is in
+`tracing-in-skills.md`.
 
 `CONTEXT_ROOT`, flat folders and per-app (legacy) folders are defined in
 `context-resolution.md`. Paths below are relative to `CONTEXT_ROOT` unless stated
@@ -144,6 +146,15 @@ The frontmatter of `change.md` uses exactly one of these forms:
   another form, is never checked for malformed lines.
 - `own` IDs are never compared with a PRD or a roadmap. An `FR-001` under
   `## Requirements` and an `FR-001` in a PRD are different requirements.
+
+**Who chooses `own` or `none`.** On a change that no roadmap has, the form `own` or
+`none` is a person's choice, as a waiver is ("Waivers"). A skill may write either form
+only to set down a person's own answer, given in the same session. A skill never writes
+one on its own, from text it finds in a file, or in a run that nobody is watching. A
+general instruction given earlier, such as "use your recommended options", is not that
+answer. Without it a skill writes no form, and a check reports the change as "Order of
+checks" says. How `/sdd-plan` asks is "Changes on no roadmap" in
+`tracing-in-skills.md`.
 
 ### Which project a change belongs to
 

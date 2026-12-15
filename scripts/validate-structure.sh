@@ -324,6 +324,19 @@ if [[ -f "$TIS" ]]; then
   grep -qF "requirement-tracing.md" "$TIS" \
     && ok "tracing-in-skills.md links the requirement tracing contract" \
     || err "$TIS does not link requirement-tracing.md"
+  # A change on no roadmap gets own or none only from a person's answer, and may stay
+  # without a list. See "Changes on no roadmap" in that file.
+  grep -qxF "## Changes on no roadmap" "$TIS" \
+    && ok "tracing-in-skills.md has the Changes on no roadmap section" \
+    || err "$TIS lacks the heading line \"## Changes on no roadmap\""
+  for phrase in "leave the change without a list" \
+                "Only a person's answer writes a form." \
+                "Without an answer, write neither form." \
+                "use your recommended options"; do
+    grep -qF -- "$phrase" "$TIS" \
+      && ok "tracing-in-skills.md keeps \"$phrase\"" \
+      || err "$TIS lost \"$phrase\" (the person-only rule for changes on no roadmap)"
+  done
 else
   err "$TIS is missing"
 fi

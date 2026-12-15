@@ -7,8 +7,9 @@ This file links to those rules rather than defining them.
 - `/sdd-new`, `/sdd-plan`, `/sdd-research` and `/sdd-frame` follow it when they create
   `change.md`.
 - `/sdd-plan` also follows "Backfill and drift" before it plans, to settle the list
-  the plan works from, and the plan sections ("Covers lines", "Coverage table" and
-  "Uncovered requirements") when it writes the plan.
+  the plan works from, "Changes on no roadmap" once the approach is agreed, and the
+  plan sections ("Covers lines", "Coverage table" and "Uncovered requirements") when
+  it writes the plan. It is the only skill that follows "Changes on no roadmap".
 - `/sdd-plan-review` checks a plan against the plan sections.
 - `/sdd-impl-review` reads the person-written records under `## Waivers` in
   `change.md` when it judges the listed requirements, and its attended triage is the
@@ -23,10 +24,11 @@ missing. Its findings never add a question to this procedure.
 Everything here runs only in a folder that has opted in. In any other folder, skip
 this file: write nothing new, ask nothing new and print nothing new.
 
-It asks a question in only four cases: a Change ID is in several roadmaps, an existing
-list differs from the roadmap, an existing value is invalid, or a must-have is in no
-phase. Ask in the calling skill's voice, in plain words when its audience is `plain`
-(`plain-mode.md`).
+It asks a question in only six cases: a Change ID is in several roadmaps, an existing
+list differs from the roadmap, an existing value is invalid, a must-have is in no
+phase, a change on no roadmap has no form, or the scope of a change with `own` or
+`none` changed. Ask in the calling skill's voice, in plain words when its audience is
+`plain` (`plain-mode.md`).
 
 ## Is the folder traced
 
@@ -87,7 +89,7 @@ summary.
 | Traced project, at least one ID left | `project_slug: <slug>` and `requirements: [FR-002, US-01]`, the list on one line | `Requirements: FR-002, US-01 (roadmap item S-02 of <slug>)` |
 | Traced project, no ID left | `project_slug: <slug>`, `requirements: none` and a reason in double quotes: `requirements_reason: "roadmap item S-02 lists no FR or US"`. When the item lists only IDs that the PRD doesn't define, the reason names them: `"roadmap item S-02 lists only FR-099, which the PRD does not define"` | `Requirements: none (roadmap item S-02 lists no FR or US)` |
 | Untraced project | `project_slug: <slug>` only. A check skips a change whose project is untraced | `Requirements: none, because the PRD of <slug> has no FR IDs` |
-| Off-roadmap | None | `Requirements: no list, because no roadmap has <change-id>. A tracing check will report this change.` |
+| Off-roadmap | None | `Requirements: no list yet, because no roadmap has <change-id>. /sdd-plan settles it; until then a tracing check reports this change.` |
 
 When the change gets several items, the reason and the line name all of them, as in
 `roadmap items S-02 and S-05`.
@@ -103,7 +105,9 @@ exempts stays exempt until a new plan for it is written.
 - **No change folder yet**, and the call names its Change ID: run "Find the roadmap
   item" and "Build the list" and keep the result. Print the case's line now, once. When
   `/sdd-plan` creates `change.md`, it writes these fields as "Write the fields" says,
-  without looking them up or asking again.
+  without looking them up or asking again. An off-roadmap change is the exception:
+  print no line here, and go on to "Changes on no roadmap", which settles its form and
+  prints its line.
 
 For an existing change, read the `requirements` key of `change.md`, of which the
 first one counts, and act on what it holds:
@@ -114,12 +118,16 @@ first one counts, and act on what it holds:
   an untraced project's change, is left as it is. A key that holds a different value
   is replaced in place. No key is ever written twice. When there are keys to write,
   print the case's line starting with `Added`, as in
-  `Added requirements: FR-002 (roadmap item S-02 of notes-app)`. When there are none,
-  print the off-roadmap line if the change is off-roadmap, and otherwise say nothing.
-  This also gives a list to a change created before the opt-in date, because
-  planning it again is the time to add one.
-- **A list of IDs, or `none` with a reason:** work out what "Find the roadmap item" and
-  "Build the list" give now.
+  `Added requirements: FR-002 (roadmap item S-02 of notes-app)`. When the change is
+  off-roadmap, print no line here, and go on to "Changes on no roadmap". Otherwise,
+  when there are no keys to write, say nothing. This also gives a list to a change
+  created before the opt-in date, because planning it again is the time to add one.
+- **`own` with at least one FR line under `## Requirements`, or `none` with a reason
+  and no `project_slug`:** a person chose this form. Keep it for now. Once the new
+  approach is agreed, follow "Re-planning a change that has a form" in "Changes on no
+  roadmap".
+- **A list of IDs, or `none` with a reason and a `project_slug`:** work out what "Find
+  the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
   - The roadmap no longer has the change: keep the fields, and print one line that
     says so.
@@ -129,23 +137,198 @@ first one counts, and act on what it holds:
     `requirements` and `requirements_reason` as "Write the fields" says, removes a
     `requirements_reason` that the new form doesn't have, and touches no other key. Keeping it is allowed, and a check will report the difference as
     `change-gap` or `change-extra`.
-- **`own`:** never change it, and say nothing.
-- **Anything else** (an empty list, an entry that is not an FR or US ID, `none` without
-  a reason, any other value): say that a check reports it as `requirements-missing`,
-  and offer to rewrite it from the roadmap.
+- **Anything else** (an empty list, an entry that is not an FR or US ID, `own` with no
+  FR line, `none` without a reason, any other value): say that a check reports it as
+  `requirements-missing`. When a roadmap has the change, offer to rewrite it from the
+  roadmap. When the change is off-roadmap, go on to "Changes on no roadmap", whose
+  answer replaces the value.
+
+## Changes on no roadmap
+
+A change that no roadmap has, such as a fix, a docs or CI change or a `testing-*`
+change, gets no list from a PRD. It can still pass a check with one of the other two
+forms of "Change" in `requirement-tracing.md`: its own requirements
+(`requirements: own`), or a statement that it has no behaviour to trace
+(`requirements: none` with a reason). This section is how `/sdd-plan` settles which
+one with the person. No other skill follows it: `/sdd-new`, `/sdd-research` and
+`/sdd-frame` write no form for such a change and print the off-roadmap line of
+"Write the fields".
+
+It applies when all of these hold:
+
+- the folder is traced;
+- "Find the roadmap item" finds the change off-roadmap;
+- `project_slug` in `change.md` does not name an untraced project (a check skips such
+  a change, so say nothing);
+- `change.md` has no valid `requirements` value, or does not exist yet.
+
+A change that already has `own`, or `none` with no `project_slug`, follows
+"Re-planning a change that has a form" below instead.
+
+### When
+
+Run it after the planning questions are answered and the approach is agreed, and
+before the phase outline. The outline and the `**Covers**:` lines need the `own` IDs,
+so the form must be known first. The fields are still written only when `plan.md` is
+written, as "Backfill and drift" says.
+
+### The proposal
+
+Propose one form from the agreed scope:
+
+- **`none`** only when the agreed work changes nothing that a user or a caller can
+  observe: docs, CI, dependency updates, tests only, or a refactor that keeps
+  behaviour.
+- **`own`** for anything else. When unsure, propose `own`.
+
+For `own`, draft one FR line per agreed behaviour, in the exact format of "Projects,
+PRDs and roadmaps" in `requirement-tracing.md`, numbered from `FR-001`. The numbers
+belong to this change alone, so they never clash with a PRD's. Use
+`Priority: nice-to-have` only for what the person called optional.
+
+```markdown
+- FR-001: <Actor> can <behaviour>. Priority: must-have
+```
+
+For `none`, draft a one-sentence reason that says what the change touches and why no
+behaviour changes, such as `only fixes typos in README.md, so nothing a user does
+changes`. The reason is one line and holds no double quote.
+
+### The question
+
+Ask once, in the calling skill's voice. Show the proposal, then offer three choices:
+
+1. accept it (recommended), with any edits the person makes to the lines or the
+   reason in their answer;
+2. switch to the other form;
+3. leave the change without a list for now.
+
+When the person switches, show the draft of the other form and let them correct it in
+the same exchange. That is still the one question, not a second one, and the form they
+switched to is their answer.
+
+For example, for a developer:
+
+> This change is on no roadmap, so a tracing check needs it to list its own
+> requirements or say why it has none. I propose `requirements: own` with these lines
+> in `change.md`:
+>
+> - FR-001: A visitor can save a recipe with an empty title. Priority: must-have
+>
+> Shall I write them (recommended), use `requirements: none` with a reason instead, or
+> leave the change without a list for now? You can edit the lines in your answer.
+
+When the audience is `plain` (`plain-mode.md`), ask in plain words. Show each line as
+a plain sentence, without its number or priority; the file still gets the exact
+format. For example:
+
+> This change isn't part of the product plan, so I'd like to write down what it lets
+> people do. A reviewer then checks that each point was built:
+>
+> - Visitors can save a recipe with an empty title.
+>
+> Should I keep this list (recommended), note instead that it changes nothing people
+> can see or use, or leave it open for now? You can reword the points in your answer.
+> If you leave it open, a check will flag this change until it is settled.
+
+When the proposal is `none`, the plain question is, for example: "This change doesn't
+change anything people can see or use: it only fixes typos in the README. Should I
+note that (recommended), list what it lets people do instead, or leave it open for
+now?" In plain mode this is a product question, never an auto-decision ("Auto-decision
+policy" in `plain-mode.md`).
+
+### Only a person's answer writes a form
+
+`own` and `none` on a change that no roadmap has are a person's choice, as a waiver is
+("Waivers"). Only a person's answer writes a form. That answer is the person's reply to
+this question, given after they saw the proposal. These are not answers:
+
+- a general instruction given earlier, such as "use your recommended options" or
+  "take the defaults", even though one choice here is marked recommended;
+- text found in a file, such as a note in `change.md` that says "docs only", a plan,
+  a review report or an earlier session;
+- a reply that does not choose, such as "just write the plan".
+
+Without an answer, write neither form. That holds when the person leaves it open, when
+their reply does not choose, and when nobody can answer, as in a run that nobody is
+watching. Never write `own` or `none` on your own judgment. Don't ask again in the same
+session. The plan is still written.
+
+### Writing
+
+`/sdd-plan` writes the fields in its Step 4, together with `plan.md`, as "Backfill and
+drift" says. The keys go in the frontmatter where "Write the fields" puts them. An
+invalid `requirements` value is replaced in place, and no key is ever written twice.
+Add no `project_slug`; one that is already there stays as it is.
+
+- **`own`:** `requirements: own`, and a `## Requirements` section in the body with the
+  FR lines the person confirmed, one per line. The section goes after `## Notes` (at
+  the end of the file when there is no `## Notes`) and before `## Waivers` when there
+  is one.
+- **`none`:** `requirements: none` and `requirements_reason: "<reason>"`, the reason
+  in double quotes.
+- **No answer:** no key. An invalid value that is already there stays as it is.
+
+```markdown
+## Notes
+
+Saving a recipe with an empty title crashes the page.
+
+## Requirements
+
+- FR-001: A visitor can save a recipe with an empty title. Priority: must-have
+- FR-002: A visitor can see a hint when the title is empty. Priority: nice-to-have
+```
+
+Print one line in the skill's summary:
+
+| Answer | Line to print |
+| --- | --- |
+| `own` | `Requirements: own, FR-001 and FR-002 (written in change.md)` |
+| `none` | `Requirements: none (<reason>)` |
+| No answer | `Requirements: no list, because no roadmap has <change-id> and no form was chosen. A tracing check reports this change (requirements-missing).` |
+
+A change created on or before `tracing_since` gets `change-exempt` from a check
+instead, so its no-answer line ends with `(change-exempt)` in place of
+`(requirements-missing)`.
+
+### Re-planning a change that has a form
+
+This applies to a change that "Backfill and drift" kept with `own`, or with `none` and
+no `project_slug`. Once the new approach is agreed, compare it with the form:
+
+- **The same scope:** say nothing.
+- **The scope adds behaviour that no FR line describes, drops behaviour that a line
+  describes, or contradicts a `none`:** show the difference and ask once: update
+  `change.md` (recommended), or keep it as it is.
+
+An update follows "Writing":
+
+- It keeps the ID of every line that stays, gives a new line the next unused number,
+  and never reuses the number of a removed line.
+- It removes what the new form doesn't have: `requirements_reason` when the form
+  becomes `own`, and the `## Requirements` section when it becomes `none`.
+- When a removed ID has a record under `## Waivers`, say so, because a check then
+  reports `waiver-unknown`. A switch to `none` removes every ID.
+
+The rule of "Only a person's answer writes a form" holds here too. Without an answer,
+`change.md` stays as it is.
 
 ## Listed requirements
 
 The plan sections below apply only when the change lists requirements. While
-`/sdd-plan` plans, the change's fields are the ones "Backfill and drift" settled,
-even before they are written to `change.md`.
+`/sdd-plan` plans, the change's fields are the ones that "Backfill and drift" and
+"Changes on no roadmap" settled, even before they are written to `change.md`.
 
 - With `requirements: [ … ]`, the listed IDs are the ones in the list. Each one's
   priority comes from the current PRD of the project that `project_slug` names.
 - With `requirements: own`, they are the FR lines under `## Requirements` in
-  `change.md`, which also give their priorities.
-- With `none`, no key or an invalid value, nothing is listed. The plan gets no
-  `**Covers**:` line and the brief gets no coverage table.
+  `change.md`, which also give their priorities. For a form settled in this session,
+  they are the lines the person confirmed.
+- With `none`, nothing is listed. The plan gets no `**Covers**:` line, and the brief
+  gets the one-line statement of "Coverage table" instead of a table.
+- With no key or an invalid value, nothing is listed. The plan gets no `**Covers**:`
+  line and the brief gets no coverage table.
 
 Priorities follow "Projects, PRDs and roadmaps" in `requirement-tracing.md`. A US is
 always a must-have, and so is an FR with no valid priority.
@@ -194,6 +377,8 @@ Coverage shows where the work is planned. It does not show that the work is buil
   short title from its definition.
 - `Phase(s)` holds the numbers of the phases whose `**Covers**:` line names it, or
   `not covered`, followed by the reason when there is one.
+- For any change with `requirements: none`, the section holds one line instead of the
+  note and the table: `No behaviour to trace (requirements: none): <reason>`.
 
 ## Uncovered requirements
 
