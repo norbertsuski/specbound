@@ -439,6 +439,14 @@ The committed file has full detail; inline comments anchor findings to specific 
 Body sections (in order): REJECTED gate banner (conditional), verdict header, missed must-haves (conditional), plan + review file links, inline/summary counts, fallback note (conditional), dimension table, findings list (conditional), closing line, **marker**:
 
 ```bash
+# Missed must-haves: comma-separated IDs from the Requirements section, or empty.
+# The IDs come from PR-controlled files, so keep the value only when it is a plain
+# list of FR/US IDs; anything else is dropped rather than pasted into the comment.
+MISSED_IDS_PATTERN='^((FR-[0-9]{3}|US-[0-9]{2})(, (FR-[0-9]{3}|US-[0-9]{2}))*)?$'
+if ! [[ "${MISSED_MUST_HAVES:-}" =~ $MISSED_IDS_PATTERN ]]; then
+  MISSED_MUST_HAVES=""
+fi
+
 # REJECTED verdict → prepend a visible gate banner. The workflow step
 # after your AI coding assistant-action reads the verdict from the committed report
 # and fails the check; the banner tells reviewers what to do.
@@ -453,7 +461,6 @@ else
   REJECTION_BANNER=""
 fi
 
-# Missed must-haves (comma-separated IDs from the Requirements section), or empty.
 if [ -n "$MISSED_MUST_HAVES" ]; then
   MISSED_LINE="**Missed must-haves:** ${MISSED_MUST_HAVES}"$'\n'
 else

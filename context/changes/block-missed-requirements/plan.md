@@ -553,6 +553,27 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 - Review skill: `skills/sdd-impl-review/SKILL.md`; reviewer reference: `skills/sdd-impl-review-ci/references/impl-review-instructions.md`
 - Freshness: `skills/sdd-run/references/verification-freshness.md`
 
+## Addendum: decisions made during implementation
+
+Recorded from the dogfood review (finding F2) so that this plan stays the ground truth. Each was approved while the change was being run.
+
+- `/sdd-impl-review`, Phase 3:
+  - A phase-scoped review judges only the IDs its phases cover. A PARTIAL that a later phase also covers grades like BUILT.
+  - When the root-choice or confirm question can't be asked, the review lists the candidates and stops.
+  - A waived must-have counts as one minor warning.
+  - A new record replaces an existing one for the same ID.
+  - Free-text "accept" or "dismiss" on a Requirements finding goes to the waive flow.
+  - The console prints `► Missed must-haves: <IDs>` under `► Overall:`.
+- Phase 5 (calibration): a headless run's final message must end with the exact verdict lines, guarded in `validate-structure.sh`. The scenario limits are 30 turns, 300 s and $0.75 a run. Live runs need Claude Code 2.1.302 or later.
+- Phase 4:
+  - `/sdd-impl-review-ci` gained a "Load the requirements" step and an Agent 4.
+  - `validate-orchestration-evals.sh` models RQ-01 to RQ-05, not only RQ-01.
+  - `verification-freshness.md` and `factory-log-format.md` gained one line each.
+- Dogfood triage:
+  - RQ-05 model checks (FR-017).
+  - Guards for the evidence downgrade and the no-CLI waiver sentence.
+  - The CI summary keeps `MISSED_MUST_HAVES` only when it is a plain list of FR/US IDs.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -625,9 +646,9 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.11.0`
-- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
+- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run` — 5afcc3c
+- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.11.0` — 5afcc3c
+- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context` — 5afcc3c
 
 #### Manual
 

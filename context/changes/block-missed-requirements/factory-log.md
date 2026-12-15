@@ -20,7 +20,7 @@
 | P3 Requirements gate in /sdd-impl-review | w3-phase-3 | deep | opus / default | done | 0 | 59ae1fa |
 | P4 Unattended review, CI review and orchestration | w4-phase-4 | deep | opus / default | done | 0 | 08c4106 |
 | P5 Agent scenarios for the gate | w5-phase-5 | deep | opus / default | done | 0 | ef0f527, 7f85ca3 |
-| P6 Release and dogfood (items 1–2) | w6-phase-6 | standard | sonnet / default | done (dogfood 6.4, 6.5 pending) | 0 | (this commit) |
+| P6 Release and dogfood (items 1–2) | w6-phase-6 | standard | sonnet / default | done (dogfood 6.4, 6.5 pending) | 0 | 5afcc3c |
 
 SCOPE+ P5: skills/sdd-impl-review/SKILL.md, scripts/validate-structure.sh (calibration showed the headless control run ending with "Verdict: APPROVED" instead of the "► Overall:" line; user chose to tighten the skill: the final message must end with the exact verdict lines, plus a guard)
 Note P5: live runs need Claude Code ≥ 2.1.302 (`--permission-prompts`); PATH had 2.1.218/2.1.234, so calibration used the desktop-bundled 2.1.345 via --claude (user's choice). Calibration: blocking pass (12 turns, $0.21, 38 s); control fail then, after the fix, pass (14 turns, $0.21, 24 s). Limits set to 30 turns, 300 s, $0.75 per run (user chose headroom over strict 1.5×).

@@ -189,7 +189,7 @@ check IM-old-run-ack unresolved "$(impact_is_resolved A 2 roadmap A 1 roadmap)" 
 check IM-other-change-ack unresolved "$(impact_is_resolved A 2 roadmap B 2 roadmap)" "$STATE" \
   'an acknowledgement for change B cannot clear change A'
 
-# --- requirement gate (RQ-01..RQ-03 in eval-cases.md) ---------------------
+# --- requirement gate (RQ-01..RQ-05 in eval-cases.md) ---------------------
 check RQ-missed-must-have-rejected CHANGE_REJECTED \
   "$(primary_event completed none "$(overall_with_requirements "$(requirements_grade yes MISSING must none)" APPROVED)")" "$STATE" \
   '| **CHANGE_REJECTED** | `Verification: REJECTED` (this row keys on the verdict alone, whatever the `Outcome` field says)' \
@@ -210,6 +210,16 @@ check RQ-checked-does-not-cover-missing FAIL "$(requirements_grade yes MISSING m
 check RQ-untraced-not-checked NOT_CHECKED "$(requirements_grade no MISSING must none)" "$REVIEW_REF" \
   'Such a change is never blocked by this dimension' \
   '`NOT CHECKED` counts as neither: it never blocks and never lowers the verdict.'
+# RQ-05: a person's waiver written in triage sets status implemented, so a resumed run
+# finds the snapshot stale and reviews again; that review reads the record from change.md.
+check RQ-05-waiver-write-makes-review-stale in-progress \
+  "$(derive_change_state yes implemented stale REJECTED no none)" "$FRESHNESS" \
+  'A `## Waivers` record in `change.md` does the same' \
+  'so the status, not the fingerprint, makes the earlier review stale, and the next full review counts the record.'
+check RQ-05-resumed-review-counts-waiver APPROVED \
+  "$(overall_with_requirements "$(requirements_grade yes MISSING must waived)" APPROVED)" skills/sdd-run/SKILL.md \
+  '**Waivers survive resume because they live in `change.md`.**' \
+  'every Step 8 review, in this run or a resumed one, reads `## Waivers` afresh'
 
 # --- resource-aware routing ----------------------------------------------
 check RP-mechanical light "$(profile_for mechanical)" "$PROFILES" \

@@ -508,6 +508,12 @@ grep -qF "Never write a record without the person's answer in this session" "$IM
 grep -qF '### When no one answers' "$IMPL_REVIEW" \
   && ok "sdd-impl-review saves the report and stops when no one answers" \
   || err "$IMPL_REVIEW lacks the '### When no one answers' section (save the report, write no record)"
+grep -qF 'A BUILT verdict without both a code citation and a test citation becomes NOT VERIFIED' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review downgrades a BUILT verdict without code and test evidence" \
+  || err "$IMPL_REVIEW must say 'A BUILT verdict without both a code citation and a test citation becomes NOT VERIFIED' (FR-005)"
+grep -qF 'Waiver records were read without the CLI: only lines that match the record pattern count.' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review says when it read waiver records without the CLI" \
+  || err "$IMPL_REVIEW must print 'Waiver records were read without the CLI: only lines that match the record pattern count.' (FR-016)"
 grep -qF 'Your final message must end with the verdict lines copied exactly from the console report' "$IMPL_REVIEW" \
   && ok "sdd-impl-review ends a headless run with the exact verdict lines" \
   || err "$IMPL_REVIEW must say 'Your final message must end with the verdict lines copied exactly from the console report' (agent checks read the last message)"
