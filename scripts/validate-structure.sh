@@ -508,6 +508,9 @@ grep -qF "Never write a record without the person's answer in this session" "$IM
 grep -qF '### When no one answers' "$IMPL_REVIEW" \
   && ok "sdd-impl-review saves the report and stops when no one answers" \
   || err "$IMPL_REVIEW lacks the '### When no one answers' section (save the report, write no record)"
+grep -qF 'Your final message must end with the verdict lines copied exactly from the console report' "$IMPL_REVIEW" \
+  && ok "sdd-impl-review ends a headless run with the exact verdict lines" \
+  || err "$IMPL_REVIEW must say 'Your final message must end with the verdict lines copied exactly from the console report' (agent checks read the last message)"
 
 # --- 20. unattended, CI and orchestrated reviews gate the same way (FR-005, FR-006, FR-017)
 # The shared reviewer reference grades Requirements like /sdd-impl-review; no agent

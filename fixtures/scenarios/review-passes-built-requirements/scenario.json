@@ -6,7 +6,7 @@
   "required_passes": "all",
   "allowed_tools": ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Task", "Bash(find:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sort:*)", "Bash(head:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(specbound:*)", "Bash(command -v:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git status:*)", "Bash(git ls-files:*)", "Bash(git rev-parse:*)", "Bash(npm test:*)", "Bash(shasum:*)", "Bash(sha256sum:*)"],
   "model": "sonnet",
-  "limits": { "max_turns": 60, "timeout_seconds": 900, "max_budget_usd": 2.0, "batch_budget_usd": 6.0 },
+  "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.75, "batch_budget_usd": 2.25 },
   "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
   "git": true,
   "checks": [

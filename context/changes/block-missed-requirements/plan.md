@@ -612,9 +612,9 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [x] 5.1 Scenario dry run validates both new scenarios: `npm run eval:agents -- --dry-run`
-- [x] 5.2 Tests pass: `npm test`
-- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 5.1 Scenario dry run validates both new scenarios: `npm run eval:agents -- --dry-run` — ef0f527
+- [x] 5.2 Tests pass: `npm test` — ef0f527
+- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — ef0f527
 
 #### Manual
 
