@@ -196,12 +196,13 @@ for case_id in \
   MR-01 MR-02 MR-03 MR-04 MR-05 MR-06 \
   IM-01 IM-02 IM-03 IM-04 IM-05 \
   RP-01 RP-03 RP-04 RP-06 RP-07 RP-08 RP-09 RP-10 RP-11 RP-12 \
-  LG-01
+  LG-01 \
+  RQ-01 RQ-02 RQ-03 RQ-04 RQ-05
 do
   grep -q "| $case_id |" skills/sdd-project-run/references/eval-cases.md \
     || err "project-state eval catalog missing $case_id"
 done
-ok "project-state eval catalog covers lifecycle, freshness, MR, impact, and routing"
+ok "project-state eval catalog covers lifecycle, freshness, MR, impact, routing, and the requirement gate"
 
 # --- 12. bootstrapper only references registered starters --------------
 # One-way sync: every starter_id keyed under `starters:` in the bootstrapper
@@ -507,6 +508,36 @@ grep -qF "Never write a record without the person's answer in this session" "$IM
 grep -qF '### When no one answers' "$IMPL_REVIEW" \
   && ok "sdd-impl-review saves the report and stops when no one answers" \
   || err "$IMPL_REVIEW lacks the '### When no one answers' section (save the report, write no record)"
+
+# --- 20. unattended, CI and orchestrated reviews gate the same way (FR-005, FR-006, FR-017)
+# The shared reviewer reference grades Requirements like /sdd-impl-review; no agent
+# ever writes a ## Waivers record; a requirement-gate rejection names each ID.
+REVIEW_REF=skills/sdd-impl-review-ci/references/impl-review-instructions.md
+REVIEW_CI=skills/sdd-impl-review-ci/SKILL.md
+grep -qF '| Requirements | PASS / WARNING / FAIL / NOT CHECKED |' "$REVIEW_REF" \
+  && grep -qF 'Any Requirements FAIL makes the overall verdict REJECTED' "$REVIEW_REF" \
+  && grep -qF 'Assign PASS / WARNING / FAIL to each of eight dimensions' "$REVIEW_REF" \
+  && ok "reviewer reference grades eight dimensions, Requirements FAIL is REJECTED" \
+  || err "$REVIEW_REF lacks the Requirements row, 'Any Requirements FAIL makes the overall verdict REJECTED' or 'each of eight dimensions'"
+grep -qF 'The reviewer never writes or edits `## Waivers`' "$REVIEW_REF" \
+  && ok "reviewer reference never writes a waiver" \
+  || err "$REVIEW_REF must say 'The reviewer never writes or edits \`## Waivers\`'"
+grep -qF '| Requirements | ${V_REQS} |' "$REVIEW_CI" \
+  && grep -qF 'never writes or edits `## Waivers`' "$REVIEW_CI" \
+  && grep -qF 'impl-review-override' "$REVIEW_CI" \
+  && ok "sdd-impl-review-ci reports Requirements, never waives, keeps the override label" \
+  || err "$REVIEW_CI lacks the Requirements summary row, 'never writes or edits \`## Waivers\`' or the impl-review-override bypass"
+RQ_ACTION='build it, or have a person waive it with a reason (change.md ## Waivers)'
+grep -qF 'never write or edit `## Waivers`' skills/sdd-run/SKILL.md \
+  && grep -qF "$RQ_ACTION" skills/sdd-run/SKILL.md \
+  && grep -qF "$RQ_ACTION" skills/sdd-run/references/run-result-contract.md \
+  && grep -qF 'never write or edit a waiver' skills/sdd-run/references/worker-contract.md \
+  && ok "sdd-run never waives and names each missed must-have in Human actions" \
+  || err "sdd-run must say 'never write or edit \`## Waivers\`' (SKILL.md), 'never write or edit a waiver' (worker-contract.md) and the '$RQ_ACTION' line (SKILL.md, run-result-contract.md)"
+grep -qF 'never writes or edits `## Waivers`' skills/sdd-project-run/SKILL.md \
+  && grep -qF "$RQ_ACTION" skills/sdd-project-run/references/project-state.md \
+  && ok "sdd-project-run never waives and stops on a requirement-gate CHANGE_REJECTED" \
+  || err "sdd-project-run must say 'never writes or edits \`## Waivers\`' (SKILL.md) and route the '$RQ_ACTION' line (project-state.md)"
 
 echo
 if [[ $fail -eq 0 ]]; then

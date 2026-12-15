@@ -43,5 +43,6 @@ This fingerprint is scoped so later verified dependent changes on the same branc
 - `/sdd-impl-review`, full-plan only after all Automated rows complete: source is the saved review path; verdict comes from its report.
 - `/sdd-run` unattended reviewer or explicit skip: source is the exact factory run number; verdict comes from that run's closing Verification line.
 - Triage that edits implementation or the reviewed plan sets status back to `implemented`; snapshot fields may remain as history but readers ignore them until a new full review overwrites all fields.
+- A `## Waivers` record in `change.md` does the same: the attended `/sdd-impl-review` triage that writes it (the only skill that does) sets `status: implemented` and `updated` in the same edit. `change.md` is outside the fingerprint, so the status, not the fingerprint, makes the earlier review stale, and the next full review counts the record. No factory, worker or unattended reviewer writes a record.
 
 Write the snapshot and its selected evidence in the same closing commit. Never set `impl_reviewed` first and fill identity later.

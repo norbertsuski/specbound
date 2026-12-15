@@ -150,6 +150,8 @@ Read the run's closing `FACTORY RESULT` block (`../sdd-run/references/run-result
 - **No project-level retries.** `/sdd-run` already spent its bounded budgets; a `stopped` result stops the loop (attended runs may re-enter `/sdd-run` with the human present — new information, same budgets — but the factory never auto-re-invokes).
 - **`Project impact` ≠ `none` fires the re-evaluation gate before any next selection** — attended: the four-option gate of §4 (proceed / hand-edit roadmap / regenerate via `/sdd-roadmap`, with the explicit `## Done`-loss warning / stop; `spec` impact routes through `/sdd-prd` first). Unattended: STOP, printing the impact notes and the options. Continuing past an invalidated assumption is the pipeline failure this layer exists to prevent: the loop is observe → decide → execute → observe → replan, not A → B → C.
 
+**Requirement-gate rejections.** A `CHANGE_REJECTED` whose `Human actions` lines read `<ID>: build it, or have a person waive it with a reason (change.md ## Waivers)` came from the Requirements dimension: a must-have is missing or unverified and no person accepted the gap. Attended: route to `/sdd-impl-review <change-id>` to build or waive each ID there. Unattended: STOP and name each ID with that line. Per `references/project-state.md` §4, the project factory never writes or edits `## Waivers` and never counts a plan's `Not covered:` line as a record.
+
 Append the immutable iteration row to `project-log.md` (item, why selected, profile when applicable, delegate, outcome, verification, impact). Step 7 appends separate closeout events; it never edits this row.
 
 ### Step 7: Closeout
@@ -204,6 +206,7 @@ Classification comes from the delegate's `FACTORY RESULT` (stop class + verifica
 8. **Outward and integration actions are explicit.** `/sdd-mr` only on an attended yes and always terminal for the session. Archive only after merge/integration evidence; unattended archiving additionally requires explicit `--closeout archive`, and `/sdd-archive`'s own warnings still stop the run. `/sdd-archive-project` is only ever named.
 9. **The project log is a durable event ledger.** Append-only, one writer; if its derived build state disagrees with roadmap/Progress/change.md, those canonical artifacts win. Impact acknowledgements and MR/integration events are crash-safety inputs, so deletion triggers conservative re-gating rather than being consequence-free. No specialist skill reads it.
 10. **Inline composition is this skill's explicit mandate, not a family-rule change.** The specialist skills keep their never-auto-chain behavior when run standalone; invoking `/sdd-project-run` is the user's instruction to drive the chain, and every composed skill still runs its own process verbatim.
+11. **Only a person waives a requirement gap.** The project factory never writes or edits `## Waivers`, never passes a waiver down to `/sdd-run`, and never treats a requirement-gate `CHANGE_REJECTED` as anything but a stop for a person (attended `/sdd-impl-review` triage, or a STOP naming the IDs).
 
 ## Notes
 

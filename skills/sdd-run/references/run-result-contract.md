@@ -46,6 +46,7 @@ Recommended next: <command, or —>
 - **Impact notes** — one line per named impact: what was discovered and what it touches. `—` when impact is `none`.
 - **Discoveries** — durable, change-local learnings worth a reader's attention that don't rise to project impact (or that elaborate it): adaptations, surprising couplings, candidate lessons. `none` is fine and common.
 - **Human actions** — everything that now needs a person: pending Manual rows (summarized, not re-listed if the run report already lists them — `see run report checklist (N rows)` is enough), the decision behind a `human-decision` stop, triage of a NEEDS ATTENTION / REJECTED verdict.
+  When the REJECTED verdict comes from the Requirements dimension, add one line per missed must-have, in this exact form: `<ID>: build it, or have a person waive it with a reason (change.md ## Waivers)`. This is how a parent tells a requirement-gate rejection from any other; `Verification` stays `REJECTED (<n> findings)` and no new value is added. The run never writes the waiver itself.
 - **Recommended next** — the single next command, matching the run report's suggestion (`/sdd-impl-review <change-id>`, `/sdd-mr <change-id>`, `/sdd-plan <change-id>` after a structural stop, the missing prep command after `missing-prep`).
 
 ## Examples
@@ -81,6 +82,22 @@ Impact notes: roadmap — S-04 (review reminders) assumes the same per-user queu
 Discoveries: none
 Human actions: decide queue ownership model, then revise the plan (/sdd-plan srs-review-session)
 Recommended next: /sdd-plan srs-review-session
+```
+
+Completed, REJECTED on a missed must-have (Requirements dimension, unattended):
+
+```
+FACTORY RESULT — export-report
+Outcome: completed
+Stop class: —
+Verification: REJECTED (1 findings)
+Progress: 6/6 Automated rows
+Execution profile: standard
+Project impact: none
+Impact notes: —
+Discoveries: none
+Human actions: FR-002: build it, or have a person waive it with a reason (change.md ## Waivers)
+Recommended next: /sdd-impl-review export-report
 ```
 
 Preparation stop (Step 2, unattended):

@@ -61,6 +61,7 @@ For a `single-agent` strategy, `/sdd-run` may dispatch one model-selectable chil
 - The child is the sole writer while active; the parent pauses and never integrates concurrently.
 - It receives the chosen profile/context payload, full remaining work-list, and existing retry budgets; it may not spawn more agents or change its own profile.
 - It returns the executor's full run report with phase SHAs/touched files. The parent appends resource/factory events, performs Step 8 independent review, and writes the final verification snapshot.
+- It may set `change.md`'s `status` and `updated` as its executor contract says, but it never writes or edits `## Waivers` there: only a person accepts a requirement gap (`../SKILL.md`, guardrail 11).
 
 If these conditions cannot be enforced, do not dispatch this carrier: run inline and label the model/context decision advisory.
 
@@ -99,6 +100,8 @@ RULES (scoped /sdd-goal-implement contract — canonical: skills/sdd-goal-implem
    that mutates state — no commit, no push, no add/stage, no checkout/restore,
    no stash. Read-only git (status, diff, log) is fine. The orchestrator stages,
    verifies, and commits.
+   This includes `## Waivers` in change.md: never write or edit a waiver or
+   checked record, even for a requirement you could not build — report it.
 3. Mismatches: minor (moved file, renamed symbol, import drift) → adapt and
    record an ADAPT line. Structural (missing dependency, architecture differs,
    referenced API absent) → STOP and report. When in doubt, structural.

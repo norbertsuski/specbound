@@ -24,6 +24,8 @@ STATE=skills/sdd-project-run/references/project-state.md
 PROJECT_RUN=skills/sdd-project-run/SKILL.md
 FRESHNESS=skills/sdd-run/references/verification-freshness.md
 PROFILES=skills/sdd-run/references/execution-profiles.md
+REVIEW_REF=skills/sdd-impl-review-ci/references/impl-review-instructions.md
+RUN_RESULT=skills/sdd-run/references/run-result-contract.md
 
 fail=0
 # check <id> <expected> <actual> <contract file> <clause> [<clause>...]
@@ -125,6 +127,26 @@ source_is_current() {
   [[ "$selected" == "$evidence" && "$fingerprint" == match ]] && echo current || echo stale
 }
 
+# Requirements dimension for one listed requirement (impl-review-instructions.md, dimension 4).
+# listed: yes when the gate applies; verdict: BUILT|PARTIAL|MISSING|NOT_VERIFIED;
+# priority: must|nice; record: none|waived|checked.
+requirements_grade() {
+  local listed="$1" verdict="$2" priority="$3" record="$4" covered=no
+  if [[ "$listed" != yes ]]; then echo NOT_CHECKED; return; fi
+  if [[ "$verdict" == BUILT ]]; then echo PASS; return; fi
+  if [[ "$record" == waived ]]; then covered=yes
+  elif [[ "$record" == checked && "$verdict" == NOT_VERIFIED ]]; then covered=yes
+  fi
+  if [[ "$priority" == must && "$covered" == no ]]; then echo FAIL; else echo WARNING; fi
+}
+
+# Overall verdict once the Requirements grade is known; <others> is the verdict
+# the other seven dimensions give on their own.
+overall_with_requirements() {
+  local requirements="$1" others="$2"
+  if [[ "$requirements" == FAIL ]]; then echo REJECTED; else echo "$others"; fi
+}
+
 impact_is_resolved() {
   local change="$1" run="$2" impact="$3" ack_change="$4" ack_run="$5" ack_impact="$6"
   [[ "$change" == "$ack_change" && "$run" == "$ack_run" && "$impact" == "$ack_impact" ]] \
@@ -166,6 +188,28 @@ check IM-old-run-ack unresolved "$(impact_is_resolved A 2 roadmap A 1 roadmap)" 
   'an acknowledgement for an earlier run cannot clear a later impact from the same change'
 check IM-other-change-ack unresolved "$(impact_is_resolved A 2 roadmap B 2 roadmap)" "$STATE" \
   'an acknowledgement for change B cannot clear change A'
+
+# --- requirement gate (RQ-01..RQ-03 in eval-cases.md) ---------------------
+check RQ-missed-must-have-rejected CHANGE_REJECTED \
+  "$(primary_event completed none "$(overall_with_requirements "$(requirements_grade yes MISSING must none)" APPROVED)")" "$STATE" \
+  '| **CHANGE_REJECTED** | `Verification: REJECTED` (this row keys on the verdict alone, whatever the `Outcome` field says)' \
+  'The event is still **CHANGE_REJECTED** — no new event, no new verdict.' \
+  'Unattended: STOP and name every ID with its line.'
+check RQ-missed-must-have-grade REJECTED \
+  "$(overall_with_requirements "$(requirements_grade yes MISSING must none)" APPROVED)" "$REVIEW_REF" \
+  'FAIL on any missed must-have (a must-have that is MISSING, PARTIAL or NOT VERIFIED with no covering record)' \
+  'Any Requirements FAIL makes the overall verdict REJECTED, whatever the other dimensions say.'
+check RQ-unverified-must-have-human-action REJECTED \
+  "$(overall_with_requirements "$(requirements_grade yes NOT_VERIFIED must none)" APPROVED)" "$RUN_RESULT" \
+  '`<ID>: build it, or have a person waive it with a reason (change.md ## Waivers)`'
+check RQ-waived-must-have-not-fail WARNING "$(requirements_grade yes MISSING must waived)" "$REVIEW_REF" \
+  'a `waived` record covers MISSING, PARTIAL and NOT VERIFIED;' \
+  'WARNING when the only gaps are nice-to-haves or covered must-haves.'
+check RQ-checked-does-not-cover-missing FAIL "$(requirements_grade yes MISSING must checked)" "$REVIEW_REF" \
+  'a `checked` record covers only NOT VERIFIED. Against MISSING or PARTIAL it covers nothing'
+check RQ-untraced-not-checked NOT_CHECKED "$(requirements_grade no MISSING must none)" "$REVIEW_REF" \
+  'Such a change is never blocked by this dimension' \
+  '`NOT CHECKED` counts as neither: it never blocks and never lowers the verdict.'
 
 # --- resource-aware routing ----------------------------------------------
 check RP-mechanical light "$(profile_for mechanical)" "$PROFILES" \

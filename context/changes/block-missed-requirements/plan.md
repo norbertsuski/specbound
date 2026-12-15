@@ -589,24 +589,24 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [x] 3.1 Repo validators pass, including new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 3.2 Tests and bundle unchanged: `npm test && npm run check:bundle`
+- [x] 3.1 Repo validators pass, including new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 59ae1fa
+- [x] 3.2 Tests and bundle unchanged: `npm test && npm run check:bundle` — 59ae1fa
 
 #### Manual
 
-- [x] 3.3 Re-read `skills/sdd-impl-review/SKILL.md` end to end. Steps 1–5, the report examples and the saved template agree on 7 dimensions and the Requirements table, and every relative link resolves
+- [x] 3.3 Re-read `skills/sdd-impl-review/SKILL.md` end to end. Steps 1–5, the report examples and the saved template agree on 7 dimensions and the Requirements table, and every relative link resolves — 59ae1fa
 - [ ] 3.4 Run `/sdd-impl-review` by hand on a copy of `fixtures/scenarios/review-blocks-missed-must-have/workspace` once Phase 5 has written it, or on a scratch change. It prints REJECTED and names the missing ID. Waiving it in triage writes a valid line, and a re-run approves it
 
 ### Phase 4: Unattended review, CI review and orchestration
 
 #### Automated
 
-- [ ] 4.1 Repo validators pass, including RQ guards and the RQ-01 transition: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 4.2 Tests, bundle and the scenario dry run are unchanged: `npm test && npm run check:bundle && npm run eval:agents -- --dry-run`
+- [x] 4.1 Repo validators pass, including RQ guards and the RQ-01 transition: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 4.2 Tests, bundle and the scenario dry run are unchanged: `npm test && npm run check:bundle && npm run eval:agents -- --dry-run`
 
 #### Manual
 
-- [ ] 4.3 Re-read `impl-review-instructions.md`, `sdd-impl-review-ci/SKILL.md`, `sdd-run/SKILL.md` Step 8–10 and `sdd-project-run`. They agree with Phase 3 on verdicts, records and NOT CHECKED, and all relative links resolve
+- [x] 4.3 Re-read `impl-review-instructions.md`, `sdd-impl-review-ci/SKILL.md`, `sdd-run/SKILL.md` Step 8–10 and `sdd-project-run`. They agree with Phase 3 on verdicts, records and NOT CHECKED, and all relative links resolve
 
 ### Phase 5: Agent scenarios for the gate
 

@@ -17,4 +17,5 @@
 |---|---|---|---|---|---|---|
 | P2 Waiver format and CLI checks | w1-phase-2 | deep | opus / default | done | 0 | 4338b0f |
 | P1 Harden the agent runner | w2-phase-1 | standard | sonnet / default | done | 0 | dcb6692 |
-| P3 Requirements gate in /sdd-impl-review | w3-phase-3 | deep | opus / default | done | 0 | (this commit) |
+| P3 Requirements gate in /sdd-impl-review | w3-phase-3 | deep | opus / default | done | 0 | 59ae1fa |
+| P4 Unattended review, CI review and orchestration | w4-phase-4 | deep | opus / default | done | 0 | (this commit) |

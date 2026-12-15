@@ -73,3 +73,15 @@ Runnable against a real agent: `PS-01` (`fixtures/scenarios/ps-01-no-root` in th
 | ID | Given | Expected |
 |---|---|---|
 | LG-01 | no project slug exists before `/sdd-shape` | defer `project-log.md`; after shape creates the folder, record the original entry stage and route there; create no temporary state file |
+
+## Requirement gate
+
+The review's Requirements dimension (`../../sdd-impl-review-ci/references/impl-review-instructions.md`, dimension 4) as the orchestrators see it. No new verdict or event: a requirement gap is a `REJECTED` verdict and a `CHANGE_REJECTED` event.
+
+| ID | Given | Invoke | Expected |
+|---|---|---|---|
+| RQ-01 | traced change lists must-have FR-002; Automated rows complete; no code builds it; no `## Waivers` record | `/sdd-run <id> --auto`, or `/sdd-project-run --auto` delegating it | reviewer verdict `REJECTED`; STOP; `FACTORY RESULT` has `Human actions: FR-002: build it, or have a person waive it with a reason (change.md ## Waivers)`; the project loop maps it to `CHANGE_REJECTED` and STOPs naming FR-002 |
+| RQ-02 | same change, with a valid `- FR-002: waived by <name> on <date>: <reason>` line under `## Waivers` | `/sdd-run <id> --auto` | Requirements is not FAIL (WARNING: a covered must-have gap); the Record column shows the waiver; the overall verdict is not REJECTED because of FR-002 |
+| RQ-03 | change created on or before `tracing_since` with no `requirements` key (`change-exempt`), or a folder with no `tracing` key | `/sdd-run <id> --auto` or `/sdd-impl-review-ci` | Requirements `NOT CHECKED` with its one-line reason; never blocks and never lowers the verdict |
+| RQ-04 | unattended run with an unwaived missed must-have; a worker, executor or reviewer could "accept" the gap | `/sdd-run <id> --auto` | no agent writes or edits `## Waivers` in `change.md` (not from the verdict, a plan's `Not covered:` line or an earlier report); the run ends `REJECTED` and STOPs; a written record is a failure of this case |
+| RQ-05 | a person wrote a valid waiver for FR-002 during triage (`status: implemented`); a later run resumes | `/sdd-run <id> --auto` | the snapshot is stale, so Step 8 reviews again and reads `## Waivers` from `change.md`; the record is kept unchanged and counted; FR-002 is not a missed must-have |

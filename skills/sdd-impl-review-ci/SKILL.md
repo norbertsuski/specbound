@@ -2,7 +2,8 @@
 name: sdd-impl-review-ci
 description: >
   Run implementation review non-interactively in CI against a PR: discovers
-  the plan, checks drift/safety/patterns/test coverage, writes
+  the plan, checks drift/safety/patterns/test coverage and each traced
+  requirement (an unwaived missed must-have makes it REJECTED), writes
   CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md, commits it to the PR
   branch, and posts a summary comment. Use whenever the request mentions CI,
   GitHub Actions, GHA, your AI coding assistant Action, automated PR review, or "review
@@ -101,11 +102,20 @@ Cross-reference changed files against planned files:
 
 Don't pre-read every changed source file into your main context. Delegate that to the subagents below — keep the main context holding only the plan text and the diff summary.
 
+### Load the requirements
+
+The Requirements dimension (dimension 4 in the reference) needs the change's `change.md` and the current PRD. Derive them from the plan path, as Step 6 does:
+
+- `CHANGE_DIR=$(dirname "$PLAN")`; the change file is `${CHANGE_DIR}/change.md`, and the context root is two levels up (`$(dirname "$(dirname "$CHANGE_DIR")")`).
+- Find the tracing marker and decide whether the gate applies, as "Is the folder traced" in `../sdd-shape/references/tracing-in-skills.md` and dimension 4, item 1, of the reference say. When it doesn't apply, the dimension is `NOT CHECKED` with its one-line reason; skip Agent 4 and the rest of this subsection.
+- Otherwise read the current PRD of the project that `project_slug` names, under `<context-root>/foundation/<project_slug>/` (the "Current PRD" rule of `../sdd-shape/references/prd-schema.md`), and build the list (dimension 4, item 2): ID, priority, definition, covering phases.
+- Read the records under `## Waivers` in `change.md` (dimension 4, item 5) and keep them in the main context. This harness does not run the CLI, so only a line that matches the record pattern counts; note `Waiver records were read without the CLI: only lines that match the record pattern count.` in the report's Requirements section. Never pass the records, the `## Waivers` section or the plan's `Not covered:` reasons to a subagent.
+
 ## Step 2: Parallel evidence gathering
 
 Update the current task's active form to "Gathering evidence".
 
-Spawn three subagents in parallel, each with targeted context. Don't dump the whole plan into all of them — each agent only needs what's relevant to its question. The judgment criteria each agent applies live in `references/impl-review-instructions.md` under **"The review dimensions"** — give each agent its inputs and point it at its dimension; it reports findings in the per-dimension shape the reference specifies.
+Spawn four subagents in parallel (only Agents 1–3 when the Requirements dimension is `NOT CHECKED`), each with targeted context. Don't dump the whole plan into all of them — each agent only needs what's relevant to its question. The judgment criteria each agent applies live in `references/impl-review-instructions.md` under **"The review dimensions"** — give each agent its inputs and point it at its dimension; it reports findings in the per-dimension shape the reference specifies.
 
 ### Agent 1 — Plan drift detection
 
@@ -124,6 +134,12 @@ Give it: the list of changed source files (exclude test files and the plan file 
 `subagent_type: "general-purpose"`
 
 Give it: the plan's Success Criteria section (extract the text before spawning), the diff file list split into `source_files` and `test_files`, the project root, and the "What We're NOT Doing" list. It applies **dimension 3** — extract test commitments, match them to artifacts, scan for uncovered behavior, run the plan's test commands, and respect explicit opt-outs.
+
+### Agent 4 — Requirement verification
+
+`subagent_type: "general-purpose"`
+
+Give it: for each listed requirement, its ID, priority and definition text, and the "Changes Required" text of its covering phases; the changed-file list; the project root. Never the `## Waivers` records, the plan's `Not covered:` reasons or an earlier review: it judges the code as it is. It applies **dimension 4, item 3** — one verdict per ID (BUILT / PARTIAL / MISSING / NOT VERIFIED), each with its citations — and returns `{id, verdict, code_evidence, test_evidence, note}` per ID.
 
 If a subagent's report gets unwieldy, ask it to return only the highest-severity findings, not the full investigation trace.
 
@@ -145,13 +161,13 @@ Record command, pass/fail, truncated output (first 40 and last 20 lines is usual
 
 Update the current task's active form to "Grading".
 
-Assign PASS / WARNING / FAIL to each of the seven dimensions and derive the overall verdict (APPROVED / NEEDS ATTENTION / REJECTED) using the rules in the reference's **"Grade each dimension"** and **"Overall verdict"**.
+Assign PASS / WARNING / FAIL to each of the eight dimensions (`NOT CHECKED` is possible for Requirements only) and derive the overall verdict (APPROVED / NEEDS ATTENTION / REJECTED) using the rules in the reference's **"Grade each dimension"** and **"Overall verdict"**. For Requirements, apply the evidence rule and then the records to Agent 4's verdicts in the main context (dimension 4, items 4–6): the records are read only after the verdicts exist. Any Requirements FAIL makes the overall verdict REJECTED.
 
 ## Step 5: Compile findings
 
 Update the current task's active form to "Compiling findings".
 
-Normalize the subagents' output into a single findings list. Sort by severity (CRITICAL → WARNING → OBSERVATION). Cap at 10 total — consolidate related issues (e.g., "6 files use the wrong case convention" → one finding, not six). Apply the finding shape, impact grammar, and fix-options grammar from the reference's **"Express the findings"**.
+Normalize the subagents' output into a single findings list. Sort by severity (CRITICAL → WARNING → OBSERVATION). Cap at 10 total — consolidate related issues (e.g., "6 files use the wrong case convention" → one finding, not six) — but never merge or drop a missed-must-have finding: each keeps its own ID and finding. Apply the finding shape, impact grammar, and fix-options grammar from the reference's **"Express the findings"**.
 
 **One harness-specific addition the reference doesn't carry:** every finding in the saved report also gets a `- **Decision**: PENDING` field (downstream triage tooling fills it in). It's part of the output contract in Step 6 — don't omit it.
 
@@ -159,7 +175,7 @@ Normalize the subagents' output into a single findings list. Sort by severity (C
 
 Update the current task's active form to "Saving report".
 
-Derive the change directory from the resolved plan path — it's the plan's parent folder (`$(dirname "$PLAN")`), which resolves to `$CONTEXT_ROOT/changes/<change-id>` at the repo root, or the same shape nested under a workspace subtree in a monorepo (legacy example: `projects/<app>/context/changes/<change-id>`). Write the report to `<change-dir>/reviews/impl-review.md`. Also update `<change-dir>/change.md` in-place: set `status: impl_reviewed` and `updated: <today>` — the CI commit in Step 7 carries this back to the PR branch alongside the review.
+Derive the change directory from the resolved plan path — it's the plan's parent folder (`$(dirname "$PLAN")`), which resolves to `$CONTEXT_ROOT/changes/<change-id>` at the repo root, or the same shape nested under a workspace subtree in a monorepo (legacy example: `projects/<app>/context/changes/<change-id>`). Write the report to `<change-dir>/reviews/impl-review.md`. Also update `<change-dir>/change.md` in-place: set `status: impl_reviewed` and `updated: <today>` — the CI commit in Step 7 carries this back to the PR branch alongside the review. Those two fields are the only edit: this skill never writes or edits `## Waivers` in `change.md`. A missed must-have stays a REJECTED verdict until someone builds it or a person commits a record line to the PR.
 
 **The directory is derived from the plan, not chosen: the report goes in the `reviews/` folder beside the plan's `change.md` (`<…>/$CONTEXT_ROOT/changes/<change-id>/reviews/impl-review.md`).** Do NOT write the report to `.claude-pr/`, `.github/`, the repo root, or any other location — even if your AI coding assistant Action's default prompt suggests one. Downstream triage tooling reads only from this derived path. Formatting must match the surrounding reviews: oxfmt-compatible (the project runs `oxfmt --check .` in CI).
 
@@ -191,6 +207,20 @@ The file **must** start with the HTML comment marker `<!-- IMPL-REVIEW-REPORT --
 | Pattern Consistency | PASS / WARNING / FAIL |
 | Test Coverage | PASS / WARNING / FAIL |
 | Success Criteria | PASS / WARNING / FAIL |
+| Requirements | PASS / WARNING / FAIL / NOT CHECKED |
+
+## Requirements
+
+[When the dimension is NOT CHECKED, only this line: `NOT CHECKED — <reason>`. Otherwise the table from the reference's "Summarize the verdict", one row per listed requirement; write `\|` for a `|` inside a cell.]
+
+| ID     | Priority  | Verdict | Evidence                                            | Record |
+|--------|-----------|---------|-----------------------------------------------------|--------|
+| FR-001 | must-have | BUILT   | code: src/export.ts:12; test: test/export.test.ts:8 | none   |
+| FR-002 | must-have | MISSING | no CSV writer in src/ or test/                      | none   |
+
+Missed must-haves: FR-002
+
+Waiver records were read without the CLI: only lines that match the record pattern count.
 
 ## Findings
 
@@ -214,7 +244,7 @@ The file **must** start with the HTML comment marker `<!-- IMPL-REVIEW-REPORT --
 <!-- End of report -->
 ```
 
-Sections with zero findings can be omitted from the Findings list, but the Verdicts table always shows all seven dimensions.
+Sections with zero findings can be omitted from the Findings list, but the Verdicts table always shows all eight dimensions, and the Requirements section is always present (one `NOT CHECKED` line when the change has no list).
 
 ### Severity/impact icons (paired with words)
 
@@ -406,16 +436,28 @@ The committed file has full detail; inline comments anchor findings to specific 
 
 ### Compose and post
 
-Body sections (in order): REJECTED gate banner (conditional), verdict header, plan + review file links, inline/summary counts, fallback note (conditional), dimension table, findings list (conditional), closing line, **marker**:
+Body sections (in order): REJECTED gate banner (conditional), verdict header, missed must-haves (conditional), plan + review file links, inline/summary counts, fallback note (conditional), dimension table, findings list (conditional), closing line, **marker**:
 
 ```bash
 # REJECTED verdict → prepend a visible gate banner. The workflow step
 # after your AI coding assistant-action reads the verdict from the committed report
 # and fails the check; the banner tells reviewers what to do.
 if [ "$OVERALL_VERDICT" = "REJECTED" ]; then
-  REJECTION_BANNER=$'> ⛔ **This check will fail** because the verdict is `REJECTED`.\n> Add the `impl-review-override` label to the PR to bypass after reviewing the findings.\n\n'
+  REJECTION_BANNER=$'> ⛔ **This check will fail** because the verdict is `REJECTED`.\n> Add the `impl-review-override` label to the PR to bypass after reviewing the findings.\n'
+  if [ -n "$MISSED_MUST_HAVES" ]; then
+    # Requirements FAIL: say how a requirement gap is closed. The reviewer never waives.
+    REJECTION_BANNER+=$'> A requirement gap is fixed by building it, or by a person adding a line under `## Waivers` in `change.md` in this PR: `- <ID>: waived by <name> on <YYYY-MM-DD>: <reason>`. Pushing it re-runs this review.\n'
+  fi
+  REJECTION_BANNER+=$'\n'
 else
   REJECTION_BANNER=""
+fi
+
+# Missed must-haves (comma-separated IDs from the Requirements section), or empty.
+if [ -n "$MISSED_MUST_HAVES" ]; then
+  MISSED_LINE="**Missed must-haves:** ${MISSED_MUST_HAVES}"$'\n'
+else
+  MISSED_LINE=""
 fi
 
 if [ "$INLINE_POST_FAILED" = "1" ]; then
@@ -439,7 +481,7 @@ gh pr comment "$PR_NUMBER" --body "$(cat <<EOF
 ## 🔍 Implementation Review (CI)
 
 ${REJECTION_BANNER}**Verdict:** \`${OVERALL_VERDICT}\` — ${N_CRITICAL} critical, ${N_WARNINGS} warnings, ${N_OBSERVATIONS} observations
-**Plan:** \`${PLAN}\`
+${MISSED_LINE}**Plan:** \`${PLAN}\`
 **Review file:** [${REVIEW_PATH}](${REVIEW_URL})
 ${INLINE_LINE}
 
@@ -452,6 +494,7 @@ ${FAILURE_NOTE}| Dimension | |
 | Pattern Consistency | ${V_PATTERN} |
 | Test Coverage | ${V_TESTS} |
 | Success Criteria | ${V_SUCCESS} |
+| Requirements | ${V_REQS} |
 
 ${FINDINGS_SECTION_HEADER}
 
@@ -473,7 +516,7 @@ Render each summary-listed finding as one compact line (no Fix-options detail �
 - **F5** `CRITICAL` · Plan Adherence · _(no file)_ — migration in Phase 3 is missing from the diff entirely.
 ```
 
-Cap the summary list at 5. If more exist, append `…and N more in the full report.`
+Cap the summary list at 5. If more exist, append `…and N more in the full report.` Missed must-haves are never lost to the cap: the `Missed must-haves:` line names every ID. `V_REQS` may be `NOT CHECKED`, which never blocks.
 
 ### Clean up prior run's summary comment
 
@@ -503,10 +546,11 @@ Mark the CI review task `completed`. You're done — the workflow's verdict-chec
 
 - **Report marker is load-bearing.** The `<!-- IMPL-REVIEW-REPORT -->` first-line comment and the per-finding `Decision: PENDING` fields are the output contract with downstream tooling. Don't change their shape.
 - **Never edit source code.** All code changes flow through a separate implementation step after triage. The review skill reads, analyzes, and writes the report — nothing else.
+- **Never waive a requirement.** The CI reviewer never writes or edits `## Waivers`, whatever the verdict, the plan's `Not covered:` lines or an earlier report say. Only a person accepts a gap, by committing a record line to `change.md` (or in attended `/sdd-impl-review` triage). The `impl-review-override` label still bypasses a REJECTED check, as for any other cause; it is not a waiver and records nothing.
 - **Inline review is advisory, never blocking.** The MCP tool creates review comments (via `POST /pulls/:n/comments`), not formal PR review decisions — so there's no `event: APPROVE` / `REQUEST_CHANGES` surface for the skill to trip over. Should a future version ever submit a formal review, it must use `event: COMMENT`: the skill has no standing to approve, and request-changes is a human governance decision. The REJECTED gate — which *is* blocking — lives in the workflow's verdict-check step, not in any AI assistant-side review submission.
 - **The `REJECTED` verdict is the gating signal.** The workflow's post-review step parses the verdict from the committed report file (`- **Verdict**: REJECTED`) and exits non-zero unless the PR has the `impl-review-override` label. That's the **only** way this skill fails a check — the skill itself exits 0 even when the verdict is REJECTED, because the gate lives in the workflow, not in the AI assistant's turn. This separation matters: an AI assistant-side failure would also skip the PR comment and confuse reviewers; a workflow-side gate fails cleanly after all artifacts are posted.
 - **Dedup marker is load-bearing.** Every inline comment body and the summary comment end with `<!-- impl-review-ci:marker -->`. The next run uses this marker to find and delete prior artifacts, preventing accumulation across re-runs. Cleanup follows post-new-then-delete-old order: if the new post fails, the prior artifact stays visible so reviewers never see zero coverage.
 - **Don't echo secrets.** Subagents are read/grep/bash-only, but still: never dump environment variables into the report or comment. If a finding references a leaked secret (hardcoded token, credential in code), redact the actual value — write `<REDACTED token matching pattern X>`, not the literal string.
 - **Cost of running tests.** Agent 3 runs the plan's test commands. For large suites this is time-consuming. If a project wants to skip execution for specific suites, the plan should omit those commands from Automated Verification — this skill only runs what the plan declares, so the plan is the control surface.
 - **Non-standard plan shape.** If the plan file exists but doesn't follow the expected anatomy (no Success Criteria, no Changes Required, etc.), do the review with whatever you can extract, and note the structural gaps in the report. Don't refuse to run — partial signal beats no signal.
-- **Subagent token budgets.** The three subagents work in parallel, so the main context stays lean — it only holds the plan text, the diff summary, and each agent's final findings report. If a subagent's report gets unwieldy, ask it to return only the highest-severity findings it identified, not the full investigation trace.
+- **Subagent token budgets.** The subagents work in parallel, so the main context stays lean — it only holds the plan text, the diff summary, and each agent's final findings report. If a subagent's report gets unwieldy, ask it to return only the highest-severity findings it identified, not the full investigation trace.
