@@ -66,6 +66,9 @@ Before any code verification, check the plan against itself. These three scans o
 
   Ask nothing new because of a CLI finding; it goes through triage (Step 7) like every other finding. Show the CLI's one-line result under Grounding in the report (for example `specbound validate: 1 error, 0 warnings`, or `specbound validate: skipped` followed by the full sentence as above).
 
+  When a change has no requirement form and the CLI reports `requirements-missing`, the finding's fix names `/sdd-plan <change-id>`, which settles the form ("Changes on no roadmap" in `../sdd-shape/references/tracing-in-skills.md`).
+- **Requirements statement** (traced folders only): when the folder is traced and `change.md` has `requirements: none`, read `requirements_reason` from its frontmatter, with or without a `project_slug`, and show `Requirements: none — <reason>` in the report next to the `specbound validate:` line, and as one `- **Requirements**:` line in the saved report's header. It is a person's statement, shown and never judged: it is not a finding and never changes a verdict or a count. It is read from `change.md`, so it also appears when the CLI is skipped. In plain words when the audience is `plain` (`../sdd-shape/references/plain-mode.md`), for example `Requirements: this change doesn't change anything people can see or use (<reason>)`. In any other folder, or with another form, show nothing.
+
 ## Step 2: Grounding
 
 Quick, no sub-agents:
@@ -173,6 +176,7 @@ Plain text, box-drawing. Findings grouped by severity; omit empty groups. PASS d
 
   Grounding: 5/5 paths ✓, 3/3 symbols ✓, brief↔plan ✓
   specbound validate: 1 error, 0 warnings (merged into F2)
+  Requirements: none — only fixes typos in README.md, so nothing a user does changes
   ► Overall: REVISE
 
 ═══════════════════════════════════════════════════════════
@@ -274,6 +278,7 @@ Save to `$CONTEXT_ROOT/changes/<change-id>/reviews/plan-review.md` (legacy: `con
 - **Date**: YYYY-MM-DD
 - **Verdict**: [SOUND/REVISE/RETHINK]
 - **Findings**: [N critical] [N warnings] [N observations]
+- **Requirements**: none — [requirements_reason]   <!-- only when requirements: none -->
 
 ## Verdicts
 

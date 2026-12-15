@@ -264,6 +264,8 @@ Pending manual verification (human checklist):
 Suggested follow-up: /sdd-impl-review <change-id>   (or /sdd-mr <change-id> when reviewed)
 ```
 
+When the review's Requirements dimension is `NOT CHECKED` because the change has `requirements: none`, the `Verification:` line ends with `; requirements: none — <reason>`, the `requirements_reason` from `change.md`. It is shown, never judged, and the `FACTORY RESULT` block is unchanged.
+
 When `audience: plain`, give the report per the plain-mode contract (what got built, what still needs a person) and suggest `/sdd-mr` instead of `/sdd-impl-review`.
 
 **Emit the `FACTORY RESULT` block** as the very last output of every invocation — after the run report when one was printed, alone after a Step 2 preparation stop. Format, field semantics, and the `Project impact` derivation rules: `references/run-result-contract.md`. This block is the stable outcome contract a parent orchestrator (`/sdd-project-run`) consumes — classify honestly (`Outcome`, `Stop class`, `Verification`, `Project impact`), keep each list line to one sentence, and never suppress a roadmap-reaching discovery to make the run look cleaner. The block itself is a transcript surface, but its **`Project impact` classification is also persisted** — written into the run's `factory-log.md` closing lines (`references/factory-log-format.md`) alongside the verification verdict, so a parent resuming after this session can still see that the run discovered something roadmap-reaching.

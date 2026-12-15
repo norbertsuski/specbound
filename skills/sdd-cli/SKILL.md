@@ -35,7 +35,7 @@ When the user asks for the CLI itself ("list context roots", "validate my contex
 
 1. Find the CLI as `references/running-the-cli.md` says: this skill's own `scripts/specbound.mjs` first, then `specbound` on PATH.
 2. Run the command they asked for with `--json`, from the user's project folder, not from this skill's folder. "List context roots" is `roots --json`; "validate my context folder" is `validate --json`.
-3. Summarise the result in a few lines. For `roots`: each root with its layout and apps, which one is nearest, and any warnings. For `validate`: each root's result and tracing state, then errors, then warnings, grouped by file (infos only when asked), then the `note`. On exit 2, report `error.message` (or a root's `error.message`) and what would fix it.
+3. Summarise the result in a few lines. For `roots`: each root with its layout and apps, which one is nearest, and any warnings. For `validate`: each root's result and tracing state, then errors, then warnings, grouped by file (infos only when asked, except `change-no-behaviour`, which is always mentioned with its message because that holds the reason), then the `note`. On exit 2, report `error.message` (or a root's `error.message`) and what would fix it.
 4. When the CLI is not available, say why (step 4 of the reference) and how to enable it.
 
 ## Running it

@@ -360,6 +360,15 @@ grep -qE '^\*\*Covers\*\*: ' skills/sdd-plan/SKILL.md \
 grep -qF -- '- **Requirement coverage**' skills/sdd-plan-review/SKILL.md \
   && ok "sdd-plan-review checks requirement coverage" \
   || err "skills/sdd-plan-review/SKILL.md lacks the Requirement coverage check"
+# A `none` statement is shown where a change is reviewed (Phase 3 of trace-changes-without-prd).
+grep -qF 'change-no-behaviour' skills/sdd-cli/references/running-the-cli.md \
+  && ok "running-the-cli.md keeps the change-no-behaviour exception" \
+  || err "skills/sdd-cli/references/running-the-cli.md lost the change-no-behaviour exception (always mention it with its message)"
+for s in sdd-plan-review sdd-mr; do
+  grep -qF 'requirements_reason' "skills/$s/SKILL.md" \
+    && ok "$s shows the requirements_reason of a none statement" \
+    || err "skills/$s/SKILL.md no longer mentions requirements_reason (a none statement must be shown)"
+done
 grep -qF -- '--tracing' skills/sdd-init/SKILL.md \
   && ok "sdd-init offers --tracing" \
   || err "skills/sdd-init/SKILL.md lacks --tracing"

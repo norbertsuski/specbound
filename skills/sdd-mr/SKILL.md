@@ -42,6 +42,7 @@ Whenever this skill says "ask the user", use whichever interactive-question tool
 
 - If invoked as `/sdd-mr <change-id>`, glob `context/*/changes/<change-id>/` (legacy cross-root search) — one match → use it (derive `CONTEXT_ROOT`, and `<app>` for legacy roots, from the path); more than one → ask which root/app; zero → fall back to the flat layout `$CONTEXT_ROOT/changes/<change-id>/`, else STOP with "No change found for `<change-id>`."
 - Read `change.md` (for `status`, `app`) and `plan-brief.md` (for the summary + any `## Auto-decisions (for review)` block). Resolve `audience` per `../sdd-shape/references/plain-mode.md`'s "Audience resolution": read `$CONTEXT_ROOT/.sdd.local.yml`, else ask+write there; default `technical`.
+- When the folder is traced, also read the change's requirement form from `change.md` (`requirements`, `requirements_reason`, and the `## Requirements` section for `own`), as "Is the folder traced" in `../sdd-shape/references/tracing-in-skills.md` says. In any other folder, read nothing and add nothing.
 
 ### Step 2: Preconditions
 
@@ -56,7 +57,8 @@ Default target is the repo's integration branch. Detect it: if a `develop` branc
 ### Step 4: Build the MR title and description
 
 - **Title**: derive from the change — prefer `change.md`'s title/one-liner; else the `plan-brief.md` heading. Keep it a conventional, human-readable summary.
-- **Description**: assemble from `plan-brief.md` — a plain "what & why" summary, then, if present, the change's `## Auto-decisions (for review)` block copied verbatim under a clear "Decisions a developer should confirm" heading, then a one-line note that this MR was prepared for technical review. Write the description to a temp file (e.g. the scratch dir) to avoid shell-quoting issues.
+- **Description**: assemble from `plan-brief.md` — a plain "what & why" summary, then, when the change's form is `none` or `own` in a traced folder, a short "Requirements" block (see below), then, if present, the change's `## Auto-decisions (for review)` block copied verbatim under a clear "Decisions a developer should confirm" heading, then a one-line note that this MR was prepared for technical review. Write the description to a temp file (e.g. the scratch dir) to avoid shell-quoting issues.
+- **Requirements block** (`../sdd-shape/references/tracing-in-skills.md`): for `requirements: none`, one line, `No behaviour to trace: <requirements_reason>`; for `requirements: own`, the FR lines under `## Requirements` copied as written. It goes after the summary and before the Auto-decisions block. An untraced folder, a change with a list of PRD IDs and a change with no form get no block. The block shows the statement; it never judges it. In plain mode, say it in plain words and keep the reason.
 
 ### Step 5: Open the MR — degradation ladder
 
