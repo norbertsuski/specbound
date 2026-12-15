@@ -5,34 +5,36 @@
 - **Plan**: context/changes/block-missed-requirements/plan.md
 - **Scope**: Full plan (6 phases)
 - **Date**: 2026-12-15
-- **Verdict**: REJECTED
-- **Findings**: 1 critical, 1 warning, 3 observations
+- **Verdict**: APPROVED
+- **Findings**: 0 critical, 0 warnings, 4 observations
 
-Dogfood review (plan item 6.4), run by `/sdd-run` as its Step 8 verification. Its sub-agents were Agent 1 (plan drift), Agent 2 (safety, quality and patterns) and Agent 3 (requirement verification, run without the records). The person delegated triage to the factory ("triage on my behalf"). No `## Waivers` record was written: only a person's own answer can write one.
+Fresh full review (plan item 6.4, `/sdd-run` Step 8), after the first review. That review is in git at `b5940b6` and was REJECTED, because FR-017 was NOT VERIFIED. Its triage, which the person delegated to the factory, built the missing RQ-05 checks, added two guards, validated the CI ID list and wrote the plan addendum. No `## Waivers` record was written.
+
+Agent 3 judged all five IDs again from scratch, without the records, the Progress section, the addendum or earlier reviews. Agents 1 and 2 checked the triage commit `b5940b6`. Their earlier full-plan results stand for the unchanged code: no drift, no missing items, no CRITICAL or WARNING safety issues.
 
 ## Verdicts
 
 | Dimension           | Verdict                       |
 | ------------------- | ----------------------------- |
 | Plan Adherence      | PASS                          |
-| Scope Discipline    | WARNING                       |
+| Scope Discipline    | PASS                          |
 | Safety & Quality    | PASS                          |
 | Architecture        | PASS                          |
 | Pattern Consistency | PASS                          |
 | Success Criteria    | PASS                          |
-| Requirements        | FAIL                          |
+| Requirements        | PASS                          |
 
 ## Requirements
 
-| ID     | Priority  | Verdict      | Evidence | Record |
-| ------ | --------- | ------------ | -------- | ------ |
-| US-01  | must-have | BUILT        | code: `skills/sdd-impl-review/SKILL.md` ("Overall verdict", "Requirement verdicts and records", "When no one answers", Step 5 options); test: live `review-blocks-missed-must-have` 10/10 and control 3/3 (`.agent-runs/20261215-092140Z-…`, `…092645Z-…`), `validate-structure.sh` §19 | none |
-| FR-005 | must-have | BUILT        | code: `sdd-impl-review/SKILL.md` "Agent 3 — Requirement Verification"; `impl-review-instructions.md` "### 4. Requirements"; test: saved scenario reports cite code and test per ID; RQ-missed-must-have-* checks; `validate-structure.sh` §19–20 | none |
-| FR-006 | must-have | BUILT        | code: `sdd-impl-review/SKILL.md` Step 5 "Waive with a reason" / "Writing a record"; `cli/src/checks/tracing.ts` checkWaivers; `sdd-run/SKILL.md` guardrail 11; test: `fixtures/tracing/waivers`, `waived-complete` (`cli/test/tracing-samples.test.ts`); RQ-waived-must-have-not-fail, RQ-checked-does-not-cover-missing | none |
-| FR-016 | must-have | BUILT        | code: `sdd-impl-review/SKILL.md` Step 1 items 7–8 (no-CLI path, "Waiver records were read without the CLI"); test: `validate-structure.sh` §18; 13 live runs took the no-CLI path and reached the right verdict | none |
-| FR-017 | must-have | NOT VERIFIED | code: `skills/sdd-run/SKILL.md:238` "Waivers survive resume"; `verification-freshness.md:46`; test: none for resume (RQ-05 is only a catalog row); untraced → NOT CHECKED is checked by RQ-untraced-not-checked | none |
+| ID     | Priority  | Verdict | Evidence | Record |
+| ------ | --------- | ------- | -------- | ------ |
+| US-01  | must-have | BUILT   | code: `skills/sdd-impl-review/SKILL.md` Step 1 item 8, "Requirement verdicts and records", "Overall verdict", Step 5 options; test: live `review-blocks-missed-must-have` 10/10 and control 3/3; RQ-waived-must-have-not-fail, RQ-05-resumed-review-counts-waiver; `validate-structure.sh` §19 | none |
+| FR-005 | must-have | BUILT   | code: `sdd-impl-review/SKILL.md` Agent 3 and evidence rule (line 176); `impl-review-instructions.md` dimension 4; test: saved scenario reports cite code and test per ID; RQ-missed-must-have-grade, RQ-unverified-must-have-human-action; downgrade guard (`validate-structure.sh` §19) | none |
+| FR-006 | must-have | BUILT   | code: `requirement-tracing.md` "Waivers"; `cli/src/checks/tracing.ts` checkWaivers; `sdd-impl-review/SKILL.md` "Writing a record"; `sdd-run/SKILL.md` guardrail 11; test: `fixtures/tracing/waivers`, `waived-complete` (`npm test`); RQ-missed-must-have-rejected; §19–20 guards; 13 live runs wrote no waiver | none |
+| FR-016 | must-have | BUILT   | code: `sdd-impl-review/SKILL.md` Step 1 items 7–8 (Skipped sentence; "Waiver records were read without the CLI"); test: `validate-structure.sh` §18 and the new §19 no-CLI guard; live runs took the no-CLI path and reached the right verdict | none |
+| FR-017 | must-have | BUILT   | code: `skills/sdd-run/SKILL.md:238` "Waivers survive resume"; `verification-freshness.md:46`; `project-state.md:89`; test: RQ-05-waiver-write-makes-review-stale, RQ-05-resumed-review-counts-waiver, RQ-untraced-not-checked; sample `fixtures/tracing/upgraded-complete` | none |
 
-Missed must-haves: FR-017
+Missed must-haves: none
 
 ## Document checks (specbound validate)
 
@@ -40,60 +42,42 @@ specbound validate (0.11.0): no problems found in this change's documents (traci
 
 ## Findings
 
-### F1 — FR-017 — NOT VERIFIED: waivers survive resume
+### F1 — Live runs never started the separate requirement sub-agent
 
-- **Severity**: ❌ CRITICAL
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Severity**: OBSERVATION
+- **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
 - **Dimension**: Requirements
-- **Location**: skills/sdd-run/SKILL.md:238, skills/sdd-run/references/verification-freshness.md:46
-- **Detail**: FR-017 (must-have): "Developer can resume an interrupted `/sdd-run` or `/sdd-project-run` from the files on disk." The text says waivers survive resume, because each review re-reads `change.md` and a record write makes the snapshot stale. No check exercises it: RQ-05 had no model check, and no guard protected the sentence. No record under `## Waivers`.
-- **Fix**: Build it now. Add RQ-05 model checks to `validate-orchestration-evals.sh`, tied to the `sdd-run` and freshness sentences.
-- **Decision**: FIXED. Added `RQ-05-waiver-write-makes-review-stale` and `RQ-05-resumed-review-counts-waiver`. A deliberate break of the `sdd-run` sentence turns the check red.
+- **Location**: .agent-runs/20261215-092140Z-…, …092645Z-… (all 13 transcripts)
+- **Detail**: No run called the Agent or Task tool. The main agent judged the requirements itself, so "Agent 3 judges before it sees the records" was never exercised live. None of the fixtures had records, so the verdicts are still correct.
+- **Fix**: Add a scenario whose fixture has a `## Waivers` record, or require the sub-agent in headless runs. Follow-up work.
+- **Decision**: PENDING
 
-### F2 — Additions beyond the plan text
-
-- **Severity**: ⚠️ WARNING
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Scope Discipline
-- **Location**: skills/sdd-impl-review/SKILL.md, skills/sdd-impl-review-ci/SKILL.md, scripts/validate-orchestration-evals.sh
-- **Detail**: The implementation added the following, none of which is in the plan text:
-  - a headless STOP for the root and confirm questions;
-  - a "Load the requirements" step and an Agent 4 in the CI skill;
-  - six RQ model checks;
-  - the `► Missed must-haves` line;
-  - the phase-scoped PARTIAL rule;
-  - replacing an existing record.
-
-  All of them fit the intent. None touches the CI gating, and none adds a verdict word.
-- **Fix**: Record them in plan.md as an addendum.
-- **Decision**: FIXED. Added "## Addendum: decisions made during implementation" to plan.md.
-
-### F3 — Evidence downgrade and no-CLI waiver sentence unguarded
+### F2 — Waive and resume paths only model-checked
 
 - **Severity**: OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Requirements
-- **Location**: skills/sdd-impl-review/SKILL.md (Step 1 item 8, "Requirement verdicts and records")
-- **Detail**: No validator guards the BUILT→NOT VERIFIED downgrade or the "Waiver records were read without the CLI" sentence. The triage path that writes a waiver has never run live (manual 3.4 is still open).
-- **Fix**: Add `validate-structure.sh` guards for both sentences.
-- **Decision**: FIXED. Two guards were added to §19. Manual 3.4 stays open for a person.
+- **Location**: skills/sdd-impl-review/SKILL.md Step 5; scripts/validate-orchestration-evals.sh RQ-05-*
+- **Detail**: Writing a record in attended triage, reviewing a change that has a record, and resuming with one are checked by the reference model and by sentence guards, not by a live run. Manual 3.4 stays open for a person.
+- **Fix**: Run manual 3.4 by hand. A live "waived" scenario could follow.
+- **Decision**: PENDING
 
-### F4 — CI summary pastes unvalidated IDs into the PR comment
+### F3 — CI drops a malformed missed-ID list silently
 
 - **Severity**: OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Safety & Quality
-- **Location**: skills/sdd-impl-review-ci/SKILL.md (Compose and post)
-- **Detail**: `MISSED_MUST_HAVES` comes from PR-controlled files and is put into the bot comment as-is. That allows markdown or content injection. There is no shell injection.
-- **Fix**: Keep the value only when it is a plain comma-separated list of FR/US IDs.
-- **Decision**: FIXED. A whole-value bash `=~` check now drops anything else. Tested on empty, valid, `FR-2`, `FR-002; rm` and multi-line values.
+- **Location**: skills/sdd-impl-review-ci/SKILL.md:442-448, :526
+- **Detail**: When the list doesn't parse, the "Missed must-haves" line and the waiver hint are left out without notice. The REJECTED banner and the report still carry the verdict. Line 526 says the line "names every ID".
+- **Fix**: Optionally print a warning to stderr when a non-empty value is dropped.
+- **Decision**: PENDING
 
-### F5 — Timing-dependent overlap test
+### F4 — Timing-dependent overlap test (carried over)
 
 - **Severity**: OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Pattern Consistency
 - **Location**: scripts/agent-checks/test/runner.test.ts
-- **Detail**: The overlap test asserts exactly 2 runs overlapping (`most === 2`), with 400 ms delays. It could flake on a loaded CI runner.
-- **Fix**: If it flakes, relax it to `most <= 2` and add an assertion that the runs overlap at all.
-- **Decision**: SKIPPED. No flake has been seen, and loosening it now would weaken the assertion.
+- **Detail**: The overlap test asserts `most === 2`. It was skipped in the first review's triage because no flake has been seen.
+- **Fix**: Relax it only if it flakes.
+- **Decision**: SKIPPED

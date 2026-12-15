@@ -25,3 +25,19 @@
 SCOPE+ P5: skills/sdd-impl-review/SKILL.md, scripts/validate-structure.sh (calibration showed the headless control run ending with "Verdict: APPROVED" instead of the "► Overall:" line; user chose to tighten the skill: the final message must end with the exact verdict lines, plus a guard)
 Note P5: live runs need Claude Code ≥ 2.1.302 (`--permission-prompts`); PATH had 2.1.218/2.1.234, so calibration used the desktop-bundled 2.1.345 via --claude (user's choice). Calibration: blocking pass (12 turns, $0.21, 38 s); control fail then, after the fix, pass (14 turns, $0.21, 24 s). Limits set to 30 turns, 300 s, $0.75 per run (user chose headroom over strict 1.5×).
 Live P5: review-blocks-missed-must-have 10/10 ($2.11), review-passes-built-requirements 3/3 ($0.65), Claude Code 2.1.345 (user-approved). Manual 3.4 (hand-run with waive in triage) still open for a person.
+
+### Execution profile decisions
+
+- `P2 — profile=deep; tier=strong; model=opus; effort=default; context=scoped; verification=independent; why=public tracing contract + CLI error codes guarded by contract-equality tests`
+- `P1 — profile=standard; tier=standard; model=sonnet; effort=default; context=scoped; verification=independent; why=bounded hardening in one repo-only subsystem with existing tests`
+- `P3 — profile=deep; tier=strong; model=opus; effort=default; context=scoped; verification=independent; why=core behaviour of the PRD's primary success criterion; long, cross-referenced prompt skill`
+- `P4 — profile=deep; tier=strong; model=opus; effort=default; context=scoped; verification=independent; why=cross-skill orchestration contracts with exact-phrase guards`
+- `P5 — profile=deep; tier=strong; model=opus; effort=default; context=scoped; verification=independent; why=fixtures are the evidence for the primary success criterion`
+- `P6 — profile=standard; tier=standard; model=sonnet; effort=default; context=scoped; verification=independent; why=version bump and short docs in known places`
+- `reviewer — profile=deep; tier=strong; model=opus (requirements agent), sonnet (drift, safety); effort=default; context=broad; verification=independent; why=attended /sdd-impl-review dogfood, as plan item 6.4 requires`
+
+- **Reviewer profile**: deep — attended `/sdd-impl-review` (repo version 0.11.0) run inline, with sub-agents: requirements on opus, drift and safety on sonnet; effort host default
+- **Verification**: impl-review: APPROVED (0 findings above OBSERVATION). The first pass was REJECTED (missed must-haves: FR-017); the person delegated triage, the fixes are in b5940b6, no waiver was written, and the fresh pass was APPROVED
+- **Human interventions**: plan-review skipped (user); per-phase manual gates and commit approvals (user); outdated Claude CLI, so calibration and batches used the desktop-bundled 2.1.345 (user); headless verdict line tightened (user); limits with headroom (user); live batches approved (user); dogfood triage delegated to the factory (user)
+- **Project impact**: none
+- **Result**: complete (manual 3.4 and 6.5 pending for a person)

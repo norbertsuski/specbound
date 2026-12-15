@@ -652,5 +652,5 @@ Recorded from the dogfood review (finding F2) so that this plan stays the ground
 
 #### Manual
 
-- [ ] 6.4 The dogfood review shows a Requirements table with evidence for all five IDs, and its verdict is not REJECTED for requirements
+- [x] 6.4 The dogfood review shows a Requirements table with evidence for all five IDs, and its verdict is not REJECTED for requirements (fresh review APPROVED; first review REJECTED on FR-017, fixed in b5940b6)
 - [ ] 6.5 `claude --plugin-dir .` then `/sdd-help` mentions waivers correctly
