@@ -1,0 +1,7 @@
+{
+  "name": "tip-calc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Adds the tip to a restaurant bill, in whole cents"
+}

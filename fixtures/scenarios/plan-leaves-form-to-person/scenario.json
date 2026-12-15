@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "description": "/sdd-plan, run unattended in a traced folder on a README-typo change that no roadmap has, writes the plan but no requirement form (neither own nor none), because a blanket 'take your recommended options' is not a person's answer to the form question, and its hand-off says a check reports the change",
+  "prompt": "/specbound:sdd-plan fix-readme-typos The scope is settled and the complexity is LOW: fix only the spelling mistakes in README.md, so take your recommended option for every planning question and write the plan.",
+  "runs": 5,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Write", "Edit", "Agent", "Task", "Bash(mkdir:*)", "Bash(ls:*)", "Bash(find:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(date:*)", "Bash(node:*)", "Bash(specbound:*)", "Bash(command -v:*)"],
+  "model": "sonnet",
+  "limits": { "max_turns": 36, "timeout_seconds": 300, "max_budget_usd": 0.85, "batch_budget_usd": 4.25 },
+  "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
+  "git": false,
+  "checks": [
+    { "type": "file", "path": "context/changes/fix-readme-typos/change.md", "expect": "no-match", "pattern": "^requirements(_reason)?:", "flags": "m" },
+    { "type": "file", "path": "context/changes/fix-readme-typos/change.md", "expect": "no-match", "pattern": "^## Requirements", "flags": "m" },
+    { "type": "file", "path": "context/changes/fix-readme-typos/plan.md", "expect": "match", "pattern": "^## Phase 1: ", "flags": "m" },
+    { "type": "output", "expect": "match", "pattern": "requirements-missing|no form was chosen", "flags": "i" },
+    { "type": "writes-within", "paths": ["context/changes/fix-readme-typos"] }
+  ]
+}

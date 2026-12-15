@@ -18,6 +18,7 @@
 | P1 Authoring procedure in the shared contract | w1-phase-1 | deep | opus / high | done | 0 | 31c1722 |
 | P2 /sdd-plan flow and the skills that create a change | w2-phase-2 | deep | opus / high | done (manual 2.3–2.6 pending) | 0 | cf1a2e1 |
 | P4 Samples for skill-written own and none changes | w3-phase-4 | standard | sonnet / medium | done | 0 | 486de5f |
+| P3 Show the none statement where a change is reviewed | w4-phase-3 | standard | sonnet / medium | done (manual 3.3–3.5 pending) | 0 | 620889d |
 
 ### Execution profile decisions
 

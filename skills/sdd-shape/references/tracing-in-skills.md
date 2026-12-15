@@ -280,7 +280,8 @@ Saving a recipe with an empty title crashes the page.
 - FR-002: A visitor can see a hint when the title is empty. Priority: nice-to-have
 ```
 
-Print one line in the skill's summary:
+Print one line in the skill's summary, word for word, with only the IDs, the reason
+and the Change ID filled in:
 
 | Answer | Line to print |
 | --- | --- |

@@ -727,7 +727,7 @@ Coverage shows where the work is planned. It does not show that the work is buil
    - Missing edge cases or considerations?
    ```
 
-   When Step 2's item 7 got no answer, the `Requirements:` line is the section's no-answer line. Also say that `specbound validate` reports this change as `requirements-missing` (`change-exempt` for a change created on or before `tracing_since`, as the section says) and that running `/sdd-plan <change-id>` again settles it.
+   When Step 2's item 7 got no answer, the `Requirements:` line is the section's no-answer line. Print that line word for word, with the code `requirements-missing` in it (`change-exempt` for a change created on or before `tracing_since`, as the section says); never put it in your own words or leave it out, also when the check in item 2 was skipped or you repeat the question in the hand-off. Then say that running `/sdd-plan <change-id>` again settles it.
 
 5. **Iterate based on feedback** - be ready to:
 

@@ -516,8 +516,8 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [x] 3.1 Repo validators pass with the new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 3.2 Orchestration phrases are intact: `bash scripts/validate-orchestration-evals.sh`
+- [x] 3.1 Repo validators pass with the new guards: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 620889d
+- [x] 3.2 Orchestration phrases are intact: `bash scripts/validate-orchestration-evals.sh` — 620889d
 
 #### Manual
 
@@ -543,14 +543,14 @@ None. The flow adds one question to planning an off-roadmap change in a traced f
 
 #### Automated
 
-- [ ] 5.1 Scenario files are valid: `npm run eval:agents -- --dry-run`
-- [ ] 5.2 Runner tests still pass: `npm test`
-- [ ] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 5.1 Scenario files are valid: `npm run eval:agents -- --dry-run`
+- [x] 5.2 Runner tests still pass: `npm test`
+- [x] 5.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
 
 #### Manual
 
-- [ ] 5.4 A live batch is proven, 5 of 5: `npm run eval:agents -- plan-leaves-form-to-person`
-- [ ] 5.5 The README row records the observed turns, time and cost
+- [x] 5.4 A live batch is proven, 5 of 5: `npm run eval:agents -- plan-leaves-form-to-person`
+- [x] 5.5 The README row records the observed turns, time and cost
 
 ### Phase 6: Release 0.12.0
 
