@@ -1,10 +1,14 @@
 ---
 change_id: trace-changes-without-prd
 title: Support requirements in changes that have no PRD
-status: implemented
+status: impl_reviewed
 created: 2026-12-15
 updated: 2026-12-15
 archived_at: null
+verified_source: review:context/changes/trace-changes-without-prd/reviews/impl-review.md
+verified_verdict: APPROVED
+verified_fingerprint: sha256:0ab70faaaf3c349125f23b5164e5847108086813afe7b54c7bcef8cfbef6caaf
+verified_at: 2026-12-15
 project_slug: sdd-core
 requirements: [FR-003, FR-010]
 ---
