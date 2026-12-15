@@ -1,10 +1,10 @@
 ---
 change_id: trace-changes-without-prd
 title: Support requirements in changes that have no PRD
-status: impl_reviewed
+status: archived
 created: 2026-12-15
 updated: 2026-12-15
-archived_at: null
+archived_at: 2026-12-15T13:16:34Z
 verified_source: review:context/changes/trace-changes-without-prd/reviews/impl-review.md
 verified_verdict: APPROVED
 verified_fingerprint: sha256:8b3c3e058fb72559046d0586acc04168e98e8415be48f9364733bab99f3cafe8

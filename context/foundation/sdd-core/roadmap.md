@@ -38,7 +38,7 @@ S-02 finds gaps in the plan; it does not prove that code was built. S-03 does th
 | S-01 | trace-requirements-to-plan | opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one | F-01 | FR-002, FR-004, FR-015, FR-018 | done |
 | S-02 | report-uncovered-requirements | validate a `context/` folder with the CLI and see every requirement that has no coverage, including IDs that no longer match the PRD or roadmap | F-01, F-02, S-01 | FR-010, FR-015, FR-016, FR-018 | done |
 | S-03 | block-missed-requirements | run a review that checks each requirement against code and tests, names any missed must-have, and blocks approval until it is built or a person waives it with a reason | F-03, S-02 | US-01, FR-005, FR-006, FR-016, FR-017 | done |
-| S-04 | trace-changes-without-prd | list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way | S-02 | FR-003, FR-010 | proposed |
+| S-04 | trace-changes-without-prd | list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way | S-02 | FR-003, FR-010 | done |
 | S-05 | validate-context-in-ci | run the CLI's validation on every pull request in their own repo | S-02 | FR-012 | proposed |
 | S-06 | brownfield-requirement-ids | write a PRD for an existing system whose scope items have requirement IDs and priorities | — | FR-001 | ready |
 | S-07 | cli-change-status | get the current state of changes from the CLI | F-01, F-02 | FR-009, FR-015 | proposed |
@@ -165,7 +165,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Reuses the checks from S-02. The "no behaviour to trace" statement could become an easy way around tracing, so it must stay visible to the reviewer.
-- **Status:** proposed
+- **Status:** done
 
 ### S-05: Validate on every pull request
 
@@ -263,7 +263,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-01 | trace-requirements-to-plan | Carry requirement IDs from roadmap to plan | done | Archived 2026-12-14 → `context/archive/2026-12-12-trace-requirements-to-plan/` |
 | S-02 | report-uncovered-requirements | Report requirements with no coverage from the CLI | done | Archived 2026-12-14 → `context/archive/2026-12-14-report-uncovered-requirements/` |
 | S-03 | block-missed-requirements | Block approval when a must-have requirement is missing | done | Archived 2026-12-15 → `context/archive/2026-12-15-block-missed-requirements/` |
-| S-04 | trace-changes-without-prd | Support requirements in changes that have no PRD | no | Needs S-02 |
+| S-04 | trace-changes-without-prd | Support requirements in changes that have no PRD | done | Archived 2026-12-15 → `context/archive/2026-12-15-trace-changes-without-prd/` |
 | S-05 | validate-context-in-ci | Run context validation on users' pull requests | no | Needs S-02 |
 | S-06 | brownfield-requirement-ids | Add requirement IDs to PRDs for existing systems | yes | Run `/sdd-plan brownfield-requirement-ids` |
 | S-07 | cli-change-status | Report the state of changes from the CLI | no | Needs F-01, F-02 |
@@ -296,3 +296,4 @@ Copied from the PRD, where none is marked as blocking.
 - **S-01: user can opt a `context/` folder in to tracing, create a change that carries its roadmap slice's requirement IDs, and see which plan phase covers each one** — Archived 2026-12-14 → `context/archive/2026-12-12-trace-requirements-to-plan/`. Lesson: —.
 - **S-02: user can validate a `context/` folder with the CLI and see every requirement that has no coverage, including IDs that no longer match the PRD or roadmap** — Archived 2026-12-14 → `context/archive/2026-12-14-report-uncovered-requirements/`. Lesson: —.
 - **S-03: user can run a review that checks each requirement against code and tests, names any missed must-have, and blocks approval until it is built or a person waives it with a reason** — Archived 2026-12-15 → `context/archive/2026-12-15-block-missed-requirements/`. Lesson: —.
+- **S-04: user can list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way** — Archived 2026-12-15 → `context/archive/2026-12-15-trace-changes-without-prd/`. Lesson: —.
