@@ -389,7 +389,7 @@ After getting initial clarifications from the user, NOW is when you address the 
    - This question does not count toward the complexity-scaled question count of Step 1.
    - **When `audience: plain`:** ask it in the section's plain words. It is a product-level question, never an auto-decision.
    - Write nothing to `change.md` here. Step 4 writes the answer together with `plan.md`.
-   - Without an answer (the person leaves it open, their reply does not choose, or nobody can answer), the change keeps no form and planning goes on to Step 3. This is not an open question that stops the plan (Guideline 7), and you never pick the recommended form yourself.
+   - Without an answer (the person leaves it open, their reply does not choose, or nobody can answer), the change keeps no form and planning goes on to Step 3. Never end your turn on this question when the person told you to go on without questions ("use your recommended options", "just write the plan") or nobody can reply in this run: that is the no-answer case, so write the plan now and show the question in the hand-off, as the section says. This is not an open question that stops the plan (Guideline 7), and you never pick the recommended form yourself.
 
 ### Step 3: Plan Structure Development
 

@@ -257,6 +257,15 @@ their reply does not choose, and when nobody can answer, as in a run that nobody
 watching. Never write `own` or `none` on your own judgment. Don't ask again in the same
 session. The plan is still written.
 
+The question never holds the plan back. Stop and wait for a reply only when a person
+is in the conversation and has not told you to go on without questions. When they
+have (a general instruction such as "take the recommended option for every question"
+or "don't ask me"), or when nobody can reply before the run ends (a run that nobody
+is watching, a session with no way to put a question to a person), do not stop and
+wait: that is the no-answer case. Write the plan in the same turn, print the
+no-answer line, and show the question once after it, so the person can settle it by
+planning the change again.
+
 ### Writing
 
 `/sdd-plan` writes the fields in its Step 4, together with `plan.md`, as "Backfill and

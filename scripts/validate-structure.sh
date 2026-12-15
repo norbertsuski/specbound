@@ -332,7 +332,8 @@ if [[ -f "$TIS" ]]; then
   for phrase in "3. leave the change without a list" \
                 "Only a person's answer writes a form." \
                 "Without an answer, write neither form." \
-                "use your recommended options"; do
+                "use your recommended options" \
+                "The question never holds the plan back."; do
     grep -qF -- "$phrase" "$TIS" \
       && ok "tracing-in-skills.md keeps \"$phrase\"" \
       || err "$TIS lost \"$phrase\" (the person-only rule for changes on no roadmap)"
