@@ -618,16 +618,16 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Manual
 
-- [x] 5.4 Live batch, on demand, using the maintainer's Claude usage: `npm run eval:agents -- review-blocks-missed-must-have` proves 10 of 10. Note the pass count and cost in this plan's Progress line (10 of 10 passed, $2.11, Claude Code 2.1.345, run 20261215-092140Z)
-- [x] 5.5 Live batch: `npm run eval:agents -- review-passes-built-requirements` proves 3 of 3 (3 of 3 passed, $0.65, run 20261215-092645Z)
+- [x] 5.4 Live batch, on demand, using the maintainer's Claude usage: `npm run eval:agents -- review-blocks-missed-must-have` proves 10 of 10. Note the pass count and cost in this plan's Progress line (10 of 10 passed, $2.11, Claude Code 2.1.345, run 20261215-092140Z) — b1b6e75
+- [x] 5.5 Live batch: `npm run eval:agents -- review-passes-built-requirements` proves 3 of 3 (3 of 3 passed, $0.65, run 20261215-092645Z) — b1b6e75
 
 ### Phase 6: Release and dogfood
 
 #### Automated
 
-- [ ] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [ ] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.11.0`
-- [ ] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
+- [x] 6.1 Full repo validation passes: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh && npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
+- [x] 6.2 CLI reports the new version: `node skills/sdd-cli/scripts/specbound.mjs --version` prints `0.11.0`
+- [x] 6.3 This repo's folder validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
 
 #### Manual
 

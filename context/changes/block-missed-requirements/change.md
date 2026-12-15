@@ -1,7 +1,7 @@
 ---
 change_id: block-missed-requirements
 title: Block approval when a must-have requirement is missing
-status: implementing
+status: implemented
 created: 2026-12-15
 updated: 2026-12-15
 archived_at: null

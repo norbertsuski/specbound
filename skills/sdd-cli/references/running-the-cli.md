@@ -60,7 +60,7 @@ Never stop a step that worked before the CLI just because the CLI is missing. Ne
 
 `/sdd-plan`, `/sdd-plan-review` and `/sdd-impl-review` all check the change they work on the same way. Each one says where in its own steps it runs this and where the result goes.
 
-1. **Needs specbound 0.10.0 or later.** Find the CLI as step 1 says, in its order: **first the bundle next to the calling skill**, `<calling-skill-folder>/../sdd-cli/scripts/specbound.mjs` run with `node`, and only then `specbound` on PATH. The bundle is the normal case; `specbound` missing from PATH does **not** mean the CLI is missing. Then check its version as step 2 says.
+1. **Needs specbound 0.11.0 or later.** Waiver and requirement-status findings (`waiver-*`, `requirement-waived`, `requirement-checked`) exist only from 0.11.0. Find the CLI as step 1 says, in its order: **first the bundle next to the calling skill**, `<calling-skill-folder>/../sdd-cli/scripts/specbound.mjs` run with `node`, and only then `specbound` on PATH. The bundle is the normal case; `specbound` missing from PATH does **not** mean the CLI is missing. Then check its version as step 2 says.
 2. **Run it** from the user's project folder, as one shell command:
 
    ```bash

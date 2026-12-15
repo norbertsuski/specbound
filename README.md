@@ -222,7 +222,7 @@ Listed roughly in pipeline order.
 | `sdd-goal-implement` | Autonomous/unattended plan execution |
 | `sdd-run` | **Agent Factory**: drive a change from its current state — route prep, select strategy, spawn scoped workers, verify |
 | `sdd-project-run` | **Project Factory**: drive a whole project from its current stage — route project prep, execute ready roadmap items via `/sdd-run`, observe, re-plan |
-| `sdd-impl-review` | Review the implementation against the plan (interactive) |
+| `sdd-impl-review` | Review the implementation against the plan (interactive); blocks approval when a must-have requirement is missing |
 | `sdd-impl-review-ci` | Run implementation review non-interactively in CI |
 | `sdd-mr` | Open a merge request for a completed change (plain-mode hand-off) |
 | `sdd-map` | Draw the roadmap dependency graph (Mermaid) |
@@ -356,6 +356,12 @@ npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check
 The CLI's source is TypeScript in `cli/`; contributors need Node.js 22.18 or later. After changing `cli/src`, run `npm run bundle` and commit the regenerated `skills/sdd-cli/scripts/specbound.mjs`.
 
 Agent scenarios in `fixtures/scenarios/` check how a real agent behaves when it runs the skills. `npm run eval:agents` runs each one several times in isolated `claude -p` sessions and reports how many runs passed. It uses your own Claude login and counts against its usage, so it only runs when you start it; CI only checks the scenario files with `npm run eval:agents -- --dry-run`. Results go to the gitignored `.agent-runs/`. See `fixtures/scenarios/README.md`.
+
+### Requirements gate and waivers
+
+`/sdd-impl-review` judges each requirement a change lists as built, partial, missing or not verified, against the code and tests. A must-have that is missing, partial or not verified fails the Requirements dimension and the overall verdict is REJECTED. The unattended `/sdd-run` reviewer and `/sdd-impl-review-ci` apply the same rule and stop with a human action instead of approving. Changes with no requirement list show `NOT CHECKED`.
+
+Only a person can accept the gap. They record it in a `## Waivers` section of `change.md` (`waived` or `checked`, with their name, the date and a reason). Skills write a waiver only from the person's own answer in that session, never on their own and never in an unattended run. The format is in `skills/sdd-shape/references/requirement-tracing.md` (Waivers). Two agent scenarios cover the gate: `review-blocks-missed-must-have` (a missing must-have must be rejected) and the control `review-passes-built-requirements` (a fully built change must pass). Live runs need Claude Code 2.1.302 or later.
 
 If Specbound helps you ship, a ⭐ on GitHub helps other people find it.
 
