@@ -290,6 +290,9 @@ export function loadScenario(dirArg: string): Scenario {
     else problems.push(`"limits.max_budget_usd" must be a number above 0`);
     if (isPositiveNumber(rawLimits.batch_budget_usd)) limits.batchBudgetUsd = rawLimits.batch_budget_usd;
     else problems.push(`"limits.batch_budget_usd" must be a number above 0`);
+    if (limits.maxBudgetUsd > 0 && limits.batchBudgetUsd > 0 && limits.batchBudgetUsd < limits.maxBudgetUsd) {
+      problems.push(`"limits.batch_budget_usd" (${limits.batchBudgetUsd}) must be at least "limits.max_budget_usd" (${limits.maxBudgetUsd}), or no run could ever start`);
+    }
   }
 
   if (raw.git !== undefined && typeof raw.git !== "boolean") problems.push(`"git" must be true or false`);

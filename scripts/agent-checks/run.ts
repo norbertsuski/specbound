@@ -148,6 +148,10 @@ async function main(argv: string[]): Promise<number> {
       if (requiredFor(scenario, runs) > runs) {
         problems.push(`${scenario.id}: required_passes ${String(scenario.requiredPasses)} is more than --runs ${runs}`);
       }
+      const cap = budgetOption ?? scenario.limits.batchBudgetUsd;
+      if (cap < scenario.limits.maxBudgetUsd) {
+        problems.push(`${scenario.id}: batch budget ${cap} is below max_budget_usd ${scenario.limits.maxBudgetUsd}, so no run could start`);
+      }
       scenarios.push(scenario);
     } catch (error) {
       problems.push(error instanceof ScenarioError ? error.message : String(error));

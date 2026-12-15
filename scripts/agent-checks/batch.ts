@@ -63,6 +63,9 @@ export interface ScenarioResult {
   finishedAt: string;
 }
 
+/** Absorbs floating-point noise when a sum of costs lands exactly on the cap. */
+const BUDGET_EPSILON = 1e-9;
+
 function firstLine(text: string | undefined): string {
   const line = (text ?? "").trim().split("\n")[0] ?? "";
   return line.length > 160 ? `${line.slice(0, 157)}...` : line;
@@ -186,8 +189,9 @@ export async function runScenario(scenario: Scenario, opts: BatchOptions): Promi
       stopReason = "interrupted";
       break;
     }
-    // Runs in flight have no known cost yet; count each at its full per-run budget.
-    if (spent + active.size * perRun >= opts.batchBudgetUsd) {
+    // Runs in flight have no known cost yet; count each at its full per-run budget, and
+    // count the run about to start too, so the batch can never end above its cap.
+    if (spent + (active.size + 1) * perRun > opts.batchBudgetUsd + BUDGET_EPSILON) {
       if (active.size > 0) {
         await Promise.race(active);
         continue;

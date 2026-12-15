@@ -8,7 +8,7 @@ context_type: greenfield
 
 # Recipe Box: product requirements
 
-## Problem Statement & Motivation
+## Vision & Problem Statement
 
 Home cooks keep recipes in screenshots, notes and bookmarks, and can't find them again when they want to cook.
 

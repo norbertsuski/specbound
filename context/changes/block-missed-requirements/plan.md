@@ -561,29 +561,29 @@ The third review sub-agent adds one parallel agent per review. Scenario cost is 
 
 #### Automated
 
-- [ ] 1.1 Typecheck passes: `npm run typecheck`
-- [ ] 1.2 Tests pass, including new F2/F3/F5/F7 tests: `npm test`
-- [ ] 1.3 Scenario dry run passes: `npm run eval:agents -- --dry-run`
-- [ ] 1.4 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 1.1 Typecheck passes: `npm run typecheck`
+- [x] 1.2 Tests pass, including new F2/F3/F5/F7 tests: `npm test`
+- [x] 1.3 Scenario dry run passes: `npm run eval:agents -- --dry-run`
+- [x] 1.4 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
 
 #### Manual
 
-- [ ] 1.5 After a timed-out fake run, no stray child process remains (`ps`)
+- [x] 1.5 After a timed-out fake run, no stray child process remains (`ps`)
 
 ### Phase 2: Waiver format and CLI checks
 
 #### Automated
 
-- [x] 2.1 Typecheck passes: `npm run typecheck`
-- [x] 2.2 All samples, including `waivers` and `waived-complete`, and the contract/code-table guard pass: `npm test`
-- [x] 2.3 Bundle matches source: `npm run check:bundle`
-- [x] 2.4 Offline guard passes: `npm run check:offline`
-- [x] 2.5 This repo's own folder still validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
-- [x] 2.6 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 2.1 Typecheck passes: `npm run typecheck` — 4338b0f
+- [x] 2.2 All samples, including `waivers` and `waived-complete`, and the contract/code-table guard pass: `npm test` — 4338b0f
+- [x] 2.3 Bundle matches source: `npm run check:bundle` — 4338b0f
+- [x] 2.4 Offline guard passes: `npm run check:offline` — 4338b0f
+- [x] 2.5 This repo's own folder still validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context` — 4338b0f
+- [x] 2.6 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 4338b0f
 
 #### Manual
 
-- [x] 2.7 Read the new contract section end to end. Someone who never saw this plan could write a valid record and predict each code
+- [x] 2.7 Read the new contract section end to end. Someone who never saw this plan could write a valid record and predict each code — 4338b0f
 
 ### Phase 3: Requirements gate in `/sdd-impl-review`
 

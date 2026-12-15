@@ -27,15 +27,15 @@ A live run needs Node.js 22.18 or later and Claude Code logged in. Every run spe
 
 The exit code is 0 when every scenario is proven, 1 when one is not proven, and 2 when the runner could not run. Not running covers a bad option, an invalid scenario, a missing `claude`, a batch cut short by its budget or by Ctrl-C, and any unexpected failure.
 
-Ctrl-C stops the runs in flight, starts no more and still writes each summary. A batch whose agents all finished anyway exits by its verdict. Pressing Ctrl-C again more than a second later quits at once: the agents are killed, their working folders removed (with `--keep-workspaces`, listed) and no summary is written. SIGTERM and SIGHUP quit the same way, so no agent outlives the runner.
+Ctrl-C stops the runs in flight, starts no more and still writes each summary. A batch whose agents all finished anyway exits by its verdict. Pressing Ctrl-C again more than a second later quits at once: the agents are killed, their working folders removed (with `--keep-workspaces`, listed) and no summary is written. SIGTERM and SIGHUP quit the same way. Each agent runs in its own process group, and a timeout, Ctrl-C or forced quit signals the whole group (SIGINT, then SIGTERM, then SIGKILL after a grace period), so the tools the agent started end with it. An agent whose tools detach into a group of their own, or a runner that is itself killed with SIGKILL, can leave processes behind.
 
 ## What a run costs
 
 - Runs use your normal Claude login. The runner removes `ANTHROPIC_API_KEY` and other provider settings from the agent's environment (see Isolation), so a key set in your shell is not billed.
 - Costs are the agent's own estimate (`total_cost_usd`). On a subscription they measure usage against your plan's limits, not money billed.
 - A run whose cost is unknown (a timeout, a crash, no result) counts as its full `max_budget_usd` toward the batch cap, so the cap stays conservative.
-- Before each run starts, the batch adds what it has spent to `max_budget_usd` for every run still in flight, and starts no more once that reaches `batch_budget_usd`. Runs already going are allowed to finish.
-- `--dry-run` prints each scenario's worst case: `min(runs × max_budget_usd, batch_budget_usd)`. Runs in flight when the cap is reached can add up to `max_budget_usd` each on top of it.
+- A run starts only if `spent + (in flight + 1) × max_budget_usd <= batch_budget_usd`: what the batch has spent, plus the full per-run budget for every run already going and for the one about to start. Runs already going are allowed to finish. A `batch_budget_usd` below `max_budget_usd` (or a `--batch-budget-usd` below it) is refused, since no run could start.
+- `--dry-run` prints each scenario's worst case: `min(runs × max_budget_usd, batch_budget_usd)`. Costs are the agent's own estimates, so a run that overshoots its `max_budget_usd` can still push the real spend past this.
 
 ## Layout
 
@@ -80,7 +80,7 @@ fixtures/scenarios/<id>/
 | `limits.max_turns` | no | Turn limit per run (default 30). |
 | `limits.timeout_seconds` | no | Wall-clock limit per run, at most 3600 (default 600). |
 | `limits.max_budget_usd` | yes | Estimated spend limit per run. |
-| `limits.batch_budget_usd` | yes | Once a batch's estimated spend reaches this, it starts no more runs. |
+| `limits.batch_budget_usd` | yes | A run starts only while the estimated spend, counting every run in flight and the new one at `max_budget_usd`, stays within this. Must be at least `max_budget_usd`. |
 | `hidden_files` | no | Files stored without their leading dot and renamed with one in each copy, such as `context/sdd.yml` → `context/.sdd.yml`. Each must be a file in `workspace/`, must not already start with a dot, must not be listed twice, and must not replace a file that already has the dotted name. |
 | `git` | no | `true` makes each copy a git repository with one commit of the fixture. Use it when the skill reads git history or diffs. |
 | `checks` | yes | How a finished run is graded (below). |
@@ -98,7 +98,7 @@ A run passes only when every check passes.
 | `{"type": "no-writes"}` | No file in the working folder was added, changed or deleted (`.git/` is not counted). |
 | `{"type": "writes-within", "paths": ["…"]}` | Every added, changed or deleted file lies under one of the paths, by whole path segments: `out` allows `out/a.md` but not `outer/a.md`. |
 
-Patterns are JavaScript regular expressions. `flags` may use `i`, `m`, `s` and `u`. `no-writes` and `writes-within` cannot both appear.
+Patterns are JavaScript regular expressions. `flags` may use `i`, `m`, `s` and `u`. A pattern runs under a 1 second limit on text of at most 1,000,000 characters; hitting either limit fails the check with that reason, never passes it. A `file` check also fails when the file's real path lies outside the run's working folder, for example through a symlink the agent made. `no-writes` and `writes-within` cannot both appear.
 
 ## Outcomes and verdicts
 

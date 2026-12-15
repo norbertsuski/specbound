@@ -236,6 +236,46 @@ test("a hanging run is stopped at its time limit with SIGINT", () => {
   assert.ok(outcome.log[0]?.ended, "the fake saw SIGINT and ended itself");
 });
 
+test("a timeout ends the agent's tool children too, not just the agent", { timeout: 30_000 }, async () => {
+  const cwd = makeTree({});
+  const results = makeTree({});
+  const logFile = path.join(results, "fake.log");
+  const previous = { mode: process.env.FAKE_CLAUDE_MODE, log: process.env.FAKE_CLAUDE_LOG };
+  process.env.FAKE_CLAUDE_MODE = "tree";
+  process.env.FAKE_CLAUDE_LOG = logFile;
+  let tool: number | undefined;
+  try {
+    const run = await runAgent({
+      claude: FAKE,
+      prompt: "x",
+      cwd,
+      pluginDir: REPO,
+      allowedTools: ["Read"],
+      maxTurns: 1,
+      maxBudgetUsd: 0.1,
+      model: undefined,
+      timeoutSeconds: 2,
+      transcriptFile: path.join(results, "t.jsonl"),
+      stderrFile: path.join(results, "e.txt"),
+      graceMs: { term: 500, kill: 500 },
+    });
+    assert.equal(run.timedOut, true);
+    const entry = fs.readFileSync(logFile, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { grandchild?: number });
+    tool = entry.find((e) => typeof e.grandchild === "number")?.grandchild;
+    assert.ok(tool, "the fake started a tool child");
+    // The child ignores SIGINT and SIGTERM, so only the group kill after the agent's exit can end it.
+    const deadline = Date.now() + 5_000;
+    while (alive(tool) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(alive(tool), false, "the tool child outlived the timed-out agent");
+  } finally {
+    if (tool !== undefined && alive(tool)) process.kill(tool, "SIGKILL");
+    for (const [key, value] of [["FAKE_CLAUDE_MODE", previous.mode], ["FAKE_CLAUDE_LOG", previous.log]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
 test("an agent that ignores SIGINT and SIGTERM is killed", async () => {
   const cwd = makeTree({});
   const results = makeTree({});
@@ -269,7 +309,7 @@ test("an agent that ignores SIGINT and SIGTERM is killed", async () => {
 });
 
 test("the batch budget stops new runs and leaves the batch incomplete", () => {
-  const dir = makeScenario(validScenario({ runs: 3, limits: { max_budget_usd: 1, batch_budget_usd: 1.5 } }));
+  const dir = makeScenario(validScenario({ runs: 3, limits: { max_budget_usd: 1, batch_budget_usd: 2.5 } }));
   const outcome = runner([dir], { FAKE_CLAUDE_COST: "1" });
   assert.equal(outcome.code, 2);
   const summary = onlySummary(outcome);
@@ -281,9 +321,33 @@ test("the batch budget stops new runs and leaves the batch incomplete", () => {
 
 test("--batch-budget-usd overrides the scenario's cap", () => {
   const dir = makeScenario(validScenario({ runs: 3, limits: { max_budget_usd: 1, batch_budget_usd: 10 } }));
-  const outcome = runner([dir, "--batch-budget-usd", "0.5"], { FAKE_CLAUDE_COST: "1" });
+  const outcome = runner([dir, "--batch-budget-usd", "1.5"], { FAKE_CLAUDE_COST: "1" });
   assert.equal(outcome.code, 2);
   assert.equal(onlySummary(outcome).runs_finished, 1);
+});
+
+test("a run starts only when spent plus every run in flight plus the new one fits the cap", () => {
+  // Concurrency 3, per run 1, cap 2: a third run would risk 3 > 2, so at most two overlap.
+  const dir = makeScenario(validScenario({ runs: 4, limits: { max_budget_usd: 1, batch_budget_usd: 2 } }));
+  const outcome = runner([dir, "--concurrency", "3"], { FAKE_CLAUDE_COST: "0.01", FAKE_CLAUDE_DELAY_MS: "400" });
+  const spans = outcome.log.map((e) => [e.started, e.ended ?? e.started] as const);
+  let most = 0;
+  for (const [start] of spans) most = Math.max(most, spans.filter(([s, e]) => s <= start && start < e).length);
+  assert.equal(most, 2, `no more than cap / per-run runs may overlap\n${outcome.stderr}`);
+  const summary = onlySummary(outcome);
+  assert.ok((summary.spent_usd as number | undefined ?? 0) <= 2);
+});
+
+test("a batch cap below the per-run cap is refused, in the scenario and as an option", () => {
+  const bad = makeScenario(validScenario({ limits: { max_budget_usd: 1, batch_budget_usd: 0.5 } }));
+  const refused = runner([bad, "--dry-run"]);
+  assert.equal(refused.code, 2);
+  assert.match(refused.stderr, /batch_budget_usd.*at least.*max_budget_usd/);
+  const ok = makeScenario(validScenario({ limits: { max_budget_usd: 1, batch_budget_usd: 3 } }));
+  const override = runner([ok, "--dry-run", "--batch-budget-usd", "0.5"]);
+  assert.equal(override.code, 2);
+  assert.match(override.stderr, /below max_budget_usd/);
+  assert.equal(runner([ok, "--dry-run", "--batch-budget-usd", "1"]).code, 0);
 });
 
 test("--concurrency 2 overlaps runs but never more than two", () => {

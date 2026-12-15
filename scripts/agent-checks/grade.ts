@@ -2,6 +2,7 @@
 // one-line reason a person can act on.
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as vm from "node:vm";
 import { isWithin, type Check } from "./scenario.ts";
 import { describeChanges, changedPaths, type Changes } from "./workspace.ts";
 
@@ -25,6 +26,10 @@ export interface Grade {
 }
 
 const SHOWN = 5;
+/** The longest text a scenario regex runs on. Longer text fails the check; it is never cut, since a cut could hide a match. */
+export const MAX_MATCH_CHARS = 1_000_000;
+/** How long one regex may run before the check fails. */
+export const REGEX_TIMEOUT_MS = 1_000;
 
 function regexLabel(pattern: string, flags: string): string {
   return `/${pattern}/${flags}`;
@@ -40,8 +45,26 @@ function listSome(lines: string[]): string {
   return lines.length > SHOWN ? `${shown} and ${lines.length - SHOWN} more` : shown;
 }
 
+/** Runs the regex under a time limit; null when the limit was hit. A catastrophic pattern must not hang the runner. */
+function execLimited(pattern: string, flags: string, text: string): RegExpExecArray | null | "timeout" {
+  try {
+    const sandbox = { re: new RegExp(pattern, flags), text };
+    return vm.runInNewContext("re.exec(text)", sandbox, { timeout: REGEX_TIMEOUT_MS }) as RegExpExecArray | null;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ERR_SCRIPT_EXECUTION_TIMEOUT") return "timeout";
+    throw error;
+  }
+}
+
 function matchText(label: string, text: string, expect: "match" | "no-match", pattern: string, flags: string): CheckResult["reason"] {
-  const match = new RegExp(pattern, flags).exec(text);
+  if (text.length > MAX_MATCH_CHARS) {
+    return `${label}: ${text.length} characters is over the ${MAX_MATCH_CHARS} the regular expression ${regexLabel(pattern, flags)} may be run on`;
+  }
+  const outcome = execLimited(pattern, flags, text);
+  if (outcome === "timeout") {
+    return `${label}: the regular expression ${regexLabel(pattern, flags)} ran longer than ${REGEX_TIMEOUT_MS} ms, so the check failed`;
+  }
+  const match = outcome;
   if (expect === "match" && match === null) {
     return `${label}: expected a match for ${regexLabel(pattern, flags)} but found none`;
   }
@@ -59,8 +82,14 @@ function gradeOne(check: Check, evidence: RunEvidence): string | undefined {
       const full = path.join(evidence.cwd, check.path);
       let text: string;
       try {
-        if (!fs.lstatSync(full).isFile()) return `file ${check.path}: not a regular file after the run`;
-        text = fs.readFileSync(full, "utf8");
+        // The agent may have made the path (or a folder on it) a symlink out of the workspace.
+        const real = fs.realpathSync(full);
+        const root = fs.realpathSync(evidence.cwd);
+        if (real !== root && !real.startsWith(root.endsWith(path.sep) ? root : root + path.sep)) {
+          return `file ${check.path}: resolves outside the workspace (${real})`;
+        }
+        if (!fs.statSync(real).isFile()) return `file ${check.path}: not a regular file after the run`;
+        text = fs.readFileSync(real, "utf8");
       } catch {
         return `file ${check.path}: missing after the run`;
       }

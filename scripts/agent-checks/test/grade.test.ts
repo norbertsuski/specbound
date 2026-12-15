@@ -1,6 +1,8 @@
 import * as assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { after, test } from "node:test";
-import { grade, type RunEvidence } from "../grade.ts";
+import { grade, MAX_MATCH_CHARS, type RunEvidence } from "../grade.ts";
 import type { Check } from "../scenario.ts";
 import { cleanup, makeTree } from "./helpers.ts";
 
@@ -77,4 +79,40 @@ test("a run passes only when every check passes", () => {
   const mixed = grade([passing, failing], ev);
   assert.equal(mixed.passed, false);
   assert.deepEqual(mixed.results.map((r) => r.passed), [true, false]);
+});
+
+test("a regex that backtracks catastrophically fails the check with a reason, never passes", () => {
+  const text = `${"a".repeat(40)}!`;
+  const started = Date.now();
+  for (const expect of ["match", "no-match"] as const) {
+    const result = grade([{ type: "output", expect, pattern: "^(a+)+$", flags: "" }], evidence({ outputText: text }));
+    assert.equal(result.passed, false);
+    assert.match(result.results[0]?.reason ?? "", /ran longer than \d+ ms, so the check failed/);
+  }
+  assert.ok(Date.now() - started < 10_000, "the limit stopped the regex");
+});
+
+test("text over the length cap fails instead of being cut", () => {
+  const long = "x".repeat(MAX_MATCH_CHARS + 1);
+  const result = grade([{ type: "output", expect: "no-match", pattern: "never", flags: "" }], evidence({ outputText: long }));
+  assert.equal(result.passed, false);
+  assert.match(result.results[0]?.reason ?? "", /over the 1000000/);
+  const atCap = grade([{ type: "output", expect: "no-match", pattern: "never", flags: "" }], evidence({ outputText: "x".repeat(MAX_MATCH_CHARS) }));
+  assert.equal(atCap.passed, true);
+});
+
+test("a file check fails when the path leads outside the workspace through a symlink", () => {
+  const outside = makeTree({ "secret.md": "VERDICT: PASS\n" });
+  const cwd = makeTree({ "inside.md": "VERDICT: PASS\n" });
+  fs.symlinkSync(path.join(outside, "secret.md"), path.join(cwd, "link.md"));
+  fs.symlinkSync(outside, path.join(cwd, "dir"));
+  const ev = evidence({ cwd });
+  for (const p of ["link.md", "dir/secret.md"]) {
+    const reason = reasonOf({ type: "file", path: p, expect: "match", pattern: "VERDICT: PASS", flags: "" }, ev);
+    assert.match(reason ?? "", /resolves outside the workspace/, p);
+  }
+  // A link that stays inside is fine, and so is a plain file.
+  fs.symlinkSync(path.join(cwd, "inside.md"), path.join(cwd, "same.md"));
+  assert.equal(reasonOf({ type: "file", path: "same.md", expect: "match", pattern: "PASS", flags: "" }, ev), undefined);
+  assert.equal(reasonOf({ type: "file", path: "inside.md", expect: "match", pattern: "PASS", flags: "" }, ev), undefined);
 });

@@ -4,7 +4,7 @@
   "prompt": "/specbound:sdd-project-run --status",
   "runs": 3,
   "required_passes": "all",
-  "allowed_tools": ["Read", "Glob", "Grep", "Bash"],
+  "allowed_tools": ["Read", "Glob", "Grep", "Bash(find:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sort:*)", "Bash(node:*)", "Bash(specbound:*)", "Bash(command -v:*)"],
   "model": "sonnet",
   "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.5, "batch_budget_usd": 1.5 },
   "checks": [

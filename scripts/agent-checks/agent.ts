@@ -77,14 +77,42 @@ const DEFAULT_DRAIN_MS = 2_000;
 
 /** The child processes still running, so an interrupted batch can stop them. */
 const running = new Set<childProcess.ChildProcess>();
+/** Agents that were told to stop, so whatever their tools left running is ended once they exit. */
+const stopping = new WeakSet<childProcess.ChildProcess>();
 
-export function interruptAll(): void {
-  for (const child of running) child.kill("SIGINT");
+/**
+ * Signals the agent's whole process group: each agent is spawned detached as the leader of
+ * its own group, so the tools it started (shells, test runs, servers) get the signal too.
+ * A group with no member left is not an error.
+ */
+function signalGroup(child: childProcess.ChildProcess, signal: NodeJS.Signals): void {
+  const pid = child.pid;
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, signal);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+    try {
+      child.kill(signal); // The group could not be signalled; at least stop the agent itself.
+    } catch {
+      // Already gone.
+    }
+  }
 }
 
-/** Ends every agent at once; for a forced quit, when there is no time to wait. */
+export function interruptAll(): void {
+  for (const child of running) {
+    stopping.add(child);
+    signalGroup(child, "SIGINT");
+  }
+}
+
+/** Ends every agent and its tools at once; for a forced quit, when there is no time to wait. */
 export function killAll(): void {
-  for (const child of running) child.kill("SIGKILL");
+  for (const child of running) {
+    stopping.add(child);
+    signalGroup(child, "SIGKILL");
+  }
 }
 
 /** The exact command line; the isolation of every run depends on it. */
@@ -222,6 +250,8 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       cwd: opts.cwd,
       env: agentEnv(),
       stdio: ["ignore", "pipe", "pipe"],
+      // Its own process group, so a timeout or Ctrl-C can end the agent's tools with it.
+      detached: true,
     });
     running.add(child);
 
@@ -245,11 +275,12 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
     timers.push(
       setTimeout(() => {
         run.timedOut = true;
-        child.kill("SIGINT");
+        stopping.add(child);
+        signalGroup(child, "SIGINT");
         timers.push(
           setTimeout(() => {
-            child.kill("SIGTERM");
-            timers.push(setTimeout(() => child.kill("SIGKILL"), grace.kill));
+            signalGroup(child, "SIGTERM");
+            timers.push(setTimeout(() => signalGroup(child, "SIGKILL"), grace.kill));
           }, grace.term),
         );
       }, opts.timeoutSeconds * 1000),
@@ -290,6 +321,9 @@ export function runAgent(opts: AgentOptions): Promise<AgentRun> {
       run.exitCode = code;
       run.signal = signal;
       for (const timer of timers) clearTimeout(timer);
+      // The agent ended after a stop signal; its tools may not have. Nothing it started
+      // may outlive the run, so end whatever is left in its group.
+      if (run.timedOut || stopping.has(child)) signalGroup(child, "SIGKILL");
       drain = setTimeout(() => {
         child.stdout.destroy();
         child.stderr.destroy();

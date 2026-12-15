@@ -12,7 +12,9 @@
 // plugin-write (writes into the plugin it was given), lock (leaves an unreadable file and folder),
 // deaf-pass (ignores SIGINT and passes after 1.5 s), slow-stop (takes 500 ms to stop after
 // SIGINT, like a real agent ending its turn), grandchild (exits with a result but leaves
-// a detached `sleep 30` holding its stdout).
+// a detached `sleep 30` holding its stdout), tree (hangs, ending itself on SIGINT, and leaves
+// a tool child in its own process group that ignores SIGINT and SIGTERM; its pid is logged
+// as `grandchild`).
 import * as childProcess from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -170,6 +172,18 @@ switch (mode) {
     result({});
     log({ grandchild: holder.pid });
     process.exit(0);
+    break;
+  }
+  case "tree": {
+    init();
+    const tool = childProcess.spawn(
+      process.execPath,
+      ["-e", "process.on('SIGINT',()=>{});process.on('SIGTERM',()=>{});setInterval(()=>{},1000)"],
+      { stdio: "ignore" },
+    );
+    log({ grandchild: tool.pid });
+    process.on("SIGINT", () => process.exit(130));
+    setInterval(() => {}, 1000);
     break;
   }
   case "silent":
