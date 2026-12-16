@@ -1729,7 +1729,7 @@ var validateCommand = {
 };
 
 // cli/src/version.ts
-var VERSION = true ? "0.12.0" : "0.0.0-source";
+var VERSION = true ? "0.12.1" : "0.0.0-source";
 
 // cli/src/main.ts
 var MIN_NODE_MAJOR = 22;

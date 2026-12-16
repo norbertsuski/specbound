@@ -410,10 +410,10 @@ question the next time it is planned; keeping it is allowed and a check keeps re
 
 #### Automated
 
-- [x] 2.1 Structure validator passes: `bash scripts/validate-structure.sh`
-- [x] 2.2 Each new guarded phrase occurs exactly once in `skills/sdd-plan/SKILL.md`, and deleting it makes the validator exit 1 (break-check, then restore)
-- [x] 2.3 No plain-mode text in `skills/sdd-plan/SKILL.md` Step 5 names `/sdd-plan <change-id>`: `grep -n 'When .audience: plain' skills/sdd-plan/SKILL.md` lines checked by reading
-- [x] 2.4 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
+- [x] 2.1 Structure validator passes: `bash scripts/validate-structure.sh` — 4101139
+- [x] 2.2 Each new guarded phrase occurs exactly once in `skills/sdd-plan/SKILL.md`, and deleting it makes the validator exit 1 (break-check, then restore) — 4101139
+- [x] 2.3 No plain-mode text in `skills/sdd-plan/SKILL.md` Step 5 names `/sdd-plan <change-id>`: `grep -n 'When .audience: plain' skills/sdd-plan/SKILL.md` lines checked by reading — 4101139
+- [x] 2.4 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline` — 4101139
 
 #### Manual
 
@@ -425,12 +425,12 @@ question the next time it is planned; keeping it is allowed and a check keeps re
 
 #### Automated
 
-- [ ] 3.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)`
-- [ ] 3.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 3.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [ ] 3.4 The CLI prints 0.12.1: `node skills/sdd-cli/scripts/specbound.mjs --version`
-- [ ] 3.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing
+- [x] 3.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)`
+- [x] 3.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 3.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
+- [x] 3.4 The CLI prints 0.12.1: `node skills/sdd-cli/scripts/specbound.mjs --version`
+- [x] 3.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing
 
 #### Manual
 
-- [ ] 3.6 The scenario README row and paragraph match the two batches' output
+- [x] 3.6 The scenario README row and paragraph match the two batches' output
