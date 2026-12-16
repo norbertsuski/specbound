@@ -16,3 +16,7 @@
 |---|---|---|---|---|---|---|
 | P1 Contract and its guards | inline | standard | inherited / medium | done | 0 | 717e393 |
 | P2 /sdd-plan text and its guards | inline | standard | inherited / medium | done (2.5-2.7 manual open) | 0 | 4101139 |
+| P3 Prove and release | inline | light | inherited / medium | done | 0 | 664b331 |
+
+- **Reviewer profile**: standard — inherited — medium — attended /sdd-impl-review in this session (3 review sub-agents: drift, safety/patterns, requirements)
+- **Verification**: impl-review: REJECTED (8 findings; missed must-haves: FR-003, FR-005) — triaged on the person's instruction: F1–F4, F7, F8 fixed, F5 accepted, F6 skipped; no waiver written; stale until a fresh review

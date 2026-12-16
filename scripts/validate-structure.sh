@@ -340,7 +340,10 @@ if [[ -f "$TIS" ]]; then
                 "that is the no-answer case" \
                 "An answer given after the hand-off counts." \
                 "act as the next case says, for \`own\` as for \`none\`." \
-                "and no form was chosen. A tracing check reports this change (requirements-missing)."; do
+                "and no form was chosen. A tracing check reports this change (requirements-missing)." \
+                "\"don't ask me\"), or the run ends" \
+                "already has a valid \`own\` or \`none\`, whatever its \`project_slug\`" \
+                "approval of the plan or the hand-off that names no form"; do
     [[ "$(grep -cF -- "$phrase" "$TIS")" == 1 ]] \
       && ok "tracing-in-skills.md keeps \"$phrase\" once" \
       || err "$TIS must hold \"$phrase\" exactly once (the person-only rule for changes on no roadmap)"
@@ -363,11 +366,21 @@ grep -qF "print that line word for word" skills/sdd-plan/SKILL.md \
   || err "skills/sdd-plan/SKILL.md no longer says \"print that line word for word\" (the no-answer hand-off line)"
 # The no-wait rule and the late answer (tracing-in-skills.md), each exactly once in /sdd-plan.
 for phrase in "Never end your turn on this question" \
-              "answers the requirement-form question after the hand-off"; do
+              "answers the requirement-form question after the hand-off" \
+              "until the question is answered, now or the next time the change is planned"; do
   [[ "$(grep -cF -- "$phrase" skills/sdd-plan/SKILL.md)" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \
     || err "skills/sdd-plan/SKILL.md must hold \"$phrase\" exactly once (the form question for a change on no roadmap)"
 done
+# The plain hand-off names no command and no Change ID (plain-mode.md), here the re-plan command.
+plain_handoff=$(grep -F "When \`audience: plain\`:** do not print the review checklist" skills/sdd-plan/SKILL.md)
+if [[ -z "$plain_handoff" ]]; then
+  err "skills/sdd-plan/SKILL.md lost the plain hand-off of Step 5 item 1"
+elif [[ "$plain_handoff" == *"/sdd-plan <change-id>"* ]]; then
+  err "skills/sdd-plan/SKILL.md: the plain hand-off of Step 5 names /sdd-plan <change-id>"
+else
+  ok "sdd-plan's plain hand-off names no /sdd-plan <change-id>"
+fi
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
     && ok "sdd-new change.md template has $field" \

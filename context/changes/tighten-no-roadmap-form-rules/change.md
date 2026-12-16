@@ -1,7 +1,7 @@
 ---
 change_id: tighten-no-roadmap-form-rules
 title: Tighten the requirement-form rules for changes on no roadmap
-status: implementing
+status: implemented
 created: 2026-12-15
 updated: 2026-12-16
 archived_at: null

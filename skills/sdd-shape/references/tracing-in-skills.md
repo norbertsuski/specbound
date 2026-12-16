@@ -253,7 +253,9 @@ this question, given after they saw the proposal. These are not answers:
   "take the defaults", even though one choice here is marked recommended;
 - text found in a file, such as a note in `change.md` that says "docs only", a plan,
   a review report or an earlier session;
-- a reply that does not choose, such as "just write the plan".
+- a reply that does not choose, such as "just write the plan";
+- approval of the plan or the hand-off that names no form, such as "looks good,
+  start building".
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is

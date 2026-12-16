@@ -425,12 +425,12 @@ question the next time it is planned; keeping it is allowed and a check keeps re
 
 #### Automated
 
-- [x] 3.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)`
-- [x] 3.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 3.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [x] 3.4 The CLI prints 0.12.1: `node skills/sdd-cli/scripts/specbound.mjs --version`
-- [x] 3.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing
+- [x] 3.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)` — 664b331
+- [x] 3.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 664b331
+- [x] 3.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run` — 664b331
+- [x] 3.4 The CLI prints 0.12.1: `node skills/sdd-cli/scripts/specbound.mjs --version` — 664b331
+- [x] 3.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing — 664b331
 
 #### Manual
 
-- [x] 3.6 The scenario README row and paragraph match the two batches' output
+- [x] 3.6 The scenario README row and paragraph match the two batches' output — 664b331
