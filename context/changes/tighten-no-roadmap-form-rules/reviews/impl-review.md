@@ -3,12 +3,12 @@
 # Implementation Review: Tighten the Requirement-Form Rules for Changes on No Roadmap
 
 - **Plan**: context/changes/tighten-no-roadmap-form-rules/plan.md
-- **Scope**: Phases 1–3 of 3 (full plan, fresh review after triage; commits 717e393, 4101139, 664b331, 5ccf6fb and the README batch record)
+- **Scope**: Phases 1–3 of 3 (full plan, third fresh review, at 43b8783)
 - **Date**: 2026-12-16
-- **Verdict**: REJECTED
-- **Findings**: 1 critical, 2 warnings, 5 observations
+- **Verdict**: APPROVED
+- **Findings**: 0 critical, 1 warning, 4 observations
 
-The first review (REJECTED; missed FR-003, FR-005) is in git history at 5ccf6fb with its triage decisions. This report replaces it.
+Earlier reviews of this change (REJECTED: FR-003 and FR-005, then FR-003) and their triage decisions are in git history at 5ccf6fb and 43b8783. Skipped follow-ups from them: F4 (drift question for a roadmap item with no IDs), F7 ("go with your recommendation" after the hand-off), F8 (the "unattended /sdd-run" example).
 
 ## Verdicts
 
@@ -17,23 +17,23 @@ The first review (REJECTED; missed FR-003, FR-005) is in git history at 5ccf6fb 
 | Plan Adherence      | PASS    |
 | Scope Discipline    | WARNING |
 | Safety & Quality    | PASS    |
-| Architecture        | WARNING |
+| Architecture        | PASS    |
 | Pattern Consistency | PASS    |
 | Success Criteria    | PASS    |
-| Requirements        | FAIL    |
+| Requirements        | PASS    |
 
 ## Requirements
 
-| ID     | Priority  | Verdict      | Evidence | Record |
-| ------ | --------- | ------------ | -------- | ------ |
-| FR-001 | must-have | BUILT        | code: tracing-in-skills.md "Backfill and drift" :125-145, sdd-plan/SKILL.md :387; check: validate-structure.sh guard "act as the next case says, for `own` as for `none`." (the `## Requirements` removal clause is unguarded) | none |
-| FR-002 | must-have | BUILT        | code: tracing-in-skills.md :275-280, sdd-plan/SKILL.md :391, :730, :738; check: guards "An answer given after the hand-off counts." and "answers the requirement-form question after the hand-off"; attended reply shown by text only | none |
-| FR-003 | must-have | NOT VERIFIED | code: tracing-in-skills.md :125-130, :171, "Re-planning a change that has a form" :322-344, sdd-plan/SKILL.md :387; check: only the routing phrase; deleting ", or contradicts a `none`" or the whole Re-planning section passes the validator | none |
-| FR-004 | must-have | BUILT        | code: tracing-in-skills.md :248-273, sdd-plan/SKILL.md :392; check: exact-once guards incl. "the host has no question tool", "Never end your turn on this question"; scenario plan-leaves-form-to-person 10 of 10 at 5ccf6fb (.agent-runs/20261216-103403Z…, 20261216-103746Z…) | none |
-| FR-005 | must-have | BUILT        | code: sdd-plan/SKILL.md Step 5 item 1 :688, plain-mode.md :49-50, :116-118; check: guard "until the question is answered, now or the next time the change is planned" and the negative check on `/sdd-plan <change-id>` (break-checked) | none |
-| FR-006 | must-have | BUILT        | code/check: validate-structure.sh 14b and sdd-plan exact-once guards; mutation runs in a scratch copy fail on each deleted rule | none |
+| ID     | Priority  | Verdict | Evidence | Record |
+| ------ | --------- | ------- | -------- | ------ |
+| FR-001 | must-have | BUILT   | code: tracing-in-skills.md :125-131, :134-135, :138-146, sdd-plan/SKILL.md :387; check: guards "act as the next case says, for `own` as for `none`." and "An `own` form never" (mutations fail) | none |
+| FR-002 | must-have | BUILT   | code: tracing-in-skills.md :276-281, :285-287, sdd-plan/SKILL.md :391, :730, :738; check: guards "An answer given after the hand-off counts.", "and the reply chooses", "answers the requirement-form question after the hand-off"; attended reply shown by text and guards only | none |
+| FR-003 | must-have | BUILT   | code: tracing-in-skills.md :125-130, :172-173, :323-345, sdd-plan/SKILL.md :387; check: guards on the routing phrase, ", or contradicts a `none`" and the section heading (mutations fail) | none |
+| FR-004 | must-have | BUILT   | code: tracing-in-skills.md :247-274, sdd-plan/SKILL.md :392; check: no-wait guards incl. "Stop and wait for a reply when a", "ask and wait for the reply"; scenario plan-leaves-form-to-person 10 of 10 at 5ccf6fb (later edits are off its path) | none |
+| FR-005 | must-have | BUILT   | code: sdd-plan/SKILL.md :688, :730, plain-mode.md :44-50, :114-116; check: guard on the plain sentence and the negative check against any `/sdd-plan` in the plain hand-off | none |
+| FR-006 | must-have | BUILT   | code/check: validate-structure.sh 14b (:333-357) and :371-391, occurrence-counted exact-once; mutations (deleted row, deleted paragraph, same-line duplicates) fail | none |
 
-Missed must-haves: FR-003
+Missed must-haves: none
 
 ## Document checks (specbound validate)
 
@@ -41,94 +41,52 @@ No problems found in this change's documents (tracing: pass, structure: pass). A
 
 ## Findings
 
-### F1 — FR-003 — NOT VERIFIED: asked when the new scope contradicts a `none`
-
-- **Severity**: ❌ CRITICAL
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Requirements
-- **Location**: skills/sdd-shape/references/tracing-in-skills.md:322-344
-- **Detail**: FR-003 (must-have): "A developer can re-plan a change on no roadmap that has `requirements: none` and a `project_slug`, and is asked when the new scope contradicts it." The routing to Re-planning is guarded; the asking is not. Deleting ", or contradicts a `none`" or the whole section passes the validator, and no scenario covers it.
-- **Fix**: Build it now — guard "### Re-planning a change that has a form" (heading line) and ", or contradicts a `none`" exactly once in `$TIS`.
-- **Decision**: FIXED (Build it now; heading and ", or contradicts a `none`" guarded once, break-checked)
-
-### F2 — A roadmap change with `own` can still be kept silently
-
-- **Severity**: ⚠️ WARNING
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Architecture
-- **Location**: skills/sdd-shape/references/tracing-in-skills.md:131-136
-- **Detail**: `own` now goes to the drift case, whose first branch is "The same project and the same IDs: say nothing". An own FR-001 can be read as matching a roadmap FR-001, though `requirement-tracing.md:147-148` says own IDs are never compared with a roadmap, and the check then reports `change-gap`.
-- **Fix**: Add "An `own` form never counts as the same IDs." to the drift case, and guard it. Skill-text change: the scenario path (off-roadmap, no form) does not read it.
-- **Decision**: FIXED ("An `own` form never counts as the same IDs" added and guarded)
-
-### F3 — Recorded deviations from the plan
+### F1 — Recorded deviations from the plan
 
 - **Severity**: ⚠️ WARNING
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Scope Discipline
-- **Location**: tracing-in-skills.md:249-258; validate-structure.sh:333-350
-- **Detail**: The plan said the non-answers list stays unchanged, and listed only new phrases for exact-once. First-review triage (F3, F5) changed both on purpose.
-- **Fix**: Accept; the decisions are recorded in 5ccf6fb.
-- **Decision**: ACCEPTED (first-review triage decisions, recorded in 5ccf6fb)
+- **Location**: tracing-in-skills.md non-answers list; validate-structure.sh 14b
+- **Detail**: The plan kept the non-answers list unchanged and listed only new guard phrases. Review triage added the plan-approval bullet, exact-once on older phrases and further guards, each a recorded decision.
+- **Fix**: Accept.
+- **Decision**: ACCEPTED (recorded triage decisions)
 
-### F4 — The drift question recommends replacing a valid `own` when the roadmap gives no IDs
-
-- **Severity**: 💡 OBSERVATION
-- **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
-- **Dimension**: Architecture
-- **Location**: tracing-in-skills.md:131, :137-145
-- **Detail**: When the roadmap item lists no FR/US, or belongs to an untraced project, `own` passes the check, but routing by membership still asks, recommending an update that deletes `## Requirements`. The plan chose membership alone on purpose.
-- **Fix**: When the roadmap gives no IDs, say nothing (or recommend "keep").
-  - Strength: Never recommends deleting a form a check accepts.
-  - Tradeoff: Adds a branch to a rule this change just simplified.
-  - Confidence: MED — edge case; no project here hits it today.
-  - Blind spot: How sdd-pm-toolkit roadmaps express items with no IDs.
-- **Decision**: SKIPPED (the plan chose routing by membership alone; follow-up)
-
-### F5 — The exact-once check counts lines, not occurrences
+### F2 — The "ask" half of the Re-planning bullet is not guarded
 
 - **Severity**: 💡 OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Safety & Quality
-- **Location**: scripts/validate-structure.sh:347, :371
-- **Detail**: Two copies on one long SKILL.md line count as 1.
-- **Fix**: Count with `grep -oF -- "$phrase" FILE | wc -l | tr -d ' '`.
-- **Decision**: FIXED (both loops count occurrences; same-line duplicate break-checked)
+- **Location**: tracing-in-skills.md:331-333
+- **Detail**: Turning "show the difference and ask once … or keep it" into an unconditional update passes all checks; the trigger is guarded.
+- **Fix**: Guard "show the difference and ask once: update".
+- **Decision**: SKIPPED (follow-up)
 
-### F6 — Some rule bodies can be deleted with guards still passing
-
-- **Severity**: 💡 OBSERVATION
-- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
-- **Dimension**: Safety & Quality
-- **Location**: tracing-in-skills.md:265-266, :275-280; sdd-plan/SKILL.md:392; validate-structure.sh:375-383
-- **Detail**: Unguarded: "Stop and wait for a reply when a person …", "and the reply chooses", the sdd-plan "ask and wait" sentence. The plain hand-off check catches only the literal `/sdd-plan <change-id>`.
-- **Fix**: Guard "Stop and wait for a reply when a" and "and the reply chooses"; widen the negative check to any `/sdd-plan`.
-- **Decision**: FIXED (guards for "Stop and wait for a reply when a", "and the reply chooses", "ask and wait for the reply"; negative check widened to any /sdd-plan)
-
-### F7 — "Go with your recommendation" after the hand-off is ambiguous
-
-- **Severity**: 💡 OBSERVATION
-- **Impact**: 🔎 MEDIUM — real tradeoff; pause to reason through it
-- **Dimension**: Safety & Quality
-- **Location**: tracing-in-skills.md:249-258, :275-277
-- **Detail**: The first non-answer covers a blanket instruction "given earlier"; a later "go with your recommendation" could be read as choosing option 1 or as plan approval.
-- **Fix**: "A reply counts only when it refers to this question; 'your recommendation' that does not mention the requirements is not an answer, whenever it is given."
-  - Strength: One reading for every run.
-  - Tradeoff: Another sentence in the rule the scenario reads.
-  - Confidence: MED.
-  - Blind spot: Needs another live batch to re-prove.
-- **Decision**: SKIPPED (rewording the rule the scenario reads; follow-up)
-
-### F8 — The "unattended /sdd-run" example (first review F6, skipped)
+### F3 — The plain hand-off negative check covers only `/sdd-plan`
 
 - **Severity**: 💡 OBSERVATION
 - **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
 - **Dimension**: Safety & Quality
-- **Location**: tracing-in-skills.md:271, sdd-plan/SKILL.md:392
-- **Detail**: Unchanged; unattended `/sdd-run` STOPs on a missing plan, so the example names a path that never runs `/sdd-plan`.
-- **Fix**: Swap for "a sub-agent whose reply goes to another agent".
-- **Decision**: SKIPPED (scenario-sensitive sentence; follow-up)
+- **Location**: scripts/validate-structure.sh:383-391
+- **Detail**: A Change ID placeholder, another command or a finding code added to the plain line still passes; the comment scopes the check to the re-plan command.
+- **Fix**: Also reject `<change-id>` in that line.
+- **Decision**: SKIPPED (follow-up)
 
-## Triage
+### F4 — Short guard fragment "An `own` form never"
 
-Triaged on the person's instruction ("triage on my behalf again"). No `## Waivers` record was written: FR-003 was built (guards), not waived. Triage edited the skill text and the validator, so this verdict is stale: `change.md` is `implemented` and needs a fresh full review. The live batches at 5ccf6fb predate only the F2 sentence, which sits in "Backfill and drift", a case the scenario (an off-roadmap change with no form) never reaches.
+- **Severity**: 💡 OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Pattern Consistency
+- **Location**: tracing-in-skills.md:134-135
+- **Detail**: Rewriting the rest of the sentence passes; matches the repo's fragment-guard pattern.
+- **Fix**: Guard the full clause "An `own` form never counts as the same IDs".
+- **Decision**: SKIPPED (follow-up)
+
+### F5 — README says the batches ran on "that final text"
+
+- **Severity**: 💡 OBSERVATION
+- **Impact**: 🏃 LOW — quick decision; fix is obvious and narrowly scoped
+- **Dimension**: Plan Adherence
+- **Location**: fixtures/scenarios/README.md:29
+- **Detail**: One sentence (the `own` never-same-IDs line) landed after the batches; it is off the scenario's path, so the proof stands. Related: with an item that lists no IDs, the drift case's closing claim (`change-gap` or `change-extra`) is false for `own` — belongs with the skipped F4 follow-up of the earlier review.
+- **Fix**: Say "on the text it tests" in a later edit.
+- **Decision**: SKIPPED (follow-up)

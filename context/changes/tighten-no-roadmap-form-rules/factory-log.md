@@ -25,3 +25,7 @@
 - **Human interventions**: plan-review skipped by the person; Phase 2 manual rows 2.5–2.7 left open by the person; first-review triage delegated by the person ("triage on my behalf")
 - **Project impact**: none
 - **Result**: stopped (verification REJECTED: FR-003 missed must-have)
+- **Verification (final)**: impl-review: APPROVED (third fresh review at 43b8783; 1 accepted warning, 4 observations skipped as follow-ups)
+- **Human interventions**: second review triage delegated by the person ("triage on my behalf again")
+- **Project impact**: none
+- **Result (final)**: complete
