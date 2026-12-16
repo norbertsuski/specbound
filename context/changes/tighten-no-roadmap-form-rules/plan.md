@@ -395,25 +395,25 @@ question the next time it is planned; keeping it is allowed and a check keeps re
 
 #### Automated
 
-- [x] 1.1 Structure validator passes: `bash scripts/validate-structure.sh`
-- [x] 1.2 Orchestration evals pass: `bash scripts/validate-orchestration-evals.sh`
-- [x] 1.3 Each guarded phrase occurs exactly once in `skills/sdd-shape/references/tracing-in-skills.md` (`grep -cF` prints 1 for each)
-- [x] 1.4 Deleting each new guarded phrase makes `bash scripts/validate-structure.sh` exit 1 (break-check, then restore)
-- [x] 1.5 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
+- [x] 1.1 Structure validator passes: `bash scripts/validate-structure.sh` — 717e393
+- [x] 1.2 Orchestration evals pass: `bash scripts/validate-orchestration-evals.sh` — 717e393
+- [x] 1.3 Each guarded phrase occurs exactly once in `skills/sdd-shape/references/tracing-in-skills.md` (`grep -cF` prints 1 for each) — 717e393
+- [x] 1.4 Deleting each new guarded phrase makes `bash scripts/validate-structure.sh` exit 1 (break-check, then restore) — 717e393
+- [x] 1.5 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline` — 717e393
 
 #### Manual
 
-- [x] 1.6 Reading "Backfill and drift" end to end, each of these lands on the right path: roadmap `own`, roadmap `none` with and without `project_slug`, off-roadmap `own`, off-roadmap `none` with and without `project_slug`, off-roadmap `none` whose `project_slug` names an untraced project
-- [x] 1.7 The no-wait paragraph, the non-answer list and the late-answer paragraph read as one rule with no contradiction
+- [x] 1.6 Reading "Backfill and drift" end to end, each of these lands on the right path: roadmap `own`, roadmap `none` with and without `project_slug`, off-roadmap `own`, off-roadmap `none` with and without `project_slug`, off-roadmap `none` whose `project_slug` names an untraced project — 717e393
+- [x] 1.7 The no-wait paragraph, the non-answer list and the late-answer paragraph read as one rule with no contradiction — 717e393
 
 ### Phase 2: `/sdd-plan` text and its guards
 
 #### Automated
 
-- [ ] 2.1 Structure validator passes: `bash scripts/validate-structure.sh`
-- [ ] 2.2 Each new guarded phrase occurs exactly once in `skills/sdd-plan/SKILL.md`, and deleting it makes the validator exit 1 (break-check, then restore)
-- [ ] 2.3 No plain-mode text in `skills/sdd-plan/SKILL.md` Step 5 names `/sdd-plan <change-id>`: `grep -n 'When .audience: plain' skills/sdd-plan/SKILL.md` lines checked by reading
-- [ ] 2.4 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
+- [x] 2.1 Structure validator passes: `bash scripts/validate-structure.sh`
+- [x] 2.2 Each new guarded phrase occurs exactly once in `skills/sdd-plan/SKILL.md`, and deleting it makes the validator exit 1 (break-check, then restore)
+- [x] 2.3 No plain-mode text in `skills/sdd-plan/SKILL.md` Step 5 names `/sdd-plan <change-id>`: `grep -n 'When .audience: plain' skills/sdd-plan/SKILL.md` lines checked by reading
+- [x] 2.4 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
 
 #### Manual
 

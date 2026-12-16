@@ -14,3 +14,4 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 Contract and its guards | inline | standard | inherited / medium | done | 0 | 717e393 |

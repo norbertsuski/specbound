@@ -361,6 +361,13 @@ grep -qF "Changes on no roadmap" skills/sdd-plan/SKILL.md \
 grep -qF "print that line word for word" skills/sdd-plan/SKILL.md \
   && ok "sdd-plan prints the no-answer Requirements line word for word" \
   || err "skills/sdd-plan/SKILL.md no longer says \"print that line word for word\" (the no-answer hand-off line)"
+# The no-wait rule and the late answer (tracing-in-skills.md), each exactly once in /sdd-plan.
+for phrase in "Never end your turn on this question" \
+              "answers the requirement-form question after the hand-off"; do
+  [[ "$(grep -cF -- "$phrase" skills/sdd-plan/SKILL.md)" == 1 ]] \
+    && ok "sdd-plan keeps \"$phrase\" once" \
+    || err "skills/sdd-plan/SKILL.md must hold \"$phrase\" exactly once (the form question for a change on no roadmap)"
+done
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
     && ok "sdd-new change.md template has $field" \
