@@ -256,27 +256,27 @@ IDs is no longer asked to replace it.
 
 #### Automated
 
-- [x] 1.1 Structure validator passes: `bash scripts/validate-structure.sh`
-- [x] 1.2 Orchestration evals pass: `bash scripts/validate-orchestration-evals.sh`
-- [x] 1.3 Each new guarded phrase occurs exactly once in its file (`grep -oF … | wc -l` prints 1)
-- [x] 1.4 Deleting each new guarded phrase, and adding `<change-id>` to the no-roadmap tail of the plain hand-off, makes `bash scripts/validate-structure.sh` exit 1 (break-check, then restore)
-- [x] 1.5 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
+- [x] 1.1 Structure validator passes: `bash scripts/validate-structure.sh` — 78e00db
+- [x] 1.2 Orchestration evals pass: `bash scripts/validate-orchestration-evals.sh` — 78e00db
+- [x] 1.3 Each new guarded phrase occurs exactly once in its file (`grep -oF … | wc -l` prints 1) — 78e00db
+- [x] 1.4 Deleting each new guarded phrase, and adding `<change-id>` to the no-roadmap tail of the plain hand-off, makes `bash scripts/validate-structure.sh` exit 1 (break-check, then restore) — 78e00db
+- [x] 1.5 Tests, typecheck and bundle checks pass: `npm run typecheck && npm test && npm run check:bundle && npm run check:offline` — 78e00db
 
 #### Manual
 
-- [x] 1.6 Reading "Backfill and drift": a roadmap change with `own` whose item lists no FR or US, and one whose project is untraced, both land on Re-planning; one whose item lists IDs lands on the drift question
-- [x] 1.7 The non-answers list, the no-wait rule and the late-answer paragraph read as one rule with no contradiction
+- [x] 1.6 Reading "Backfill and drift": a roadmap change with `own` whose item lists no FR or US, and one whose project is untraced, both land on Re-planning; one whose item lists IDs lands on the drift question — 78e00db
+- [x] 1.7 The non-answers list, the no-wait rule and the late-answer paragraph read as one rule with no contradiction — 78e00db
 
 ### Phase 2: Prove and release
 
 #### Automated
 
-- [ ] 2.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)`
-- [ ] 2.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 2.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
-- [ ] 2.4 The CLI prints 0.12.2: `node skills/sdd-cli/scripts/specbound.mjs --version`
-- [ ] 2.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing
+- [x] 2.1 Two live batches of `plan-leaves-form-to-person` each report `proven (5 of 5 passed, 5 required)`
+- [x] 2.2 Structure validator and orchestration evals pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 2.3 Full checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline && npm run eval:agents -- --dry-run`
+- [x] 2.4 The CLI prints 0.12.2: `node skills/sdd-cli/scripts/specbound.mjs --version`
+- [x] 2.5 No CLI source change: `git diff --stat main -- cli/src` prints nothing
 
 #### Manual
 
-- [ ] 2.6 The scenario README row and paragraph match the two batches' output
+- [x] 2.6 The scenario README row and paragraph match the two batches' output
