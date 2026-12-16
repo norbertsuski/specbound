@@ -131,7 +131,8 @@ first one counts, and act on what it holds:
   - A roadmap has the change: act as the next case says, for `own` as for `none`.
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
-  - The same project and the same IDs, in any order: say nothing.
+  - The same project and the same IDs, in any order: say nothing. An `own` form never
+    counts as the same IDs, because its IDs are never compared with a roadmap.
   - The roadmap no longer has the change: keep the fields, and print one line that
     says so.
   - Anything else: show what differs, that is the IDs the roadmap adds, the IDs it no

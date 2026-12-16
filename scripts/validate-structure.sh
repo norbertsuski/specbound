@@ -343,11 +343,18 @@ if [[ -f "$TIS" ]]; then
                 "and no form was chosen. A tracing check reports this change (requirements-missing)." \
                 "\"don't ask me\"), or the run ends" \
                 "already has a valid \`own\` or \`none\`, whatever its \`project_slug\`" \
-                "approval of the plan or the hand-off that names no form"; do
-    [[ "$(grep -cF -- "$phrase" "$TIS")" == 1 ]] \
+                "approval of the plan or the hand-off that names no form" \
+                "An \`own\` form never" \
+                ", or contradicts a \`none\`" \
+                "Stop and wait for a reply when a" \
+                "and the reply chooses"; do
+    [[ "$(grep -oF -- "$phrase" "$TIS" | wc -l | tr -d ' ')" == 1 ]] \
       && ok "tracing-in-skills.md keeps \"$phrase\" once" \
       || err "$TIS must hold \"$phrase\" exactly once (the person-only rule for changes on no roadmap)"
   done
+  [[ "$(grep -cxF "### Re-planning a change that has a form" "$TIS")" == 1 ]] \
+    && ok "tracing-in-skills.md has the Re-planning a change that has a form section once" \
+    || err "$TIS must hold the heading line \"### Re-planning a change that has a form\" exactly once"
 else
   err "$TIS is missing"
 fi
@@ -367,8 +374,9 @@ grep -qF "print that line word for word" skills/sdd-plan/SKILL.md \
 # The no-wait rule and the late answer (tracing-in-skills.md), each exactly once in /sdd-plan.
 for phrase in "Never end your turn on this question" \
               "answers the requirement-form question after the hand-off" \
-              "until the question is answered, now or the next time the change is planned"; do
-  [[ "$(grep -cF -- "$phrase" skills/sdd-plan/SKILL.md)" == 1 ]] \
+              "until the question is answered, now or the next time the change is planned" \
+              "ask and wait for the reply"; do
+  [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \
     || err "skills/sdd-plan/SKILL.md must hold \"$phrase\" exactly once (the form question for a change on no roadmap)"
 done
@@ -376,10 +384,10 @@ done
 plain_handoff=$(grep -F "When \`audience: plain\`:** do not print the review checklist" skills/sdd-plan/SKILL.md)
 if [[ -z "$plain_handoff" ]]; then
   err "skills/sdd-plan/SKILL.md lost the plain hand-off of Step 5 item 1"
-elif [[ "$plain_handoff" == *"/sdd-plan <change-id>"* ]]; then
-  err "skills/sdd-plan/SKILL.md: the plain hand-off of Step 5 names /sdd-plan <change-id>"
+elif [[ "$plain_handoff" == *"/sdd-plan"* ]]; then
+  err "skills/sdd-plan/SKILL.md: the plain hand-off of Step 5 names /sdd-plan"
 else
-  ok "sdd-plan's plain hand-off names no /sdd-plan <change-id>"
+  ok "sdd-plan's plain hand-off names no /sdd-plan"
 fi
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
