@@ -122,14 +122,14 @@ first one counts, and act on what it holds:
   off-roadmap, print no line here, and go on to "Changes on no roadmap". Otherwise,
   when there are no keys to write, say nothing. This also gives a list to a change
   created before the opt-in date, because planning it again is the time to add one.
-- **`own` with at least one FR line under `## Requirements`, or `none` with a reason
-  and no `project_slug`:** run "Find the roadmap item".
-  - The change is off-roadmap: a person chose this form. Keep it for now. Once the new
-    approach is agreed, follow "Re-planning a change that has a form" in "Changes on no
-    roadmap".
-  - A roadmap has the change, and the form is `own`: never change it, and say nothing.
-  - A roadmap has the change, and the form is `none`: act as the next case says.
-- **A list of IDs, or `none` with a reason and a `project_slug`:** work out what "Find
+- **`own` with at least one FR line under `## Requirements`, or `none` with a reason,**
+  whatever `project_slug` holds: run "Find the roadmap item".
+  - The change is off-roadmap: a person chose this form. Keep it for now. When the form
+    is `none` and `project_slug` names an untraced project, a check skips the change,
+    so say nothing, as "Changes on no roadmap" does. Otherwise, once the new approach is
+    agreed, follow "Re-planning a change that has a form" in "Changes on no roadmap".
+  - A roadmap has the change: act as the next case says, for `own` as for `none`.
+- **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
   - The roadmap no longer has the change: keep the fields, and print one line that
@@ -138,8 +138,11 @@ first one counts, and act on what it holds:
     longer has, and a different project. Then ask once: update `change.md` to match
     the roadmap (recommended), or keep it as it is. Updating rewrites `project_slug`,
     `requirements` and `requirements_reason` as "Write the fields" says, removes a
-    `requirements_reason` that the new form doesn't have, and touches no other key. Keeping it is allowed, and a check will report the difference as
-    `change-gap` or `change-extra`.
+    `requirements_reason` that the new form doesn't have, removes the
+    `## Requirements` section when the old form was `own`, and touches no other key.
+    When an ID it removes has a record under `## Waivers`, say so, because a check
+    then reports `waiver-unknown`. Keeping it is allowed, and a check will report the
+    difference as `change-gap` or `change-extra`.
 - **Anything else** (an empty list, an entry that is not an FR or US ID, `own` with no
   FR line, `none` without a reason, any other value): say that a check reports it as
   `requirements-missing`. When a roadmap has the change, offer to rewrite it from the
@@ -165,15 +168,15 @@ It applies when all of these hold:
   a change, so say nothing);
 - `change.md` has no valid `requirements` value, or does not exist yet.
 
-A change that already has `own`, or `none` with no `project_slug`, follows
-"Re-planning a change that has a form" below instead.
+A change that already has a valid `own` or `none`, whatever its `project_slug`,
+follows "Re-planning a change that has a form" below instead.
 
 ### When
 
 Run it after the planning questions are answered and the approach is agreed, and
 before the phase outline. The outline and the `**Covers**:` lines need the `own` IDs,
 so the form must be known first. The fields are still written only when `plan.md` is
-written, as "Backfill and drift" says.
+written, as "Backfill and drift" says, or later for an answer given after the hand-off.
 
 ### The proposal
 
@@ -254,22 +257,31 @@ this question, given after they saw the proposal. These are not answers:
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is
-watching. Never write `own` or `none` on your own judgment. Don't ask again in the same
-session. The plan is still written.
+watching. Never write `own` or `none` on your own judgment. Ask the question once in a
+`/sdd-plan` run; a later run asks it again. The plan is still written.
 
-The question never holds the plan back. Stop and wait for a reply only when a person
-is in the conversation and has not told you to go on without questions. When they
-have (a general instruction such as "take the recommended option for every question"
-or "don't ask me"), or when nobody can reply before the run ends (a run that nobody
-is watching, a session with no way to put a question to a person), do not stop and
-wait: that is the no-answer case. Write the plan in the same turn, print the
-no-answer line, and show the question once after it, so the person can settle it by
-planning the change again.
+An unanswered question never holds the plan back. Stop and wait for a reply when a
+person is in the conversation and has not told you to go on without questions. That
+holds also when the host has no question tool and you can only ask in plain text. Do
+not stop and wait in two cases only: the person told you to go on without questions
+(a general instruction such as "take the recommended option for every question" or
+"don't ask me"), or the run ends as soon as you end your turn (such as `claude -p` or
+an unattended `/sdd-run`). In either case, that is the no-answer case. Write the plan
+in the same turn, print the no-answer line, and show the question once after it. The
+person can answer it right there, or the next time the change is planned.
+
+An answer given after the hand-off counts. When the person replies to the question
+after the plan is written, in the same conversation, and the reply chooses, that is
+their answer. Write the form as "Writing" says, bring `plan.md` and `plan-brief.md` in
+line with it as "Listed requirements" says (for `own`, the `**Covers**:` lines and the
+coverage table), and print the answer's line. A reply that does not choose changes
+nothing.
 
 ### Writing
 
 `/sdd-plan` writes the fields in its Step 4, together with `plan.md`, as "Backfill and
-drift" says. The keys go in the frontmatter where "Write the fields" puts them. An
+drift" says. An answer given after the hand-off is written when it comes, as the
+paragraph above says. The keys go in the frontmatter where "Write the fields" puts them. An
 invalid `requirements` value is replaced in place, and no key is ever written twice.
 Add no `project_slug`; one that is already there stays as it is.
 
@@ -307,9 +319,10 @@ gets `change-exempt` from a check instead, so its no-answer line ends with
 
 ### Re-planning a change that has a form
 
-This applies to an off-roadmap change that "Backfill and drift" kept with `own`, or
-with `none` and no `project_slug`. Once the new approach is agreed, compare it with
-the form:
+This applies to an off-roadmap change that "Backfill and drift" kept with `own` or
+`none`, whatever its `project_slug` holds (a `none` whose `project_slug` names an
+untraced project excepted, as that case says). Once the new approach is agreed,
+compare it with the form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line

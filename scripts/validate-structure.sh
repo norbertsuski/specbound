@@ -329,14 +329,21 @@ if [[ -f "$TIS" ]]; then
   grep -qxF "## Changes on no roadmap" "$TIS" \
     && ok "tracing-in-skills.md has the Changes on no roadmap section" \
     || err "$TIS lacks the heading line \"## Changes on no roadmap\""
+  # Each phrase must occur exactly once: with two copies, deleting one would pass.
   for phrase in "3. leave the change without a list" \
                 "Only a person's answer writes a form." \
                 "Without an answer, write neither form." \
                 "use your recommended options" \
-                "The question never holds the plan back."; do
-    grep -qF -- "$phrase" "$TIS" \
-      && ok "tracing-in-skills.md keeps \"$phrase\"" \
-      || err "$TIS lost \"$phrase\" (the person-only rule for changes on no roadmap)"
+                "An unanswered question never holds the plan back." \
+                "the host has no question tool" \
+                "the run ends as soon as you end your turn" \
+                "that is the no-answer case" \
+                "An answer given after the hand-off counts." \
+                "act as the next case says, for \`own\` as for \`none\`." \
+                "and no form was chosen. A tracing check reports this change (requirements-missing)."; do
+    [[ "$(grep -cF -- "$phrase" "$TIS")" == 1 ]] \
+      && ok "tracing-in-skills.md keeps \"$phrase\" once" \
+      || err "$TIS must hold \"$phrase\" exactly once (the person-only rule for changes on no roadmap)"
   done
 else
   err "$TIS is missing"
