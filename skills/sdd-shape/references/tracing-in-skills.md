@@ -128,11 +128,17 @@ first one counts, and act on what it holds:
     is `none` and `project_slug` names an untraced project, a check skips the change,
     so say nothing, as "Changes on no roadmap" does. Otherwise, once the new approach is
     agreed, follow "Re-planning a change that has a form" in "Changes on no roadmap".
-  - A roadmap has the change: act as the next case says, for `own` as for `none`.
+  - A roadmap has the change, and its item gives at least one ID ("Build the list"):
+    act as the next case says, for `own` as for `none`.
+  - A roadmap has the change, but its item gives no ID: it lists no FR or US, or its
+    project is untraced. A check accepts the form there, so keep it and say nothing
+    now. Once the new approach is agreed, follow "Re-planning a change that has a
+    form".
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
-  - The same project and the same IDs, in any order: say nothing. An `own` form never
-    counts as the same IDs, because its IDs are never compared with a roadmap.
+  - The same project and the same IDs, in any order: say nothing.
+    An `own` form never counts as the same IDs, because its IDs are never compared
+    with a roadmap.
   - The roadmap no longer has the change: keep the fields, and print one line that
     says so.
   - Anything else: show what differs, that is the IDs the roadmap adds, the IDs it no
@@ -256,7 +262,9 @@ this question, given after they saw the proposal. These are not answers:
   a review report or an earlier session;
 - a reply that does not choose, such as "just write the plan";
 - approval of the plan or the hand-off that names no form, such as "looks good,
-  start building".
+  start building";
+- a reply that names no form and does not refer to the requirements, such as "go
+  with your recommendation", whenever it is given.
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is
@@ -268,14 +276,16 @@ person is in the conversation and has not told you to go on without questions. T
 holds also when the host has no question tool and you can only ask in plain text. Do
 not stop and wait in two cases only: the person told you to go on without questions
 (a general instruction such as "take the recommended option for every question" or
-"don't ask me"), or the run ends as soon as you end your turn (such as `claude -p` or
-an unattended `/sdd-run`). In either case, that is the no-answer case. Write the plan
-in the same turn, print the no-answer line, and show the question once after it. The
-person can answer it right there, or the next time the change is planned.
+"don't ask me"), or the run ends as soon as you end your turn (such as `claude -p`,
+or a sub-agent whose reply goes back to another agent). In either case,
+that is the no-answer case. Write the plan in the same turn, print the no-answer
+line, and show the question once after it. The person can answer it right there,
+or the next time the change is planned.
 
 An answer given after the hand-off counts. When the person replies to the question
 after the plan is written, in the same conversation, and the reply chooses, that is
-their answer. Write the form as "Writing" says, bring `plan.md` and `plan-brief.md` in
+their answer. A reply chooses only when it names a form or refers to the requirements
+question. Write the form as "Writing" says, bring `plan.md` and `plan-brief.md` in
 line with it as "Listed requirements" says (for `own`, the `**Covers**:` lines and the
 coverage table), and print the answer's line. A reply that does not choose changes
 nothing.
@@ -324,8 +334,9 @@ gets `change-exempt` from a check instead, so its no-answer line ends with
 
 This applies to an off-roadmap change that "Backfill and drift" kept with `own` or
 `none`, whatever its `project_slug` holds (a `none` whose `project_slug` names an
-untraced project excepted, as that case says). Once the new approach is agreed,
-compare it with the form:
+untraced project excepted, as that case says), and to a roadmap change it kept because
+the roadmap item gives no ID. Once the new approach is agreed, compare it with the
+form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line

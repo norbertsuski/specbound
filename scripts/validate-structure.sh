@@ -344,7 +344,13 @@ if [[ -f "$TIS" ]]; then
                 "\"don't ask me\"), or the run ends" \
                 "already has a valid \`own\` or \`none\`, whatever its \`project_slug\`" \
                 "approval of the plan or the hand-off that names no form" \
-                "An \`own\` form never" \
+                "An \`own\` form never counts as the same IDs" \
+                "A check accepts the form there, so keep it" \
+                "the roadmap item gives no ID" \
+                "with your recommendation\", whenever it is given" \
+                "A reply chooses only when it names a form" \
+                "a sub-agent whose reply goes back to another agent" \
+                "show the difference and ask once: update" \
                 ", or contradicts a \`none\`" \
                 "Stop and wait for a reply when a" \
                 "and the reply chooses"; do
@@ -375,19 +381,23 @@ grep -qF "print that line word for word" skills/sdd-plan/SKILL.md \
 for phrase in "Never end your turn on this question" \
               "answers the requirement-form question after the hand-off" \
               "until the question is answered, now or the next time the change is planned" \
-              "ask and wait for the reply"; do
+              "ask and wait for the reply" \
+              "a sub-agent whose reply goes back to another agent"; do
   [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \
     || err "skills/sdd-plan/SKILL.md must hold \"$phrase\" exactly once (the form question for a change on no roadmap)"
 done
-# The plain hand-off names no command and no Change ID (plain-mode.md), here the re-plan command.
+# The plain hand-off names no command and no Change ID (plain-mode.md). Its line also names
+# /sdd-implement <change-id> as a clipboard step, so check only its no-roadmap tail.
 plain_handoff=$(grep -F "When \`audience: plain\`:** do not print the review checklist" skills/sdd-plan/SKILL.md)
-if [[ -z "$plain_handoff" ]]; then
-  err "skills/sdd-plan/SKILL.md lost the plain hand-off of Step 5 item 1"
-elif [[ "$plain_handoff" == *"/sdd-plan"* ]]; then
-  err "skills/sdd-plan/SKILL.md: the plain hand-off of Step 5 names /sdd-plan"
+plain_tail=""
+[[ "$plain_handoff" == *"For a change on no roadmap"* ]] && plain_tail="${plain_handoff#*For a change on no roadmap}"
+if [[ -z "$plain_tail" ]]; then
+  err "skills/sdd-plan/SKILL.md lost the no-roadmap part of the plain hand-off of Step 5 item 1"
+elif [[ "$plain_tail" == *"<change-id>"* || "$plain_tail" == *"/sdd-"* ]]; then
+  err "skills/sdd-plan/SKILL.md: the no-roadmap part of the plain hand-off names a Change ID or a command"
 else
-  ok "sdd-plan's plain hand-off names no /sdd-plan"
+  ok "sdd-plan's plain hand-off names no Change ID and no command for a change on no roadmap"
 fi
 for field in "project_slug:" "requirements:"; do
   grep -qE "^$field" skills/sdd-new/SKILL.md \
