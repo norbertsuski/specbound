@@ -1,10 +1,14 @@
 ---
 change_id: tighten-no-roadmap-form-rules
 title: Tighten the requirement-form rules for changes on no roadmap
-status: implemented
+status: impl_reviewed
 created: 2026-12-15
 updated: 2026-12-16
 archived_at: null
+verified_source: review:context/changes/tighten-no-roadmap-form-rules/reviews/impl-review.md
+verified_verdict: REJECTED
+verified_fingerprint: sha256:ed9e09ce808771ab5c4451de1140f650065ad2d37f620d6c545922ec59bc0330
+verified_at: 2026-12-16
 requirements: own
 ---
 

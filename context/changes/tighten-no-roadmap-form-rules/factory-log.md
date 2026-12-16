@@ -20,3 +20,8 @@
 
 - **Reviewer profile**: standard — inherited — medium — attended /sdd-impl-review in this session (3 review sub-agents: drift, safety/patterns, requirements)
 - **Verification**: impl-review: REJECTED (8 findings; missed must-haves: FR-003, FR-005) — triaged on the person's instruction: F1–F4, F7, F8 fixed, F5 accepted, F6 skipped; no waiver written; stale until a fresh review
+- **Re-proof after triage**: plan-leaves-form-to-person 2 batches at 5ccf6fb, 5 of 5 each
+- **Verification (fresh)**: impl-review: REJECTED (8 findings; missed must-haves: FR-003)
+- **Human interventions**: plan-review skipped by the person; Phase 2 manual rows 2.5–2.7 left open by the person; first-review triage delegated by the person ("triage on my behalf")
+- **Project impact**: none
+- **Result**: stopped (verification REJECTED: FR-003 missed must-have)
