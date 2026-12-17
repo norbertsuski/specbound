@@ -342,25 +342,25 @@ names the new IDs. Shape-notes written with the trailing `Change:` field still w
 
 #### Automated
 
-- [x] 2.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 2.2 No skill still shows the trailing `Change:` field as the format to write: `grep -rn "Change: new | modified" skills` prints nothing
-- [x] 2.3 No skill shows a tag before the ID as a format to write: `grep -rnE '^- \[(new|modified|removed|preserved)\] FR-' skills` prints nothing
+- [x] 2.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 78829f3
+- [x] 2.2 No skill still shows the trailing `Change:` field as the format to write: `grep -rn "Change: new | modified" skills` prints nothing — 78829f3
+- [x] 2.3 No skill shows a tag before the ID as a format to write: `grep -rnE '^- \[(new|modified|removed|preserved)\] FR-' skills` prints nothing — 78829f3
 
 #### Manual
 
-- [x] 2.4 Re-read `skills/sdd-shape/SKILL.md`, `skills/sdd-prd/SKILL.md` and `skills/sdd-roadmap/SKILL.md` end to end: the brownfield format, the four tags and the section names agree with `prd-schema.md`, and cross-skill links still resolve
+- [x] 2.4 Re-read `skills/sdd-shape/SKILL.md`, `skills/sdd-prd/SKILL.md` and `skills/sdd-roadmap/SKILL.md` end to end: the brownfield format, the four tags and the section names agree with `prd-schema.md`, and cross-skill links still resolve — 78829f3
 - [ ] 2.5 Optional live try: `claude --plugin-dir .` and run `/sdd-prd` on a small brownfield `shape-notes.md`; the PRD's Scope of Change items have IDs, tags and priorities
 
 ### Phase 3: Guards and release
 
 #### Automated
 
-- [ ] 3.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 3.2 CLI checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
-- [ ] 3.3 Agent scenarios dry run passes: `npm run eval:agents -- --dry-run`
-- [ ] 3.4 Each new guard fails when its phrase is removed (delete it locally, run the validator, restore)
+- [x] 3.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 3.2 CLI checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
+- [x] 3.3 Agent scenarios dry run passes: `npm run eval:agents -- --dry-run`
+- [x] 3.4 Each new guard fails when its phrase is removed (delete it locally, run the validator, restore)
 
 #### Manual
 
-- [ ] 3.5 `plugin.json` and `package.json` both say 0.13.0
-- [ ] 3.6 Commit message follows the style `feat(skills): add requirement IDs to brownfield PRDs (v0.13.0)`
+- [x] 3.5 `plugin.json` and `package.json` both say 0.13.0
+- [x] 3.6 Commit message follows the style `feat(skills): add requirement IDs to brownfield PRDs (v0.13.0)`

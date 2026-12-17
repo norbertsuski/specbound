@@ -15,6 +15,7 @@
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
 | P1 Format contract and sample | inline | standard | inherited / medium | done | 0 | 5e36a6d |
+| P2 Skills write and read the format | inline | standard | inherited / medium | done | 0 | 78829f3 |
 
 ### Execution profile decisions
 

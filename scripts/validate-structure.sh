@@ -654,6 +654,25 @@ grep -qF 'never writes or edits `## Waivers`' skills/sdd-project-run/SKILL.md \
   && ok "sdd-project-run never waives and stops on a requirement-gate CHANGE_REJECTED" \
   || err "sdd-project-run must say 'never writes or edits \`## Waivers\`' (SKILL.md) and route the '$RQ_ACTION' line (project-state.md)"
 
+# --- 21. brownfield PRDs carry requirement IDs (FR-001) -------------------
+# Scope of Change items are `- FR-NNN: [tag] …` lines (prd-schema.md), written by
+# /sdd-shape, carried by /sdd-prd and read by /sdd-roadmap. Each phrase must occur
+# exactly once in its file: with two copies, deleting one would pass.
+brownfield_once() {  # <file> <phrase>
+  [[ "$(grep -oF -- "$2" "$1" 2>/dev/null | wc -l | tr -d ' ')" == 1 ]] \
+    && ok "$1 keeps \"$2\" once" \
+    || err "$1 must hold \"$2\" exactly once (FR-001: brownfield Scope of Change items carry IDs, tags and priorities)"
+}
+BF_FORMAT='- FR-NNN: [new|modified|removed|preserved] [Actor] can [capability]. Priority: must-have | nice-to-have'
+brownfield_once skills/sdd-shape/references/prd-schema.md "Each Scope of Change item is a single line in this exact format:"
+brownfield_once skills/sdd-shape/references/prd-schema.md 'The change tag always comes right after `FR-NNN: `, never before the ID.'
+brownfield_once skills/sdd-shape/SKILL.md "$BF_FORMAT"
+brownfield_once skills/sdd-shape/SKILL.md "Capture each brownfield FR with its change tag right after the ID"
+brownfield_once skills/sdd-prd/SKILL.md 'Move a trailing `Change: <tag>` to `[<tag>]` right after `FR-NNN: `'
+brownfield_once skills/sdd-prd/SKILL.md '5. Brownfield only: every list item in `## Scope of Change` that names a change tag'
+brownfield_once skills/sdd-roadmap/SKILL.md 'signal 1 reads `## Problem Statement & Motivation` and signal 4 reads `## Business Logic Changes`'
+brownfield_once skills/sdd-roadmap/SKILL.md 'for a brownfield PRD, walk `## User Stories` and `## Scope of Change`'
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "validate-structure: ALL CHECKS PASSED"
