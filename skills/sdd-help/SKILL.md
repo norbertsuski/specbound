@@ -5,8 +5,8 @@ description: >
   sdd-* skills do, in what order, and what artifacts they produce. Read-only:
   never writes or edits files. With NO argument it explains how to start a new
   flow from scratch using all the sdd-* skills. With a skill/topic argument it
-  answers that targeted question. With a project name it reports where that
-  project stands and the single next command. Use when the user asks "how does
+  answers that targeted question. With a project name or a change ID it reports
+  where that project or change stands and the single next command. Use when the user asks "how does
   SDD work", "what is sdd", "how do I start", "which sdd skill do I run",
   "explain the sdd skills", "sdd help", "where am I in the chain", "jak działa
   sdd", "od czego zacząć", or is unsure how shape → prd → roadmap fit together.
@@ -20,7 +20,7 @@ This skill is the **map** for the `sdd-*` skill family. It explains the approach
 
 - **No argument** → a **getting-started walkthrough**: how to start a brand-new SDD flow using all the `sdd-*` skills, in order. It does **not** probe what's already in progress.
 - **A skill or topic** (`/sdd-help shape`, `/sdd-help prd`) → a targeted answer about that one thing.
-- **A project name** (`/sdd-help brickworks-personalisations`) or a status request → a "you are here" report for that project plus the single next command.
+- **A project name** (`/sdd-help brickworks-personalisations`), **a change ID** (`/sdd-help oauth-login`) or a status request → a "you are here" report for that project or change plus the single next command.
 
 It is **read-only**: it never creates, edits, or moves files. For scaffolding, shaping, or generating, it points at the skill that owns that step; it never does that work itself.
 
@@ -173,7 +173,7 @@ First, classify the argument (if any):
 
 - **No argument** → run **Branch A** (getting-started walkthrough). Do **not** probe what's in progress.
 - **Argument is a skill name or topic** (`init`, `estimate`, `shape`, `prd`, `roadmap`, `plan`, `implement`, or a question like "difference between shape and prd") → run **Branch B** (targeted answer).
-- **Argument is a project slug** (e.g. `brickworks-personalisations`) **or a status/"where am I" request** → run **Branch C** (state probe).
+- **Argument is a project slug** (e.g. `brickworks-personalisations`), **a change ID** (a folder name under some root's `changes/`) **or a status/"where am I" request** → run **Branch C** (state probe).
 
 When the argument is ambiguous, prefer Branch B for a single word that matches a skill name, otherwise Branch C. Run exactly one branch.
 
@@ -212,11 +212,11 @@ Then stop. Do not run any of the commands for the user.
 
 `/sdd-help shape`, `/sdd-help prd`, `/sdd-help "what's the difference between shape and prd"`, etc. — answer just that, drawn from the table and pipeline above plus, if useful, a quick read of that skill's own `SKILL.md` in `.claude/skills/sdd-<name>/`. Do not run the state probe; the user asked a targeted question, give a targeted answer. Then stop.
 
-### Branch C — Argument is a project, or a status request: orient the user ("you are here")
+### Branch C — Argument is a project, a change, or a status request: orient the user ("you are here")
 
 Probe the project's current SDD state (read-only) and report where each project sits, then recommend exactly one next command. This probe is **multi-root**: a repo may hold several `context/` roots (see "Where the artifacts live"), so the scan enumerates every root before looking inside any of them.
 
-The argument may be a **project slug**, a **root path**, or a status request — the probes scan across every discovered root, so any of them resolves.
+The argument may be a **project slug**, a **change ID**, a **root path**, or a status request — the probes scan across every discovered root, so any of them resolves. A change ID names a folder `changes/<change-id>/` in some root: report that change, and its project when a roadmap's `Change ID` names it.
 
 ```bash
 # Discover every context root (per ../sdd-shape/references/context-resolution.md):
@@ -244,6 +244,8 @@ find "$CONTEXT_ROOT/foundation" -mindepth 2 -maxdepth 2 -type f 2>/dev/null \
 ls -d "$CONTEXT_ROOT"/changes/*/ 2>/dev/null
 ```
 
+**Change states.** Get every active change's state and next command from the CLI: follow "Running `status`" in `../sdd-cli/references/running-the-cli.md` (`specbound status --json`; for a change ID, `--change <change-id>`). The states, their next commands and when a review counts as stale are defined in `../sdd-run/references/change-state.md`; use what the CLI reports, never a state of your own. When the CLI did not run, apply that contract to the change folders by hand and print its fallback sentence: `Change states read from the documents by hand (the specbound CLI is not available: <reason>).`
+
 Each artifact's path is `<CONTEXT_ROOT>/foundation/<project-slug>/…` or `<CONTEXT_ROOT>/changes/<change-id>/…` — flat, no extra segment inside a resolved `CONTEXT_ROOT` (a legacy root's `<app>` is already folded into `CONTEXT_ROOT` above). For each project found, determine its stage from which artifacts exist. A project "has a PRD" when its folder holds `prd.md` **or** any `prd-vN.md` (`prd-v<number>.md` only; `prd-v2-draft.md` is not a PRD), and the PRD to read is its **current PRD** per `../sdd-shape/references/prd-schema.md` ("Current PRD": the highest `prd-vN.md` with N compared as a number, else `prd.md`). Where a `shape-notes.md` exists, you may read its frontmatter `checkpoint:` block to report the phase and quality-check status; where a PRD exists, read the current PRD's frontmatter `status` and count `## Open Questions` / `# TODO` entries to gauge readiness. Keep reads light — this skill orients, it doesn't audit.
 
 Then print a state report and a single recommended next move (mirroring the family's "one recommendation, not a menu" posture), reporting **per root**:
@@ -259,6 +261,10 @@ Then print a state report and a single recommended next move (mirroring the fami
     <CONTEXT_ROOT>/<project-slug>:  shaped: [yes/phase] | PRD: [yes/status] | roadmap: [yes/no]
     ...
 
+  Changes (root / change):
+    <CONTEXT_ROOT>/changes/<change-id>:  <state> | Automated <done>/<total> | next: <command>
+    ...
+
   ► Next move: <one command> — <one-line reason>
 ═══════════════════════════════════════════════════════════
 ```
@@ -270,9 +276,9 @@ Recommendation logic (first match wins, per project the user is asking about —
 3. `shape-notes.md` present, no PRD → if its frontmatter `checkpoint.current_phase < 8`, shaping is unfinished → recommend `/sdd-shape` (it resumes from its checkpoint); otherwise recommend `/sdd-prd`.
 4. A PRD present, no `<CONTEXT_ROOT>/foundation/<slug>/roadmap.md` → check the stack signal (root-level file presence: greenfield → `foundation/tech-stack.md`; brownfield → `foundation/stack-assessment.md`). Signal absent → recommend the stack step: brownfield → `/sdd-stack-assess` (then `/sdd-health-check`); greenfield → `/sdd-tech-stack-selector` — noting the user may choose to skip it. Signal present (or the user skipped) → recommend `/sdd-roadmap`.
 5. `roadmap.md` present, but no planned change covers a `ready` slice → recommend `/sdd-plan <change-id>`, naming a `ready` slice's `Change ID` from the roadmap's `## Backlog Handoff` table (prefer the north-star slice, else the highest fan-out `ready` one). To check what's already planned, look at `<CONTEXT_ROOT>/changes/*/` for existing `plan.md` files and cross-reference their `change.md` against the roadmap.
-6. A plan exists for the slice (`<CONTEXT_ROOT>/changes/<change-id>/plan.md`) with `## Progress` rows still unchecked → recommend `/sdd-implement <change-id> phase 1` (or the next unchecked phase). Read the plan's `## Progress` section to find the first `- [ ]` and name the phase it sits under.
-7. The plan's Automated Progress is fully `[x]`, but the snapshot from `../sdd-run/references/verification-freshness.md` is absent/stale/ambiguous → recommend `/sdd-impl-review <change-id>`. Phase reviews and old unselected evidence never count.
-8. The plan's `## Progress` is fully `- [x]`, status is `impl_reviewed`, and current verification is positive → recommend the appropriate closeout: `/sdd-mr <change-id>` before integration, or `/sdd-archive <change-id>` only after integration is detected/confirmed. Current NEEDS ATTENTION/REJECTED routes back to `/sdd-impl-review`; uncommitted change-folder edits still hard-block closeout.
+6. A change for the slice (or the change the user named) has `plan.md`, and its state is `ready`, `in-progress` or `manual-pending` → recommend the state's next command, `/sdd-implement <change-id> phase <N>`. Name the next step the CLI gives. A `plan-invalid` or `unreadable` state → recommend its next command instead.
+7. Its state is `needs-verification` or `needs-triage` → recommend `/sdd-impl-review <change-id>`, with the stale reasons when there are any.
+8. Its state is `verified` → recommend the closeout the state names: `/sdd-mr <change-id>` before integration, or `/sdd-archive <change-id>` only after integration is detected/confirmed. Uncommitted change-folder edits still hard-block closeout. Say that `verified` comes from the documents: the code's fingerprint was not checked, so code changed after the review needs `/sdd-impl-review <change-id>` again.
 
 If multiple projects are mid-flight (in the same root or across different roots), list each with its stage and recommend the next move for the one the user names (or, if they don't name one, the furthest-along project, and mention the others briefly).
 
@@ -280,7 +286,7 @@ Always stop after reporting. This skill never runs the recommended command for t
 
 ## Guardrails
 
-1. **Read-only.** `/sdd-help` never writes, edits, moves, or deletes a file. If the user wants to *do* a step, point at the owning skill and stop. Probes are `find`/`test`/`ls`/`Read` only.
+1. **Read-only.** `/sdd-help` never writes, edits, moves, or deletes a file. If the user wants to *do* a step, point at the owning skill and stop. Probes are `find`/`test`/`ls`/`Read` and the read-only `specbound status` only.
 2. **Be honest about what's installed.** All 30 commands in the family are available here: `sdd-init`, `sdd-estimate`, `sdd-shape`, `sdd-prd`, `sdd-tech-stack-selector`, `sdd-bootstrapper`, `sdd-stack-assess`, `sdd-health-check`, `sdd-roadmap`, `sdd-map`, `sdd-test-plan`, `sdd-new`, `sdd-frame`, `sdd-research`, `sdd-plan`, `sdd-plan-review`, `sdd-implement`, `sdd-tdd`, `sdd-e2e`, `sdd-goal-implement`, `sdd-run`, `sdd-project-run`, `sdd-impl-review`, `sdd-impl-review-ci`, `sdd-mr`, `sdd-lesson`, `sdd-archive`, `sdd-archive-project`, `sdd-cli`, and `sdd-help`. If the workflow's natural next step is ever a `/sdd-*` command that isn't installed in a given project, name it as part of the method but state clearly that it isn't installed — never imply it will run.
 3. **One recommendation, not a menu.** Like `/sdd-roadmap`'s hand-off, end with a single "next move" and a one-line reason, not a list the user has to triage. They can ask for alternatives.
 4. **Don't re-derive the schema.** This skill explains; it doesn't re-document the PRD schema. For schema detail, point at `sdd-shape/references/prd-schema.md`.

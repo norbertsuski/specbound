@@ -675,6 +675,32 @@ brownfield_once skills/sdd-prd/SKILL.md '5. Brownfield only: every list item in 
 brownfield_once skills/sdd-roadmap/SKILL.md 'signal 1 reads `## Problem Statement & Motivation` and signal 4 reads `## Business Logic Changes`'
 brownfield_once skills/sdd-roadmap/SKILL.md 'for a brownfield PRD, walk `## User Stories` and `## Scope of Change`'
 
+# --- 22. change state has one contract, and skills report it without the CLI (FR-009, FR-016)
+# change-state.md owns the states; the skills that report or route on them link it,
+# and the skills that run `specbound status` say so when the CLI is missing.
+CHANGE_STATE=skills/sdd-run/references/change-state.md
+state_once() {  # <file> <phrase>
+  [[ "$(grep -oF -- "$2" "$1" 2>/dev/null | wc -l | tr -d ' ')" == 1 ]] \
+    && ok "$1 keeps \"$2\" once" \
+    || err "$1 must hold \"$2\" exactly once (FR-009: change states come from $CHANGE_STATE)"
+}
+if [[ -f "$CHANGE_STATE" ]]; then
+  for state in unreadable unplanned plan-invalid ready in-progress needs-triage verified manual-pending needs-verification; do
+    grep -qE "^\| \`$state\` \|" "$CHANGE_STATE" || err "$CHANGE_STATE has no States row for \`$state\`"
+  done
+  ok "$CHANGE_STATE lists every change state"
+else
+  err "$CHANGE_STATE is missing"
+fi
+STATE_FALLBACK='Change states read from the documents by hand (the specbound CLI is not available: <reason>).'
+state_once skills/sdd-cli/references/running-the-cli.md '## 6. Running `status`'
+state_once skills/sdd-cli/references/running-the-cli.md "$STATE_FALLBACK"
+state_once skills/sdd-help/SKILL.md "$STATE_FALLBACK"
+state_once skills/sdd-help/SKILL.md 'follow "Running `status`" in `../sdd-cli/references/running-the-cli.md`'
+state_once skills/sdd-help/SKILL.md '`../sdd-run/references/change-state.md`'
+state_once skills/sdd-run/SKILL.md '`references/change-state.md`'
+state_once skills/sdd-project-run/references/project-state.md '`../../sdd-run/references/change-state.md`'
+
 echo
 if [[ $fail -eq 0 ]]; then
   echo "validate-structure: ALL CHECKS PASSED"

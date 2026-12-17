@@ -79,7 +79,7 @@ Resolve `audience` per `../sdd-shape/references/plain-mode.md` ("Audience resolu
 
 ### Step 2: Derive lifecycle state and route
 
-Read `change.md` (status), and check which artifacts exist: `frame.md`, `research.md`, `plan.md`, `plan-brief.md`, `reviews/plan-review.md`, `reviews/impl-review*.md`, and the plan's `## Progress` completion (parse per `../sdd-plan/references/progress-format.md`: first `- [ ]` = next step; `count([x]) / count(all)` = completion). Read `$CONTEXT_ROOT/foundation/lessons.md` if present. The artifacts on disk are authoritative; `change.md.status` is cross-checked and drift is reported, not trusted over the files.
+Read `change.md` (status), and check which artifacts exist: `frame.md`, `research.md`, `plan.md`, `plan-brief.md`, `reviews/plan-review.md`, `reviews/impl-review*.md`, and the plan's `## Progress` completion (parse per `../sdd-plan/references/progress-format.md`: first `- [ ]` = next step; `count([x]) / count(all)` = completion). Read `$CONTEXT_ROOT/foundation/lessons.md` if present. The artifacts on disk are authoritative; `change.md.status` is cross-checked and drift is reported, not trusted over the files. The same files give the change's state in `references/change-state.md` (what `specbound status` reports); its "How the skills map onto these states" says which row below each state reaches. This routing still decides, because it also rebuilds the fingerprint and weighs framing and research.
 
 Route on the first matching row:
 

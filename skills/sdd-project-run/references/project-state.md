@@ -44,6 +44,8 @@ For each row (`ID`, `Change ID`, `Prerequisites`, `Status`), combine the roadmap
 | **executable** | every Prerequisite is **satisfied** (below) and the item is not blocked |
 | **waiting** | otherwise (some prerequisite unsatisfied) |
 
+An in-flight item's change also has a state in `../../sdd-run/references/change-state.md` (what `specbound status` reports); its "How the skills map onto these states" maps those states onto the in-flight row. This table still decides: it also reads the project log, merge requests and the rebuilt fingerprint.
+
 **Verification freshness and evidence**: apply `../../sdd-run/references/verification-freshness.md`. Current evidence requires: all Automated rows complete; status `impl_reviewed`; complete `verified_source` / `verified_verdict` / `verified_fingerprint` / `verified_at` fields; selected source exists and carries the same verdict; recomputed implementation fingerprint matches. The source pointer chooses one review file or one factory run exactly — never let a stale file override a newer unattended run by fixed precedence. Otherwise evidence is absent/stale. Then classify the selected evidence:
 
 - **positive** — `APPROVED`, `SKIPPED (trivial)`, `SKIPPED (declined)` (an attended human's explicit call), or `NEEDS ATTENTION` whose review file has zero PENDING decisions (triaged).

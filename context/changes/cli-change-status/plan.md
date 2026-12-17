@@ -389,29 +389,29 @@ None: read-only, no file format changes. Folders without tracing and changes wit
 
 #### Automated
 
-- [x] 2.1 Type checking passes: `npm run typecheck`
-- [x] 2.2 Tests pass, including the status sample and contract tests: `npm test`
-- [x] 2.3 Bundle matches source: `npm run check:bundle`
-- [x] 2.4 Offline guard passes: `npm run check:offline`
-- [x] 2.5 `status --json` exits 0 in this repo and lists `cli-change-status`
+- [x] 2.1 Type checking passes: `npm run typecheck` — f08556f
+- [x] 2.2 Tests pass, including the status sample and contract tests: `npm test` — f08556f
+- [x] 2.3 Bundle matches source: `npm run check:bundle` — f08556f
+- [x] 2.4 Offline guard passes: `npm run check:offline` — f08556f
+- [x] 2.5 `status --json` exits 0 in this repo and lists `cli-change-status` — f08556f
 
 #### Manual
 
-- [x] 2.6 Text output of `status` in this repo is readable and its next commands make sense
-- [x] 2.7 `status --change cli-change-status` and `status` on a copied `old-per-app` sample give the expected lines
+- [x] 2.6 Text output of `status` in this repo is readable and its next commands make sense — f08556f
+- [x] 2.7 `status --change cli-change-status` and `status` on a copied `old-per-app` sample give the expected lines — f08556f
 
 ### Phase 3: Skills and docs
 
 #### Automated
 
-- [ ] 3.1 `bash scripts/validate-structure.sh` passes, with the new section's checks reported
-- [ ] 3.2 `bash scripts/validate-orchestration-evals.sh` passes
-- [ ] 3.3 `npm test` passes
+- [x] 3.1 `bash scripts/validate-structure.sh` passes, with the new section's checks reported
+- [x] 3.2 `bash scripts/validate-orchestration-evals.sh` passes
+- [x] 3.3 `npm test` passes
 
 #### Manual
 
-- [ ] 3.4 Re-read the changed skills and contracts end to end: no rule stated twice, links resolve
-- [ ] 3.5 `/sdd-help` live reports `cli-change-status` with the CLI's state and next command
+- [x] 3.4 Re-read the changed skills and contracts end to end: no rule stated twice, links resolve
+- [x] 3.5 `/sdd-help` live reports `cli-change-status` with the CLI's state and next command
 
 ### Phase 4: Parity guards and release
 

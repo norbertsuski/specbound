@@ -89,6 +89,34 @@ Never stop a step that worked before the CLI just because the CLI is missing. Ne
 
    On exit 2 the `<reason>` is the document's `error.message`, or, when the root itself could not be checked, the root's `error.code` and `error.message`, which name the file that can't be read or isn't UTF-8 (or the root folder that can't be listed). One such file anywhere in the root stops the check, so naming it is how the user finds and fixes it. Then go on with the rest of the calling step as it worked before the CLI.
 
+## 6. Running `status`
+
+`/sdd-help` reports where changes stand this way. The states, their next commands and the reasons a review counts as stale are defined once, in `../../sdd-run/references/change-state.md`; the CLI applies them, and a skill without the CLI applies them by hand.
+
+1. **Needs specbound 0.14.0 or later**, the first release with `status`. Find the CLI as step 1 says (the bundle next to the calling skill first, then `specbound` on PATH) and check its version as step 2 says. An older CLI exits 2 with `unknown-command`, which counts as "did not run".
+2. **Run it** from the user's project folder, as one shell command, with the same `cli=` lines as section 5:
+
+   ```bash
+   cli='<absolute-path-of-the-calling-skill-folder>/../sdd-cli/scripts/specbound.mjs'
+   if [ -f "$cli" ] && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' 2>/dev/null; then
+     specbound() { node "$cli" "$@"; }
+   fi
+   if command -v specbound >/dev/null 2>&1; then
+     specbound --version --json
+     specbound status --json   # or: status --root '<root>' --change '<change-id>' --json
+   else
+     echo "specbound CLI not available"
+   fi
+   ```
+
+3. **Read the result** as step 3 says. Exit 0 means it ran. For each root in `roots`, each entry of `changes` gives the change's `state`, `next` (the command to run next), `next_step`, `progress`, `verification` (with its stale `reasons`) and `notes`. A root with an `error` could not be read: name it and its `error.message`, and report the other roots.
+4. **Report what it says.** Name each change's state and its `next` command as the CLI gives them; never derive a different state for a change the CLI reported. Mention stale reasons and notes when they explain the next command (for example a `status-behind` note). Keep the meaning of the document's `note`: `verified` comes from the documents, and the code's fingerprint was not checked.
+5. **When it did not run** (no CLI, an older one, or exit 2 for a reason other than `change-not-found`), apply `change-state.md` to the change folders by hand, and print this sentence word for word, with `<reason>` from step 4's list:
+
+   > Change states read from the documents by hand (the specbound CLI is not available: <reason>).
+
+   Unlike step 4's sentence, this one does not say the check was skipped: the same rules were applied, only without the CLI. Never stop the report because the CLI is missing.
+
 ## Related
 
 - Context-root discovery, which `specbound roots` implements: `../../sdd-shape/references/context-resolution.md`.
