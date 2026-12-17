@@ -244,7 +244,7 @@ Emit exactly these 11 `##`-level headings, in this exact order:
 3. `## User & Persona` — who is affected (existing users + new if any). For brownfield, emphasize existing users whose experience changes.
 4. `## Success Criteria` (with `### Primary` / `### Secondary` / `### Guardrails`) — how we know the change worked. Guardrails should explicitly include existing behavior that must not regress.
 5. `## User Stories` — what changes for the user. Delta-framed: Given/When/Then describes the new behavior, with explicit notes on what was different before.
-6. `## Scope of Change` — what's being modified/added/removed. Explicit delta: categorize each item as `new`, `modified`, or `removed`. This replaces the implicit "everything is new" assumption of the greenfield `## Functional Requirements`.
+6. `## Scope of Change` — what's being added, modified, removed or preserved. Explicit delta: each item is one FR line `- FR-NNN: [new|modified|removed|preserved] [Actor] can [capability]. Priority: must-have | nice-to-have`, per `../sdd-shape/references/prd-schema.md` ("Scope of Change"). This replaces the implicit "everything is new" assumption of the greenfield `## Functional Requirements`.
 7. `## Constraints & Compatibility` — backward compatibility, data migration, existing integrations, preserved behavior. The brownfield-specific section that makes preservation explicit.
 8. `## Business Logic Changes` — domain rule additions/modifications (not full domain model). If the change is infrastructure-only (no domain logic change), state that explicitly.
 9. `## Access Control Changes` — permission changes if any. If no changes, state: "No access control changes."
@@ -269,7 +269,10 @@ If shape-notes.md carried a `## Quality cross-check` block (from Step 7 of `/sdd
 
 **Brownfield-specific content rules:**
 
-- FRs with `Change: preserved` become explicit preservation items in `## Scope of Change`, not `## Non-Goals`.
+- Shape-notes' `## Functional Requirements` maps to `## Scope of Change`, one line per FR, keeping its ID, its priority, its `> Socrates:` blockquote and its `###` grouping. Preserved FRs stay in `## Scope of Change` as `[preserved]` items, not in `## Non-Goals`.
+- Older shape-notes write the change type as a trailing field (`… Priority: must-have. Change: preserved`). Move a trailing `Change: <tag>` to `[<tag>]` right after `FR-NNN: ` and remove it from the end of the line. This is formatting the schema demands, not rewording.
+- An FR with no change type keeps its line without a tag, and `## Open Questions` gets an entry asking for its change type. Never invent the tag.
+- Raw-note scope items without IDs get `FR-NNN` numbers (mechanical formatting). A missing priority goes to `## Open Questions`, as for any FR.
 - `## Current System Overview` maps from shape-notes' `## Current System` section.
 - `## Constraints & Compatibility` maps from shape-notes' `## Constraints & Preserved Behavior` section.
 - Delta-framing convention: sections describe what changes, not the full system. "The auth model adds Google OAuth alongside existing email login" — not "The system supports email login and Google OAuth."
@@ -288,10 +291,11 @@ Before any disk write, run a self-review pass against the schema's required-sect
 2. Compare to the canonical section list for the active `context_type` (10 for greenfield, 11 for brownfield). Verify ALL sections are present, in order, exact spelling. The PRD must NOT contain `## Data Model` or `## Data Model Changes` — those sections were retired.
 3. Verify the frontmatter declares all required keys per the schema (`project`, `version`, `status`, `created`, `context_type`, `product_type`, `target_scale`, `timeline_budget`). In workspace repos `app:` must also be present (it is the artifact's location key); in repos with no workspace layout it must be absent. `audience` MUST NOT appear in frontmatter — it is not a schema field (see `prd-schema.md`).
 4. Verify `## Success Criteria` contains `### Primary`, `### Secondary`, `### Guardrails` subsections (or, if missing, that they're flagged as TODO with corresponding Open Questions entries).
+5. Brownfield only: every list item in `## Scope of Change` that names a change tag (`[new]`, `[modified]`, `[removed]`, `[preserved]`) starts with `- FR-NNN: `, and no line puts the tag before the ID. A line such as `- [new] Staff discount` or `- [new] FR-001: …` fails this check.
 
 **Content-level lint for technical leak:**
 
-5. Scan all `##`-level section bodies (excluding brownfield `## Current System Overview`, where naming the existing stack is allowed) for tokens that indicate implementation detail has leaked into the PRD. Treat each hit as a leak unless it is part of a verbatim user quotation explicitly being routed to Open Questions:
+6. Scan all `##`-level section bodies (excluding brownfield `## Current System Overview`, where naming the existing stack is allowed) for tokens that indicate implementation detail has leaked into the PRD. Treat each hit as a leak unless it is part of a verbatim user quotation explicitly being routed to Open Questions:
 
    - **Vendor / hosted-service names**: `OpenRouter`, `Stripe`, `Auth0`, `Supabase`, `Firebase`, `Vercel`, `Cloudflare`, `AWS`, `GCP`, `Azure`, `OpenAI`, `Anthropic`, etc. (any proper-noun product/service).
    - **Schema / ORM notation**: `(FK)`, `nullable`, `_hash`, `_at` column suffixes presented as field lists, `password_hash`, `cascade`, `soft-delete`, `hard-delete`, `migration`, `backfill`.
@@ -313,6 +317,7 @@ PRD generation self-review FAILED:
     - Out-of-order section: <name> (expected position N, found position M)
     - Missing frontmatter key: <key>
     - Retired section present: <name>
+    - Scope of Change item not in FR form: <line>
 
   Technical leak (content lint):
     - <section name>: "<offending phrase>" — <category, e.g. vendor name / schema notation / runtime location>

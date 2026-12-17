@@ -14,6 +14,7 @@
 
 | Phase | Worker | Profile | Model / effort | Outcome | Retries | Commit |
 |---|---|---|---|---|---|---|
+| P1 Format contract and sample | inline | standard | inherited / medium | done | 0 | 5e36a6d |
 
 ### Execution profile decisions
 

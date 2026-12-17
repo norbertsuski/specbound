@@ -328,27 +328,27 @@ names the new IDs. Shape-notes written with the trailing `Change:` field still w
 
 #### Automated
 
-- [x] 1.1 Tracing samples pass, including `brownfield-traced`: `npm test`
-- [x] 1.2 Contract code table still matches the CLI: `npm test` (`contracts.test.ts`)
-- [x] 1.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 1.4 This repo's context still validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context`
+- [x] 1.1 Tracing samples pass, including `brownfield-traced`: `npm test` — 5e36a6d
+- [x] 1.2 Contract code table still matches the CLI: `npm test` (`contracts.test.ts`) — 5e36a6d
+- [x] 1.3 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 5e36a6d
+- [x] 1.4 This repo's context still validates: `node skills/sdd-cli/scripts/specbound.mjs validate --root context` — 5e36a6d
 
 #### Manual
 
-- [x] 1.5 `expected-tracing.tsv` was written from the contract before the test was first run against it
-- [x] 1.6 The schema's Scope of Change section reads as one rule, with an example for each of the four tags
+- [x] 1.5 `expected-tracing.tsv` was written from the contract before the test was first run against it — 5e36a6d
+- [x] 1.6 The schema's Scope of Change section reads as one rule, with an example for each of the four tags — 5e36a6d
 
 ### Phase 2: Skills write and read the format
 
 #### Automated
 
-- [ ] 2.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [ ] 2.2 No skill still shows the trailing `Change:` field as the format to write: `grep -rn "Change: new | modified" skills` prints nothing
-- [ ] 2.3 No skill shows a tag before the ID as a format to write: `grep -rnE '^- \[(new|modified|removed|preserved)\] FR-' skills` prints nothing
+- [x] 2.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
+- [x] 2.2 No skill still shows the trailing `Change:` field as the format to write: `grep -rn "Change: new | modified" skills` prints nothing
+- [x] 2.3 No skill shows a tag before the ID as a format to write: `grep -rnE '^- \[(new|modified|removed|preserved)\] FR-' skills` prints nothing
 
 #### Manual
 
-- [ ] 2.4 Re-read `skills/sdd-shape/SKILL.md`, `skills/sdd-prd/SKILL.md` and `skills/sdd-roadmap/SKILL.md` end to end: the brownfield format, the four tags and the section names agree with `prd-schema.md`, and cross-skill links still resolve
+- [x] 2.4 Re-read `skills/sdd-shape/SKILL.md`, `skills/sdd-prd/SKILL.md` and `skills/sdd-roadmap/SKILL.md` end to end: the brownfield format, the four tags and the section names agree with `prd-schema.md`, and cross-skill links still resolve
 - [ ] 2.5 Optional live try: `claude --plugin-dir .` and run `/sdd-prd` on a small brownfield `shape-notes.md`; the PRD's Scope of Change items have IDs, tags and priorities
 
 ### Phase 3: Guards and release

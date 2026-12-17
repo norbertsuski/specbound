@@ -44,7 +44,7 @@ Five principles run through every skill in the family; internalize them before e
 
 The shaping/PRD skills apply two defaults, auto-adapted per repo:
 
-- **Brownfield when the repo already exists.** `/sdd-shape` and `/sdd-prd` auto-detect brownfield mode from project markers (git history, lockfiles) — "what exists, what's changing, what must be preserved" — and use the 11-section brownfield PRD template. A fresh/empty repo shapes as greenfield instead.
+- **Brownfield when the repo already exists.** `/sdd-shape` and `/sdd-prd` auto-detect brownfield mode from project markers (git history, lockfiles) — "what exists, what's changing, what must be preserved" — and use the 11-section brownfield PRD template, whose Scope of Change items carry FR IDs, change tags (`new`, `modified`, `removed`, `preserved`) and priorities, so the roadmap and requirement tracing can reference them. A fresh/empty repo shapes as greenfield instead.
 - **Product-feature delivery mode by default.** This workflow assumes a product context: features are specified by product/design and built end-to-end. The MVP-scoping and personal-timeline questions are skipped, and Success Criteria describe the full feature. A user can override back to MVP framing by explicitly saying "MVP" / "smallest slice" / "prototype".
 
 ## The pipeline

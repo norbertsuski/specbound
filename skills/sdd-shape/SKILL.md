@@ -502,19 +502,22 @@ Capture each capability as a single FR line per the schema format:
 
 #### Brownfield mode
 
-Open with: "Now let's get concrete. From the change you described, what capabilities are being added, modified, or preserved? List them — I'll format them as FRs with a change category."
+Open with: "Now let's get concrete. From the change you described, what capabilities are being added, modified, removed, or preserved? List them — I'll format them as FRs with a change category."
 
-Capture each capability with an additional `Change:` tag:
+Capture each brownfield FR with its change tag right after the ID, in the Scope of Change format of `references/prd-schema.md`:
 
 ```
-- FR-NNN: [Actor] can [capability]. Priority: must-have | nice-to-have. Change: new | modified | preserved
+- FR-NNN: [new|modified|removed|preserved] [Actor] can [capability]. Priority: must-have | nice-to-have
 ```
 
 - `new` — capability that doesn't exist in the current system
-- `modified` — existing capability that's changing behavior
-- `preserved` — existing capability that must continue working unchanged (defensive FR — makes preservation explicit)
+- `modified` — existing capability that's changing behavior; capture what it was and what it becomes
+- `removed` — an existing capability this change takes away; write the removed capability (for example `Customer can no longer pay by cheque`), so review can check it is gone
+- `preserved` — existing capability that must continue working unchanged (defensive FR — makes preservation explicit). Preserved FRs default to `Priority: must-have`, because a guardrail is not optional; ask only if the user calls one optional.
 
-Prompt the user to think about preserved FRs: "Which existing capabilities must explicitly survive this change? Making preservation explicit prevents accidental breakage." If the user identifies preserved FRs, capture them — they become guardrail-FRs for the brownfield PRD.
+The tag goes after `FR-NNN: `, never before the ID: a line that starts with the tag does not define the requirement. `/sdd-prd` carries these lines into the PRD's `## Scope of Change` unchanged, so the ID, tag and priority you capture here are what the roadmap references.
+
+Prompt the user to think about preserved FRs: "Which existing capabilities must explicitly survive this change? Making preservation explicit prevents accidental breakage." If the user identifies preserved FRs, capture them — they become guardrail-FRs for the brownfield PRD. Ask the same about removals: "Does this change take anything away from users?"
 
 #### Both modes
 
@@ -538,6 +541,8 @@ What would have to be true for this FR to be wrong — i.e., for shipping it to
 hurt the product instead of help it? OR: what's the strongest counter-argument
 to including this in the MVP?
 ```
+
+In brownfield mode, ask the second question about this change instead of the MVP: "what's the strongest counter-argument to including this in this change?"
 
 Ask the user for input per FR with 2–4 options framed as plausible counter-arguments (drawn from the FR's domain — not generic). Always include a "No counter-argument; it stands as written" option as the LAST option (not first), so the question forces the user to consider the challenge before dismissing it.
 
@@ -821,5 +826,5 @@ STOP. Do not chain into `/sdd-prd` automatically — the user runs it when ready
 
 - This is a **shaping** skill. Output is `shape-notes.md`, not `prd.md`. `/sdd-prd` is the document generator.
 - The schema reference (`references/prd-schema.md`) is the single source of truth. Any field name, section name, or checkpoint key referenced in this body MUST exist in the schema doc — if it doesn't, fix the schema doc first.
-- For greenfield, the 10 PRD sections are anticipated in `shape-notes.md` body order so `/sdd-prd` can map cleanly. For brownfield, the 11 brownfield PRD sections are anticipated instead (see `references/prd-schema.md`). The names match exactly. Forward-looking content (tech-stack-selector / stack-assess residuals; future technical-roadmap concerns) lives in separate `## Forward to ...` blocks in shape-notes' body and does NOT map into PRD.
+- For greenfield, the 10 PRD sections are anticipated in `shape-notes.md` body order so `/sdd-prd` can map cleanly. For brownfield, the 11 brownfield PRD sections are anticipated instead (see `references/prd-schema.md`). Greenfield names match exactly; for brownfield, `/sdd-prd` maps some shape-notes sections to differently named PRD sections, as its brownfield content rules say: `## Current System` becomes `## Current System Overview`, `## Constraints & Preserved Behavior` becomes `## Constraints & Compatibility`, and `## Functional Requirements` becomes `## Scope of Change`. Forward-looking content (tech-stack-selector / stack-assess residuals; future technical-roadmap concerns) lives in separate `## Forward to ...` blocks in shape-notes' body and does NOT map into PRD.
 - If the user pushes to skip a phase ("just generate the PRD already"), explain the consequence: missing phases produce hollow PRD sections. Then offer to skip with the cost made explicit. The choice is theirs.

@@ -153,7 +153,7 @@ Read these if they exist; otherwise note their absence and continue. Use the `CO
 
 ### Step 3: PRD readiness check
 
-Before generating, score the PRD on a 0–4 readiness heuristic. Each signal contributes 1 point:
+Before generating, score the PRD on a 0–4 readiness heuristic. Each signal contributes 1 point. Signals 1 and 4 name greenfield sections; when the PRD's frontmatter says `context_type: brownfield`, they read the brownfield sections instead: signal 1 reads `## Problem Statement & Motivation` and signal 4 reads `## Business Logic Changes` (see `../sdd-shape/references/prd-schema.md`, "Brownfield PRD Sections").
 
 1. **Vision & Problem Statement is non-trivial** — section exists, contains ≥ 2 sentences, does NOT contain `# TODO`.
 2. **At least one populated user story** — `### US-NN:` heading exists with a Given/When/Then block beneath it (not `# TODO`).
@@ -164,14 +164,16 @@ Document the heuristic explicitly in the conversation:
 
 ```
 PRD readiness check (heuristic, 4 signals, 1 point each):
-  [✓|✗] Vision & Problem Statement non-trivial
+  [✓|✗] Vision & Problem Statement non-trivial     (brownfield: Problem Statement & Motivation)
   [✓|✗] ≥ 1 populated user story
   [✓|✗] ≥ 1 must-have FR
-  [✓|✗] Business Logic populated
+  [✓|✗] Business Logic populated                   (brownfield: Business Logic Changes)
 
   Score: <N>/4
   Open Questions in PRD: <count>
 ```
+
+**Brownfield PRD without FR IDs.** A brownfield PRD written before Scope of Change items had IDs has no line that starts exactly `- FR-NNN: `. Do not stop or ask about it: build the roadmap as usual and print one line after the readiness check, `The PRD of <project-slug> has no FR IDs, so this project stays untraced. A new /sdd-prd save adds them.` When `audience: plain`, say instead that the plan's items can't be checked off one by one until the product description is saved again, and name no command.
 
 **Score ≥ 3**: PRD is roadmap-ready; proceed to Step 4.
 
@@ -388,7 +390,7 @@ Don't invent foundations the PRD doesn't imply (no "set up Storybook" unless som
 
 Foundation IDs are `F-NN` (zero-padded two-digit, starting at `F-01`).
 
-**6b. Decompose the user-facing surface into slices.** Walk the PRD's `## User Stories` and `## Functional Requirements`. Group them into vertical, end-to-end slices where each slice:
+**6b. Decompose the user-facing surface into slices.** Walk the PRD's `## User Stories` and `## Functional Requirements`; for a brownfield PRD, walk `## User Stories` and `## Scope of Change`, whose FR lines carry a change tag after the ID (`- FR-003: [removed] …`). Group them into vertical, end-to-end slices where each slice:
 
 - Delivers a **single user-visible capability** stated as "user can …".
 - Touches every layer needed to make that capability real (data + logic + interface), top to bottom.
@@ -480,7 +482,7 @@ top_blocker: <skills | capacity | time | decisions | external | motivation | non
 
 ## Vision recap
 
-<2-3 sentences lifted from PRD's Vision & Problem Statement. NOT a re-statement —
+<2-3 sentences lifted from PRD's Vision & Problem Statement (brownfield: Problem Statement & Motivation). NOT a re-statement —
 just enough that a reader can orient without opening the PRD.
 
 If the recap leans on a product-strategy term — most commonly "wedge", but also
