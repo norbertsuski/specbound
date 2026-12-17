@@ -276,16 +276,24 @@ What changes for the user. Delta-framed: Given/When/Then describes the new behav
 
 ## Scope of Change
 
-What's being modified, added, or removed. Explicit delta — each item is categorized:
+What's being added, modified, removed, or kept. Explicit delta: each item is a functional requirement with an ID, a change tag and a priority, so the roadmap can reference it and requirement tracing can check it. Each Scope of Change item is a single line in this exact format:
 
 ```
-- [new] [description of new capability]
-- [modified] [description of changed behavior — was X, now Y]
-- [removed] [description of removed capability — rationale]
-- [preserved] [description of explicitly preserved behavior — must not break]
+- FR-NNN: [new|modified|removed|preserved] [Actor] can [capability]. Priority: must-have | nice-to-have
 ```
 
-This replaces the greenfield `## Functional Requirements`. The `[preserved]` category makes preservation explicit — it's the brownfield equivalent of a defensive FR.
+`NNN` is numbered and grouped with `###` subheadings exactly as greenfield FRs are (see `## Functional Requirements` above). The four tags:
+
+- `[new]` — a capability the system does not have yet. Example: `- FR-001: [new] Customer can save a basket for later. Priority: must-have`
+- `[modified]` — an existing capability whose behaviour changes; say what it was and what it becomes. Example: `- FR-002: [modified] Customer can pay by card in one step (was: two steps). Priority: must-have`
+- `[removed]` — an existing capability this change takes away; describe the removed capability, so review can check it is gone. Example: `- FR-003: [removed] Customer can no longer pay by cheque. Priority: must-have`
+- `[preserved]` — existing behaviour that must not break. It is the brownfield equivalent of a defensive FR and is must-have by default, because a guardrail is not optional. Example: `- FR-004: [preserved] Customer can see their order history. Priority: must-have`
+
+The change tag always comes right after `FR-NNN: `, never before the ID. A line such as `- [new] FR-001: …` does not define the requirement and is reported as `id-malformed` (see `requirement-tracing.md`). The rule for notes in `## Functional Requirements` applies here too: a note about a requirement must not start with its ID. A `> Socratic:` blockquote may follow an item as it may follow a greenfield FR.
+
+This replaces the greenfield `## Functional Requirements`.
+
+**PRDs written before this format.** A brownfield PRD whose Scope of Change items have no IDs (`- [new] Staff discount`) stays valid but untraced: the roadmap can't reference its items and requirement tracing reports the project as untraced. To trace it, run `/sdd-prd` again from the project's shape-notes and choose the versioned save (`prd-vN.md`); the new version adds the IDs.
 
 ## Constraints & Compatibility
 
@@ -354,8 +362,8 @@ On re-entry, `/sdd-shape` reads `current_phase` and `phases_completed` and resum
 
 # How `/sdd-shape` and `/sdd-prd` use this doc
 
-- `/sdd-shape` creates the project subfolder `$CONTEXT_ROOT/foundation/<project-slug>/` (legacy: `context/<app>/foundation/<project-slug>/`) (Step 0.6) and writes `shape-notes.md` into it. It auto-detects context type (greenfield vs brownfield) and writes `context_type` into shape-notes.md frontmatter. It produces `shape-notes.md` whose body anticipates the PRD sections (10 for greenfield, 11 for brownfield); it captures decisions in the order PRD will need them. For brownfield, the body includes `## Current System` and `## Constraints & Preserved Behavior` sections. It writes the `checkpoint:` block per the format above and validates `quality_check_status` is set before signaling done. Forward-looking notes for downstream chain steps (tech-stack-selection / stack-assessment, longer-term technical roadmap) may live in `shape-notes.md` body under explicitly-named blocks — but they are NOT part of the PRD schema and do not flow into PRD frontmatter or sections.
-- `/sdd-prd` reads `shape-notes.md` from a project subfolder (or a user-supplied notes file), writes `prd.md` as a sibling in that same subfolder, determines `context_type` from frontmatter (or auto-detects from cwd if absent), maps captured content into the correct section list (10 greenfield / 11 brownfield) in order, and routes any captured gaps verbatim into `## Open Questions`. Frontmatter fields it cannot fill from input become `# TODO: <field-name> — see Open Questions` placeholders, and a matching numbered entry lands in `## Open Questions`. Content that sits outside the PRD schema (forward-looking notes for downstream chain steps) is summarized into the hand-off message — it is NOT copied into PRD.
+- `/sdd-shape` creates the project subfolder `$CONTEXT_ROOT/foundation/<project-slug>/` (legacy: `context/<app>/foundation/<project-slug>/`) (Step 0.6) and writes `shape-notes.md` into it. It auto-detects context type (greenfield vs brownfield) and writes `context_type` into shape-notes.md frontmatter. It produces `shape-notes.md` whose body anticipates the PRD sections (10 for greenfield, 11 for brownfield); it captures decisions in the order PRD will need them. For brownfield, the body includes `## Current System` and `## Constraints & Preserved Behavior` sections, and writes each brownfield FR in the Scope of Change format above, with its ID, change tag and priority. It writes the `checkpoint:` block per the format above and validates `quality_check_status` is set before signaling done. Forward-looking notes for downstream chain steps (tech-stack-selection / stack-assessment, longer-term technical roadmap) may live in `shape-notes.md` body under explicitly-named blocks — but they are NOT part of the PRD schema and do not flow into PRD frontmatter or sections.
+- `/sdd-prd` reads `shape-notes.md` from a project subfolder (or a user-supplied notes file), writes `prd.md` as a sibling in that same subfolder, determines `context_type` from frontmatter (or auto-detects from cwd if absent), maps captured content into the correct section list (10 greenfield / 11 brownfield) in order, carries every brownfield FR into `## Scope of Change` with its ID, change tag and priority, and routes any captured gaps verbatim into `## Open Questions`. Frontmatter fields it cannot fill from input become `# TODO: <field-name> — see Open Questions` placeholders, and a matching numbered entry lands in `## Open Questions`. Content that sits outside the PRD schema (forward-looking notes for downstream chain steps) is summarized into the hand-off message — it is NOT copied into PRD.
 
 # Drift detection
 

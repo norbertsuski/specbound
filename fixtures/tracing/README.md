@@ -15,6 +15,7 @@ Small `context/` folders with the result that a tracing check must give for each
 | `incomplete` | Every error except an invalid opt-in and a malformed ID, and an FR without a priority treated as a must-have | `fail` |
 | `malformed-ids` | Requirements in almost the right format are errors, also in a PRD that is otherwise untraced. Lines that only refer to a requirement are not | `fail` |
 | `drifted` | Every warning, and no errors | `pass` |
+| `brownfield-traced` | A PRD for an existing system whose scope items have IDs and change tags is traced: every tag parses, a preserved must-have missing from the roadmap is a gap, and an item without an ID is not read | `fail` |
 | `prd-without-ids` | A PRD without FR IDs, and a PRD outside a project folder, are reported but never fail | `not-checked` |
 | `newer-version` | A newer format version is not checked with version 1 rules | `not-checked` |
 | `bad-opt-in` | An opt-in without a date is the only finding, even with a gap in the folder | `fail` |

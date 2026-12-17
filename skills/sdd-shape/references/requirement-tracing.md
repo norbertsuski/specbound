@@ -86,6 +86,9 @@ none. Only the current PRD is read. Its version is the number in the file name, 
 | US | `### US-NN: ` | Always must-have |
 
 - An FR with a missing or unknown priority counts as must-have.
+- Everything after `- FR-NNN: ` is the requirement's text. A change tag there, such as
+  `[modified]` in a PRD for an existing system, is part of the text and changes nothing
+  (`prd-schema.md`, "Scope of Change").
 - When a file defines an ID more than once, the first definition counts.
 - A line that looks like a definition but doesn't have the exact format defines
   nothing. Report it as `id-malformed`, so that the requirement isn't lost silently:

@@ -14,7 +14,7 @@ const samples = fs
   .sort();
 
 test("there are tracing samples", () => {
-  assert.ok(samples.length >= 21, `found only ${samples.length}`);
+  assert.ok(samples.length >= 22, `found only ${samples.length}`);
 });
 
 for (const name of samples) {
