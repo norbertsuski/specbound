@@ -345,14 +345,20 @@ if [[ -f "$TIS" ]]; then
                 "already has a valid \`own\` or \`none\`, whatever its \`project_slug\`" \
                 "approval of the plan or the hand-off that names no form" \
                 "An \`own\` form never counts as the same IDs" \
-                "When \`project_slug\` names that project, a check accepts the form there," \
+                "Keep the form; never replace it here." \
+                "write \`project_slug\` alone, set to that project" \
+                "set \`project_slug\` to the roadmap's project (recommended), or keep it as it is" \
+                "and its item gives at least one ID" \
+                "also serves a roadmap change whose item gives" \
+                "(a \`none\` on an untraced project excepted)" \
+                "\`change.md\` (recommended), or keep it as it is." \
+                "The rule of \"Only a person's answer writes a form\" holds here too" \
                 "that the PRD defines, or its project" \
-                "unless the form is \`none\` and the project" \
-                "When \`project_slug\` is missing or names another" \
+                "form is \`none\` and the project is untraced, which a check skips" \
                 "\`project-invalid\` for a" \
                 "the roadmap item gives no ID" \
                 "given after the hand-off or next to other questions" \
-                "A reply given while the form question is the only open question refers to it" \
+                "A reply given before the plan is written, while the form question is the only open" \
                 "A reply chooses only when it names a form" \
                 "a sub-agent whose reply goes back to another agent" \
                 "show the difference and ask once: update" \
@@ -388,7 +394,7 @@ for phrase in "Never end your turn on this question" \
               "until the question is answered, now or the next time the change is planned" \
               "ask and wait for the reply" \
               "a sub-agent whose reply goes back to another agent" \
-              "when the item gives no ID and its \`project_slug\` names the project" \
+              "when the item gives no ID, the form is kept" \
               "sent to re-planning"; do
   [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \
@@ -401,7 +407,7 @@ plain_tail=""
 [[ "$plain_handoff" == *"For a change on no roadmap"* ]] && plain_tail="${plain_handoff#*For a change on no roadmap}"
 if [[ -z "$plain_tail" ]]; then
   err "skills/sdd-plan/SKILL.md lost the no-roadmap part of the plain hand-off of Step 5 item 1"
-elif [[ "$plain_tail" == *"<change-id>"* || "$plain_tail" == *"/sdd-"* ]]; then
+elif [[ "$plain_tail" == *"<change-id>"* || "$plain_tail" == *"/sdd-"* || "$plain_handoff" == *"/sdd-plan"* ]]; then
   err "skills/sdd-plan/SKILL.md: the no-roadmap part of the plain hand-off names a Change ID or a command"
 else
   ok "sdd-plan's plain hand-off names no Change ID and no command for a change on no roadmap"

@@ -112,7 +112,7 @@ it. "Re-planning"'s intro names this case too.
 **Intent**: Settle "go with your recommendation" after the hand-off (finding 2).
 
 **Contract**: The non-answers list gains: a reply that names no form and does not refer to the
-requirements question, such as "go with your recommendation", whenever it is given. The
+requirements question, such as "go with your recommendation" after the hand-off (amended by the review, F2: an in-turn reply counts). The
 late-answer paragraph says the reply must name a form or refer to that question.
 
 #### 3. Sub-agent example
@@ -241,6 +241,10 @@ None.
 
 None: changes written by 0.12.1 keep their forms. A roadmap change with `own` whose item lists no
 IDs is no longer asked to replace it.
+
+## Review addenda
+
+- The implementation reviews (`reviews/impl-review.md`) widened Phase 1 item 1 to `skills/sdd-plan/SKILL.md` (Step 2 item 7, Step 4), added the `project_slug` handling and the untraced-`none` exception to the no-ID branch, and narrowed item 2: a reply given in turn, before the plan is written, while the form question is the only open one, counts.
 
 ## References
 

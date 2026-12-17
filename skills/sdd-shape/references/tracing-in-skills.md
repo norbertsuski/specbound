@@ -9,7 +9,9 @@ This file links to those rules rather than defining them.
 - `/sdd-plan` also follows "Backfill and drift" before it plans, to settle the list
   the plan works from, "Changes on no roadmap" once the approach is agreed, and the
   plan sections ("Covers lines", "Coverage table" and "Uncovered requirements") when
-  it writes the plan. It is the only skill that follows "Changes on no roadmap".
+  it writes the plan. It is the only skill that follows "Changes on no roadmap". Its
+  "Re-planning a change that has a form" also serves a roadmap change whose item gives
+  no ID.
 - `/sdd-plan-review` checks a plan against the plan sections.
 - `/sdd-impl-review` reads the person-written records under `## Waivers` in
   `change.md` when it judges the listed requirements, and its attended triage is the
@@ -130,13 +132,16 @@ first one counts, and act on what it holds:
     agreed, follow "Re-planning a change that has a form" in "Changes on no roadmap".
   - A roadmap has the change, and its item gives at least one ID ("Build the list"):
     act as the next case says, for `own` as for `none`.
-  - A roadmap has the change, but its item gives no ID ("Build the list" gives `none`
+  - A roadmap has the change, but its item gives no ID ("Write the fields" gives `none`
     or only `project_slug`): it lists no FR or US that the PRD defines, or its project
-    is untraced. When `project_slug` names that project, a check accepts the form there,
-    so keep it and say nothing now. Once the new approach is agreed, follow
-    "Re-planning a change that has a form", unless the form is `none` and the project
-    is untraced, which a check skips. When `project_slug` is missing or names another
-    project, act as the next case says.
+    is untraced. Keep the form; never replace it here. When the project is traced and
+    `project_slug` is missing, write `project_slug` alone, set to that project, and say
+    so in one line, because a check reports `project-invalid` without it. When the
+    project is traced and `project_slug` names another project, show both and ask once:
+    set `project_slug` to the roadmap's project (recommended), or keep it as it is. On
+    an untraced project, leave `project_slug` as it is. Say nothing more now. Once the
+    new approach is agreed, follow "Re-planning a change that has a form", unless the
+    form is `none` and the project is untraced, which a check skips.
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -270,8 +275,8 @@ this question, given after they saw the proposal. These are not answers:
 - a reply that names no form and does not refer to the requirements question, such as
   "go with your recommendation" given after the hand-off or next to other questions.
 
-A reply given while the form question is the only open question refers to it, so a
-"go with your recommendation" then accepts the proposal.
+A reply given before the plan is written, while the form question is the only open
+question, refers to it, so a "go with your recommendation" then accepts the proposal.
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is
@@ -342,8 +347,8 @@ gets `change-exempt` from a check instead, so its no-answer line ends with
 This applies to an off-roadmap change that "Backfill and drift" kept with `own` or
 `none`, whatever its `project_slug` holds (a `none` whose `project_slug` names an
 untraced project excepted, as that case says), and to a roadmap change it kept because
-the roadmap item gives no ID. Once the new approach is agreed, compare it with the
-form:
+the roadmap item gives no ID (a `none` on an untraced project excepted). Once the new
+approach is agreed, compare it with the form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line

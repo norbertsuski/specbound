@@ -3,7 +3,7 @@ change_id: form-rules-followups
 title: Close the skipped review findings on the requirement-form rules
 status: implemented
 created: 2026-12-16
-updated: 2026-12-16
+updated: 2026-12-17
 archived_at: null
 requirements: own
 ---
