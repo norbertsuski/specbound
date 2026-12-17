@@ -58,6 +58,7 @@ Skills that need to derive state from Progress:
 - **Next pending step** = first `- [ ]` line in document order.
 - **Completion** = `count([x]) / count([ ] + [x])`.
 - **Current phase** = phase containing the first `- [ ]`, or last phase if all done.
+- **State** of a change is decided by its **Automated** steps (a step under no `####` heading counts as Automated), as `../../sdd-run/references/change-state.md` defines; Manual steps are reported, never waited on. Completion above stays the all-steps display figure, and the drift bullets below are what `specbound validate` checks (`progress-drift`).
 - **Drift detection** (e.g. `/sdd-help`'s status consistency check):
   - If `change.md.status = implementing` but Progress has 0 `[x]` → warn (no progress recorded).
   - If `change.md.status = implementing` but all items are `[x]` → warn (status should be `implemented`).

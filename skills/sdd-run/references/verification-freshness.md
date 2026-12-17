@@ -22,7 +22,7 @@ verified_fingerprint: sha256:<hex>
 verified_at: YYYY-MM-DD
 ```
 
-`verified_source` selects exactly one evidence record; readers never choose between an old review file and a newer factory log by precedence or mtime. The selected record's verdict must equal `verified_verdict`.
+`verified_source` selects exactly one evidence record; readers never choose between an old review file and a newer factory log by precedence or mtime. The selected record's verdict must equal `verified_verdict`. A `review:<path>` is relative to the repository root; when no file is there, readers try the same path relative to the change folder, which older writers used (`review:reviews/impl-review.md`). `change-state.md` gives the exact reading of both record kinds and the state a change is in.
 
 ## Implementation fingerprint
 

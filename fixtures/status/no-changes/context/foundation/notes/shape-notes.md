@@ -1,0 +1,5 @@
+---
+project: 'Notes'
+---
+
+# Shape notes
