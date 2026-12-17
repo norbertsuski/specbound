@@ -8,6 +8,7 @@
 - **Verdict**: NEEDS ATTENTION
 - **Findings**: 0 critical, 3 warnings, 5 observations
 - **Earlier passes**: REJECTED at 8e765eb (FR-001); REJECTED at 471a96f (FR-001, FR-004). Fixes landed in 471a96f and ccddf7f.
+- **Later pass**: REJECTED at 216efa9 (FR-001, FR-004). See "Round 4" below; fixes landed in the commit after 216efa9.
 
 ## Verdicts
 
@@ -86,3 +87,37 @@ No findings. A pass means no gaps were found in the documents. It never means th
 
 - **Severity**: OBSERVATION
 - **Decision**: ACCEPTED (phrase guards check presence only; requirement-tracing.md is out of scope)
+
+## Round 4 (at 216efa9): REJECTED, missed must-haves FR-001, FR-004
+
+| ID | Verdict | Gap |
+| --- | --- | --- |
+| FR-001 | PARTIAL | "a `none` whose `project_slug` names no traced project, which a check skips" was false on a traced roadmap with a kept wrong slug (the CLI reports `project-invalid`); the answer of "Find the roadmap item" was never written to `project_slug` |
+| FR-002 | BUILT | |
+| FR-003 | BUILT | |
+| FR-004 | PARTIAL | the slug sub-rules, the in-turn acceptance and "changes nothing" survived deletion |
+
+### R4-F1 — FR-001 — PARTIAL: false skip claim, unwritten project answer
+
+- **Severity**: ❌ CRITICAL
+- **Dimension**: Requirements
+- **Fix**: Split the no-ID branch by project kind, matching the CLI (verified for traced/untraced, own/none, slug missing/right/other/untraced/none existing, and off-roadmap): a traced project needs `project_slug` to name it; write a missing one or the "Find the roadmap item" answer, ask once otherwise. An untraced project keeps its slug; only `own` with a slug naming no project gets `project-invalid`. Skip re-planning only for a `none` on an untraced project whose slug names no traced project. Carry the off-roadmap untraced-`none` exception into "When" and `/sdd-plan` Step 2 item 7.
+- **Decision**: FIXED
+
+### R4-F2 — FR-004 — PARTIAL: unguarded fragments
+
+- **Severity**: ❌ CRITICAL
+- **Dimension**: Requirements
+- **Fix**: Guard each slug sub-rule, the in-turn acceptance, "A reply that does not choose changes" (both files) and the new sentences; every guard break-checked.
+- **Decision**: FIXED
+
+### R4-F3 — A blanket instruction after the hand-off was not clearly a non-answer
+
+- **Severity**: ⚠️ WARNING
+- **Dimension**: Safety & Quality
+- **Fix**: The general-instruction non-answer holds whenever it is given; after the hand-off a reply refers to the question only when it names the requirements, the list or form, `own` or `none`. `/sdd-plan` item 7 uses "don't ask me" instead of "just write the plan" as the go-on example.
+- **Decision**: FIXED
+
+### R4-O — Observations
+
+- Phrase guards check presence, not meaning; the plain check sees only literal IDs; requirement-tracing.md step 5 and the change-gap wording are looser than the CLI (out of scope). **Decision**: ACCEPTED

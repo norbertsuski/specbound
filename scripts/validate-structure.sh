@@ -346,17 +346,26 @@ if [[ -f "$TIS" ]]; then
                 "approval of the plan or the hand-off that names no form" \
                 "An \`own\` form never counts as the same IDs" \
                 "Keep the form; never replace it here." \
-                "write \`project_slug\` alone, set to that project" \
+                "write it alone, set to that project, and say so in one line" \
+                "write the person's answer the same way" \
+                "\`project-invalid\`, for \`own\` as for \`none\`. When \`project_slug\` is missing," \
+                "On an untraced project, leave \`project_slug\` as it is." \
+                "Only an \`own\` whose" \
+                "unless the project is untraced, the form is \`none\`" \
+                "\`project_slug\` names an untraced project excepted)." \
+                "a general instruction, whenever it is given" \
+                "After the hand-off, a reply refers to it only when it names it" \
+                "recommendation\" then accepts the proposal" \
+                "A reply that does not choose changes" \
                 "set \`project_slug\` to the roadmap's project (recommended), or keep it as it is" \
                 "and its item gives at least one ID" \
                 "also serves a roadmap change whose item gives" \
-                "(a \`none\` whose \`project_slug\` names no traced project" \
+                "(on an untraced project, a \`none\` whose \`project_slug\`" \
                 "\`change.md\` (recommended), or keep it as it is." \
                 "The rule of \"Only a person's answer writes a form\" holds here too" \
                 "that the PRD defines, or its project" \
                 "and its \`project_slug\` names no traced project, which a check skips" \
-                "no project at all, show both and ask once, unless \"Find the roadmap item\" already" \
-                "which a check reports as \`project-invalid\`. Otherwise, on an untraced project," \
+                "which a check reports as \`project-invalid\`." \
                 "is still not an answer then" \
                 "a roadmap change gets the one \"Backfill and drift\"" \
                 "\`project-invalid\` for a" \
@@ -399,7 +408,10 @@ for phrase in "Never end your turn on this question" \
               "ask and wait for the reply" \
               "a sub-agent whose reply goes back to another agent" \
               "when the item gives no ID, the form is kept (only \`project_slug\` may be set)" \
-              "a \`none\` whose \`project_slug\` names no traced project excepted" \
+              "on an untraced project, a \`none\` whose \`project_slug\` names no traced project excepted" \
+              "instead (a \`none\` whose \`project_slug\` names an untraced project excepted)" \
+              "(\"use your recommended options\", \"don't ask me\")" \
+              "A reply that does not choose changes nothing." \
               "sent to re-planning"; do
   [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \

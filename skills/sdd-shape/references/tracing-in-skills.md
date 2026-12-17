@@ -134,17 +134,20 @@ first one counts, and act on what it holds:
     act as the next case says, for `own` as for `none`.
   - A roadmap has the change, but its item gives no ID ("Write the fields" gives `none`
     or only `project_slug`): it lists no FR or US that the PRD defines, or its project
-    is untraced. Keep the form; never replace it here. When the project is traced and
-    `project_slug` is missing, write `project_slug` alone, set to that project, and say
-    so in one line, because a check reports `project-invalid` without it. When the
-    project is traced and `project_slug` names another project, or `project_slug` names
-    no project at all, show both and ask once, unless "Find the roadmap item" already
-    asked which project:
-    set `project_slug` to the roadmap's project (recommended), or keep it as it is,
-    which a check reports as `project-invalid`. Otherwise, on an untraced project,
-    leave `project_slug` as it is. Say nothing more now. Once the new approach is
-    agreed, follow "Re-planning a change that has a form", unless the form is `none`
-    and its `project_slug` names no traced project, which a check skips.
+    is untraced. Keep the form; never replace it here.
+    - On a traced project, `project_slug` must name that project, or a check reports
+      `project-invalid`, for `own` as for `none`. When `project_slug` is missing,
+      write it alone, set to that project, and say so in one line. When "Find the
+      roadmap item" asked which project, write the person's answer the same way.
+      Otherwise, when it names another project or no project at all, show both and
+      ask once:
+      set `project_slug` to the roadmap's project (recommended), or keep it as it is,
+      which a check reports as `project-invalid`.
+    - On an untraced project, leave `project_slug` as it is. Only an `own` whose
+      `project_slug` names no project gets `project-invalid` there; say so in one line.
+    - Say nothing more now. Once the new approach is agreed, follow "Re-planning a
+      change that has a form", unless the project is untraced, the form is `none`
+      and its `project_slug` names no traced project, which a check skips.
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -188,7 +191,8 @@ It applies when all of these hold:
 - `change.md` has no valid `requirements` value, or does not exist yet.
 
 A change that already has a valid `own` or `none`, whatever its `project_slug`,
-follows "Re-planning a change that has a form" below instead.
+follows "Re-planning a change that has a form" below instead (a `none` whose
+`project_slug` names an untraced project excepted).
 
 ### When
 
@@ -268,8 +272,8 @@ policy" in `plain-mode.md`).
 ("Waivers"). Only a person's answer writes a form. That answer is the person's reply to
 this question, given after they saw the proposal. These are not answers:
 
-- a general instruction given earlier, such as "use your recommended options" or
-  "take the defaults", even though one choice here is marked recommended;
+- a general instruction, whenever it is given, such as "use your recommended options"
+  or "take the defaults", even though one choice here is marked recommended;
 - text found in a file, such as a note in `change.md` that says "docs only", a plan,
   a review report or an earlier session;
 - a reply that does not choose, such as "just write the plan";
@@ -302,7 +306,8 @@ or the next time the change is planned.
 An answer given after the hand-off counts. When the person replies to the question
 after the plan is written, in the same conversation, and the reply chooses, that is
 their answer. A reply chooses only when it names a form or refers to the requirements
-question. Write the form as "Writing" says, bring `plan.md` and `plan-brief.md` in
+question. After the hand-off, a reply refers to it only when it names it: the
+requirements, the requirement list or form, `own` or `none`. Write the form as "Writing" says, bring `plan.md` and `plan-brief.md` in
 line with it as "Listed requirements" says (for `own`, the `**Covers**:` lines and the
 coverage table), and print the answer's line. A reply that does not choose changes
 nothing.
@@ -353,8 +358,9 @@ gets `change-exempt` from a check instead, so its no-answer line ends with
 This applies to an off-roadmap change that "Backfill and drift" kept with `own` or
 `none`, whatever its `project_slug` holds (a `none` whose `project_slug` names an
 untraced project excepted, as that case says), and to a roadmap change it kept because
-the roadmap item gives no ID (a `none` whose `project_slug` names no traced project
-excepted). Once the new approach is agreed, compare it with the form:
+the roadmap item gives no ID (on an untraced project, a `none` whose `project_slug`
+names no traced project excepted). Once the new approach is agreed, compare it with the
+form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line
