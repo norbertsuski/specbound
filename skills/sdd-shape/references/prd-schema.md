@@ -187,7 +187,7 @@ Each FR is a single line in this exact format:
 
 A note about a requirement that is not its definition (dropped, deferred, out of the MVP) must not start with the ID. A line that starts with the ID and a colon defines that ID, and a list item that starts with the ID in any other way is reported as malformed when the PRD has no definition for it. Put the ID later in the line: `- Not in the MVP: FR-003.` or `- Dropped: FR-009.`
 
-If `/sdd-shape` ran a Socratic round, each FR may carry a `> Socratic:` blockquote underneath capturing the strongest counter-argument and the user's resolution.
+If `/sdd-shape` ran a Socratic round, each FR may carry a `> Socrates:` blockquote underneath capturing the strongest counter-argument and the user's resolution.
 
 ## Non-Functional Requirements
 
@@ -289,7 +289,7 @@ What's being added, modified, removed, or kept. Explicit delta: each item is a f
 - `[removed]` — an existing capability this change takes away; describe the removed capability, so review can check it is gone. Example: `- FR-003: [removed] Customer can no longer pay by cheque. Priority: must-have`
 - `[preserved]` — existing behaviour that must not break. It is the brownfield equivalent of a defensive FR and is must-have by default, because a guardrail is not optional. Example: `- FR-004: [preserved] Customer can see their order history. Priority: must-have`
 
-The change tag always comes right after `FR-NNN: `, never before the ID. A line such as `- [new] FR-001: …` does not define the requirement and is reported as `id-malformed` (see `requirement-tracing.md`). The rule for notes in `## Functional Requirements` applies here too: a note about a requirement must not start with its ID. A `> Socratic:` blockquote may follow an item as it may follow a greenfield FR.
+The change tag always comes right after `FR-NNN: `, never before the ID. A line such as `- [new] FR-001: …` does not define the requirement and is reported as `id-malformed` (see `requirement-tracing.md`). The rule for notes in `## Functional Requirements` applies here too: a note about a requirement must not start with its ID. A `> Socrates:` blockquote may follow an item as it may follow a greenfield FR.
 
 This replaces the greenfield `## Functional Requirements`.
 

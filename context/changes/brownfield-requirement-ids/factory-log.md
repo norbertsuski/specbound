@@ -16,8 +16,15 @@
 |---|---|---|---|---|---|---|
 | P1 Format contract and sample | inline | standard | inherited / medium | done | 0 | 5e36a6d |
 | P2 Skills write and read the format | inline | standard | inherited / medium | done | 0 | 78829f3 |
+| P3 Guards and release | inline | standard | inherited / medium | done | 0 | 88319d1 |
 
 ### Execution profile decisions
 
 - `P1-P3 — profile=standard; tier=standard; model=inherited; effort=medium; context=scoped (inline, advisory); verification=independent; why=bounded doc/contract edits inside one subsystem (PRD format), known patterns, no CLI, schema-migration or security impact`
 - `reviewer — profile=standard; tier=standard; model=inherited; effort=medium; context=broad; verification=independent; why=attended /sdd-impl-review over the whole plan`
+
+- **Reviewer profile**: standard — inherited (attended /sdd-impl-review: three independent sub-agents for drift, safety/patterns and requirements; one fresh sub-agent after triage) — medium — whole-plan review of Markdown contract edits
+- **Verification**: impl-review: APPROVED (first pass APPROVED with 2 warnings, 3 observations; person delegated triage, 4 fixed and 1 accepted; fresh review APPROVED, 1 warning accepted, 1 observation pending)
+- **Human interventions**: plan review skipped (person's choice); branch created on request; manual gates confirmed per phase; 2.5 optional live try skipped (stays pending); review triage delegated to Claude by the person
+- **Project impact**: none
+- **Result**: complete

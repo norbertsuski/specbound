@@ -272,7 +272,7 @@ If shape-notes.md carried a `## Quality cross-check` block (from Step 7 of `/sdd
 - Shape-notes' `## Functional Requirements` maps to `## Scope of Change`, one line per FR, keeping its ID, its priority, its `> Socrates:` blockquote and its `###` grouping. Preserved FRs stay in `## Scope of Change` as `[preserved]` items, not in `## Non-Goals`.
 - Older shape-notes write the change type as a trailing field (`… Priority: must-have. Change: preserved`). Move a trailing `Change: <tag>` to `[<tag>]` right after `FR-NNN: ` and remove it from the end of the line. This is formatting the schema demands, not rewording.
 - An FR with no change type keeps its line without a tag, and `## Open Questions` gets an entry asking for its change type. Never invent the tag.
-- Raw-note scope items without IDs get `FR-NNN` numbers (mechanical formatting). A missing priority goes to `## Open Questions`, as for any FR.
+- Raw-note scope items without IDs get `FR-NNN` numbers (mechanical formatting). A `[preserved]` item with no priority gets `Priority: must-have`, the schema's default for a guardrail; any other FR with no priority goes to `## Open Questions`, as for any FR.
 - `## Current System Overview` maps from shape-notes' `## Current System` section.
 - `## Constraints & Compatibility` maps from shape-notes' `## Constraints & Preserved Behavior` section.
 - Delta-framing convention: sections describe what changes, not the full system. "The auth model adds Google OAuth alongside existing email login" — not "The system supports email login and Google OAuth."

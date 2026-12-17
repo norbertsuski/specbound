@@ -1,7 +1,11 @@
 ---
 change_id: brownfield-requirement-ids
 title: Add requirement IDs to PRDs for existing systems
-status: implementing
+status: impl_reviewed
+verified_source: review:context/changes/brownfield-requirement-ids/reviews/impl-review.md
+verified_verdict: APPROVED
+verified_fingerprint: sha256:92d9b9b0a38ab223287e114f76dcedcd1a7a2519c49c481f70422dc9820f848d
+verified_at: 2026-12-17
 created: 2026-12-17
 updated: 2026-12-17
 archived_at: null

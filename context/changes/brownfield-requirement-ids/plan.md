@@ -355,12 +355,12 @@ names the new IDs. Shape-notes written with the trailing `Change:` field still w
 
 #### Automated
 
-- [x] 3.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh`
-- [x] 3.2 CLI checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline`
-- [x] 3.3 Agent scenarios dry run passes: `npm run eval:agents -- --dry-run`
-- [x] 3.4 Each new guard fails when its phrase is removed (delete it locally, run the validator, restore)
+- [x] 3.1 Repo validators pass: `bash scripts/validate-structure.sh && bash scripts/validate-orchestration-evals.sh` — 88319d1
+- [x] 3.2 CLI checks pass: `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline` — 88319d1
+- [x] 3.3 Agent scenarios dry run passes: `npm run eval:agents -- --dry-run` — 88319d1
+- [x] 3.4 Each new guard fails when its phrase is removed (delete it locally, run the validator, restore) — 88319d1
 
 #### Manual
 
-- [x] 3.5 `plugin.json` and `package.json` both say 0.13.0
-- [x] 3.6 Commit message follows the style `feat(skills): add requirement IDs to brownfield PRDs (v0.13.0)`
+- [x] 3.5 `plugin.json` and `package.json` both say 0.13.0 — 88319d1
+- [x] 3.6 Commit message follows the style `feat(skills): add requirement IDs to brownfield PRDs (v0.13.0)` — 88319d1

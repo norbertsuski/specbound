@@ -664,6 +664,8 @@ brownfield_once() {  # <file> <phrase>
     || err "$1 must hold \"$2\" exactly once (FR-001: brownfield Scope of Change items carry IDs, tags and priorities)"
 }
 BF_FORMAT='- FR-NNN: [new|modified|removed|preserved] [Actor] can [capability]. Priority: must-have | nice-to-have'
+brownfield_once skills/sdd-shape/references/prd-schema.md "$BF_FORMAT"
+brownfield_once skills/sdd-prd/SKILL.md "$BF_FORMAT"
 brownfield_once skills/sdd-shape/references/prd-schema.md "Each Scope of Change item is a single line in this exact format:"
 brownfield_once skills/sdd-shape/references/prd-schema.md 'The change tag always comes right after `FR-NNN: `, never before the ID.'
 brownfield_once skills/sdd-shape/SKILL.md "$BF_FORMAT"
