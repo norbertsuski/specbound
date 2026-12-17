@@ -1,10 +1,14 @@
 ---
 change_id: form-rules-followups
 title: Close the skipped review findings on the requirement-form rules
-status: implemented
+status: impl_reviewed
 created: 2026-12-16
 updated: 2026-12-17
 archived_at: null
+verified_source: review:context/changes/form-rules-followups/reviews/impl-review.md
+verified_verdict: APPROVED
+verified_fingerprint: sha256:f8d44a32aeafe360284f84882d3d75161a8a8fd0e105a024b987c586294ae446
+verified_at: 2026-12-17
 requirements: own
 ---
 

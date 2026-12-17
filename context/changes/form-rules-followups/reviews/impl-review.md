@@ -5,10 +5,11 @@
 - **Plan**: context/changes/form-rules-followups/plan.md
 - **Scope**: Full plan (2 of 2 phases), at ccddf7f plus the uncommitted README row
 - **Date**: 2026-12-17
-- **Verdict**: NEEDS ATTENTION
+- **Verdict**: APPROVED (final pass at ca6e326; earlier passes below)
 - **Findings**: 0 critical, 3 warnings, 5 observations
 - **Earlier passes**: REJECTED at 8e765eb (FR-001); REJECTED at 471a96f (FR-001, FR-004). Fixes landed in 471a96f and ccddf7f.
-- **Later pass**: REJECTED at 216efa9 (FR-001, FR-004). See "Round 4" below; fixes landed in the commit after 216efa9.
+- **Later pass**: REJECTED at 216efa9 (FR-001, FR-004). See "Round 4" below; fixes landed in ca6e326.
+- **Final pass**: APPROVED at ca6e326. See "Final focused review" at the end; it is the verdict the snapshot records.
 
 ## Verdicts
 
@@ -121,3 +122,24 @@ No findings. A pass means no gaps were found in the documents. It never means th
 ### R4-O — Observations
 
 - Phrase guards check presence, not meaning; the plain check sees only literal IDs; requirement-tracing.md step 5 and the change-gap wording are looser than the CLI (out of scope). **Decision**: ACCEPTED
+
+## Final focused review (at ca6e326): APPROVED
+
+Scope: `git diff 216efa9..ca6e326 -- skills scripts`, judged within the full files, plus the README row for the batches `.agent-runs/20261217-113039Z-…` and `…113418Z-…` (both 5 of 5 at ca6e326, clean tree).
+
+| ID | Priority | Verdict | Evidence | Record |
+| --- | --- | --- | --- | --- |
+| FR-001 | must-have | BUILT | code: tracing-in-skills.md "Backfill and drift" no-ID branch (keep the form; slug rules by project kind); sdd-plan Step 1, Step 2 item 7, Step 4; 60-case CLI matrix matches every claim; test: 14b and sdd-plan guards | none |
+| FR-002 | must-have | BUILT | code: non-answers list (general instruction whenever given; "go with your recommendation" after the hand-off), late-answer paragraph (refers only when it names the requirements, list, form, `own` or `none`); sdd-plan Step 5 item 5; test: guards | none |
+| FR-003 | must-have | BUILT | code: no-wait paragraph, sdd-plan Step 2 item 7; test: guards in both files; scenario 10 of 10 at ca6e326 | none |
+| FR-004 | must-have | BUILT | code: validate-structure.sh 14b (48 phrases), sdd-plan loop (11), plain hand-off checks; test: every phrase occurs once, break-checks fail as required | none |
+
+Missed must-haves: none
+
+Document checks (specbound validate): no findings.
+
+Findings: none critical, none warning.
+
+- **O1** sdd-plan Step 2 item 7: the untraced-`none` exception could read as "re-planning follows on an untraced project"; parentheses would help. **Decision**: ACCEPTED
+- **O2** tracing-in-skills.md no-ID branch: "names no project" means a set slug (a missing one is its own case). **Decision**: ACCEPTED
+- **O3** tracing-in-skills.md "Write the fields", untraced row (older text): "a check skips" holds for that row's change only. **Decision**: ACCEPTED
