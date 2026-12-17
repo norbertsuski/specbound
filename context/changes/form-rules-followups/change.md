@@ -1,7 +1,7 @@
 ---
 change_id: form-rules-followups
 title: Close the skipped review findings on the requirement-form rules
-status: implementing
+status: implemented
 created: 2026-12-16
 updated: 2026-12-16
 archived_at: null

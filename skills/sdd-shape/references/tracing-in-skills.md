@@ -130,10 +130,13 @@ first one counts, and act on what it holds:
     agreed, follow "Re-planning a change that has a form" in "Changes on no roadmap".
   - A roadmap has the change, and its item gives at least one ID ("Build the list"):
     act as the next case says, for `own` as for `none`.
-  - A roadmap has the change, but its item gives no ID: it lists no FR or US, or its
-    project is untraced. A check accepts the form there, so keep it and say nothing
-    now. Once the new approach is agreed, follow "Re-planning a change that has a
-    form".
+  - A roadmap has the change, but its item gives no ID ("Build the list" gives `none`
+    or only `project_slug`): it lists no FR or US that the PRD defines, or its project
+    is untraced. When `project_slug` names that project, a check accepts the form there,
+    so keep it and say nothing now. Once the new approach is agreed, follow
+    "Re-planning a change that has a form", unless the form is `none` and the project
+    is untraced, which a check skips. When `project_slug` is missing or names another
+    project, act as the next case says.
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -148,8 +151,9 @@ first one counts, and act on what it holds:
     `requirements_reason` that the new form doesn't have, removes the
     `## Requirements` section when the old form was `own`, and touches no other key.
     When an ID it removes has a record under `## Waivers`, say so, because a check
-    then reports `waiver-unknown`. Keeping it is allowed, and a check will report the
-    difference as `change-gap` or `change-extra`.
+    then reports `waiver-unknown`. Keeping it is allowed, and a check reports the
+    difference: `change-gap` or `change-extra` for the IDs, `project-invalid` for a
+    different project.
 - **Anything else** (an empty list, an entry that is not an FR or US ID, `own` with no
   FR line, `none` without a reason, any other value): say that a check reports it as
   `requirements-missing`. When a roadmap has the change, offer to rewrite it from the
@@ -263,8 +267,11 @@ this question, given after they saw the proposal. These are not answers:
 - a reply that does not choose, such as "just write the plan";
 - approval of the plan or the hand-off that names no form, such as "looks good,
   start building";
-- a reply that names no form and does not refer to the requirements, such as "go
-  with your recommendation", whenever it is given.
+- a reply that names no form and does not refer to the requirements question, such as
+  "go with your recommendation" given after the hand-off or next to other questions.
+
+A reply given while the form question is the only open question refers to it, so a
+"go with your recommendation" then accepts the proposal.
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is

@@ -345,9 +345,14 @@ if [[ -f "$TIS" ]]; then
                 "already has a valid \`own\` or \`none\`, whatever its \`project_slug\`" \
                 "approval of the plan or the hand-off that names no form" \
                 "An \`own\` form never counts as the same IDs" \
-                "A check accepts the form there, so keep it" \
+                "When \`project_slug\` names that project, a check accepts the form there," \
+                "that the PRD defines, or its project" \
+                "unless the form is \`none\` and the project" \
+                "When \`project_slug\` is missing or names another" \
+                "\`project-invalid\` for a" \
                 "the roadmap item gives no ID" \
-                "with your recommendation\", whenever it is given" \
+                "given after the hand-off or next to other questions" \
+                "A reply given while the form question is the only open question refers to it" \
                 "A reply chooses only when it names a form" \
                 "a sub-agent whose reply goes back to another agent" \
                 "show the difference and ask once: update" \
@@ -382,7 +387,9 @@ for phrase in "Never end your turn on this question" \
               "answers the requirement-form question after the hand-off" \
               "until the question is answered, now or the next time the change is planned" \
               "ask and wait for the reply" \
-              "a sub-agent whose reply goes back to another agent"; do
+              "a sub-agent whose reply goes back to another agent" \
+              "when the item gives no ID and its \`project_slug\` names the project" \
+              "sent to re-planning"; do
   [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \
     || err "skills/sdd-plan/SKILL.md must hold \"$phrase\" exactly once (the form question for a change on no roadmap)"
