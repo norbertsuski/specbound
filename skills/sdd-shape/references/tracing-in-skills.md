@@ -27,7 +27,7 @@ Everything here runs only in a folder that has opted in. In any other folder, sk
 this file: write nothing new, ask nothing new and print nothing new.
 
 It asks a question in only six cases: a Change ID is in several roadmaps, an existing
-list differs from the roadmap, an existing value is invalid, a must-have is in no
+list or project differs from the roadmap, an existing value is invalid, a must-have is in no
 phase, a change on no roadmap has no form, or the scope of a change with `own` or
 `none` changed. Ask in the calling skill's voice, in plain words when its audience is
 `plain` (`plain-mode.md`).
@@ -137,11 +137,14 @@ first one counts, and act on what it holds:
     is untraced. Keep the form; never replace it here. When the project is traced and
     `project_slug` is missing, write `project_slug` alone, set to that project, and say
     so in one line, because a check reports `project-invalid` without it. When the
-    project is traced and `project_slug` names another project, show both and ask once:
-    set `project_slug` to the roadmap's project (recommended), or keep it as it is. On
-    an untraced project, leave `project_slug` as it is. Say nothing more now. Once the
-    new approach is agreed, follow "Re-planning a change that has a form", unless the
-    form is `none` and the project is untraced, which a check skips.
+    project is traced and `project_slug` names another project, or `project_slug` names
+    no project at all, show both and ask once, unless "Find the roadmap item" already
+    asked which project:
+    set `project_slug` to the roadmap's project (recommended), or keep it as it is,
+    which a check reports as `project-invalid`. Otherwise, on an untraced project,
+    leave `project_slug` as it is. Say nothing more now. Once the new approach is
+    agreed, follow "Re-planning a change that has a form", unless the form is `none`
+    and its `project_slug` names no traced project, which a check skips.
 - **A list of IDs, or a form that the case above sends here:** work out what "Find
   the roadmap item" and "Build the list" give now.
   - The same project and the same IDs, in any order: say nothing.
@@ -276,7 +279,9 @@ this question, given after they saw the proposal. These are not answers:
   "go with your recommendation" given after the hand-off or next to other questions.
 
 A reply given before the plan is written, while the form question is the only open
-question, refers to it, so a "go with your recommendation" then accepts the proposal.
+question, refers to it when it answers that question, so a "go with your
+recommendation" then accepts the proposal. A general instruction such as "don't ask
+me", or a reply that does not choose, is still not an answer then.
 
 Without an answer, write neither form. That holds when the person leaves it open, when
 their reply does not choose, and when nobody can answer, as in a run that nobody is
@@ -308,7 +313,8 @@ nothing.
 drift" says. An answer given after the hand-off is written when it comes, as the
 paragraph above says. The keys go in the frontmatter where "Write the fields" puts them. An
 invalid `requirements` value is replaced in place, and no key is ever written twice.
-Add no `project_slug`; one that is already there stays as it is.
+Add no `project_slug` here: a roadmap change gets the one "Backfill and drift"
+settled, and one that is already there otherwise stays as it is.
 
 - **`own`:** `requirements: own`, and a `## Requirements` section in the body with the
   FR lines the person confirmed, one per line. The section goes after `## Notes` (at
@@ -347,8 +353,8 @@ gets `change-exempt` from a check instead, so its no-answer line ends with
 This applies to an off-roadmap change that "Backfill and drift" kept with `own` or
 `none`, whatever its `project_slug` holds (a `none` whose `project_slug` names an
 untraced project excepted, as that case says), and to a roadmap change it kept because
-the roadmap item gives no ID (a `none` on an untraced project excepted). Once the new
-approach is agreed, compare it with the form:
+the roadmap item gives no ID (a `none` whose `project_slug` names no traced project
+excepted). Once the new approach is agreed, compare it with the form:
 
 - **The same scope:** say nothing.
 - **The scope adds behaviour that no FR line describes, drops behaviour that a line

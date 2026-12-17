@@ -350,11 +350,15 @@ if [[ -f "$TIS" ]]; then
                 "set \`project_slug\` to the roadmap's project (recommended), or keep it as it is" \
                 "and its item gives at least one ID" \
                 "also serves a roadmap change whose item gives" \
-                "(a \`none\` on an untraced project excepted)" \
+                "(a \`none\` whose \`project_slug\` names no traced project" \
                 "\`change.md\` (recommended), or keep it as it is." \
                 "The rule of \"Only a person's answer writes a form\" holds here too" \
                 "that the PRD defines, or its project" \
-                "form is \`none\` and the project is untraced, which a check skips" \
+                "and its \`project_slug\` names no traced project, which a check skips" \
+                "no project at all, show both and ask once, unless \"Find the roadmap item\" already" \
+                "which a check reports as \`project-invalid\`. Otherwise, on an untraced project," \
+                "is still not an answer then" \
+                "a roadmap change gets the one \"Backfill and drift\"" \
                 "\`project-invalid\` for a" \
                 "the roadmap item gives no ID" \
                 "given after the hand-off or next to other questions" \
@@ -394,7 +398,8 @@ for phrase in "Never end your turn on this question" \
               "until the question is answered, now or the next time the change is planned" \
               "ask and wait for the reply" \
               "a sub-agent whose reply goes back to another agent" \
-              "when the item gives no ID, the form is kept" \
+              "when the item gives no ID, the form is kept (only \`project_slug\` may be set)" \
+              "a \`none\` whose \`project_slug\` names no traced project excepted" \
               "sent to re-planning"; do
   [[ "$(grep -oF -- "$phrase" skills/sdd-plan/SKILL.md | wc -l | tr -d ' ')" == 1 ]] \
     && ok "sdd-plan keeps \"$phrase\" once" \

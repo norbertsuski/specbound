@@ -40,8 +40,8 @@ scenario and release 0.12.2.
   change that has a form", as for an off-roadmap change. The drift question is asked only when the
   roadmap item gives IDs, and its closing claim is true.
 - A reply after the hand-off writes a form only when it names a form or refers to the
-  requirements question; "go with your recommendation" alone is not an answer, whenever it is
-  given.
+  requirements question; "go with your recommendation" alone is not an answer after the hand-off
+  (an in-turn reply to the question counts; see "Review addenda").
 - The no-wait examples are `claude -p` and a sub-agent whose reply goes back to another agent, in
   the contract and in `/sdd-plan`.
 - The validator fails when any rule of this change, the Re-planning question or the whole
