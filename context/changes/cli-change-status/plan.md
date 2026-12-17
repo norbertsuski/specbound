@@ -376,29 +376,29 @@ None: read-only, no file format changes. Folders without tracing and changes wit
 
 #### Automated
 
-- [x] 1.1 Every state, note and reason code in `change-state.md` appears in at least one `fixtures/status/*/expected-status.tsv`
-- [x] 1.2 `bash scripts/validate-structure.sh` passes
-- [x] 1.3 `bash scripts/validate-orchestration-evals.sh` passes
+- [x] 1.1 Every state, note and reason code in `change-state.md` appears in at least one `fixtures/status/*/expected-status.tsv` — 1797a56
+- [x] 1.2 `bash scripts/validate-structure.sh` passes — 1797a56
+- [x] 1.3 `bash scripts/validate-orchestration-evals.sh` passes — 1797a56
 
 #### Manual
 
-- [x] 1.4 Each expected line derived by hand from the contract, with no row matching ambiguously
-- [x] 1.5 States and next commands read correctly against `sdd-run` Step 2 and `project-state.md` §2
+- [x] 1.4 Each expected line derived by hand from the contract, with no row matching ambiguously — 1797a56
+- [x] 1.5 States and next commands read correctly against `sdd-run` Step 2 and `project-state.md` §2 — 1797a56
 
 ### Phase 2: `specbound status` command
 
 #### Automated
 
-- [ ] 2.1 Type checking passes: `npm run typecheck`
-- [ ] 2.2 Tests pass, including the status sample and contract tests: `npm test`
-- [ ] 2.3 Bundle matches source: `npm run check:bundle`
-- [ ] 2.4 Offline guard passes: `npm run check:offline`
-- [ ] 2.5 `status --json` exits 0 in this repo and lists `cli-change-status`
+- [x] 2.1 Type checking passes: `npm run typecheck`
+- [x] 2.2 Tests pass, including the status sample and contract tests: `npm test`
+- [x] 2.3 Bundle matches source: `npm run check:bundle`
+- [x] 2.4 Offline guard passes: `npm run check:offline`
+- [x] 2.5 `status --json` exits 0 in this repo and lists `cli-change-status`
 
 #### Manual
 
-- [ ] 2.6 Text output of `status` in this repo is readable and its next commands make sense
-- [ ] 2.7 `status --change cli-change-status` and `status` on a copied `old-per-app` sample give the expected lines
+- [x] 2.6 Text output of `status` in this repo is readable and its next commands make sense
+- [x] 2.7 `status --change cli-change-status` and `status` on a copied `old-per-app` sample give the expected lines
 
 ### Phase 3: Skills and docs
 

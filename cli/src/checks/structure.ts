@@ -22,6 +22,7 @@ import {
 import { MARKER } from "../roots.ts";
 import { type CheckResult, Findings, type ResolvedRoot, type Severity } from "./result.ts";
 import { currentPrd } from "./tracing.ts";
+import { readPlan } from "../plan.ts";
 
 /** Every structure code with its severity, exactly as the contract's tables list it. */
 export const STRUCTURE_CODES: Readonly<Record<string, string>> = {
@@ -142,7 +143,7 @@ const PRD_SECTIONS: Readonly<Record<string, string[]>> = {
   ],
 };
 
-const STATUSES: ReadonlySet<string> = new Set([
+export const STATUSES: ReadonlySet<string> = new Set([
   "new",
   "preparing",
   "planned",
@@ -154,107 +155,9 @@ const STATUSES: ReadonlySet<string> = new Set([
 ]);
 const CHANGE_ID = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const UTC_TIME = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$/;
-const VERIFIED_SOURCE = /^(?:review:\S.*|factory-log:run-[0-9]+)$/;
-const VERDICTS: ReadonlySet<string> = new Set(["APPROVED", "NEEDS ATTENTION", "REJECTED", "SKIPPED (trivial)", "SKIPPED (declined)"]);
-const FINGERPRINT = /^sha256:[0-9a-fA-F]{64}$/;
-
-const PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
-const PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
-const CHECKBOX = /^\s*[-*+] \[.\]/u;
-const NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
-const STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) \S/;
-
-/** A phase or step number without leading zeros, so `01` and `1` are the same phase. */
-function number(digits: string): string {
-  return digits.replace(/^0+(?=[0-9])/, "");
-}
-
-// --- plan.md ----------------------------------------------------------------------
-
-interface Phase {
-  number: string;
-  name: string;
-  /** The phases its `**Depends on**:` lines name. */
-  dependsOn: string[];
-  hasCheckbox: boolean;
-}
-
-interface Step {
-  done: boolean;
-}
-
-interface Plan {
-  phases: Phase[];
-  /** How many `## Progress` headings the plan has. */
-  progressCount: number;
-  /** The `### Phase N:` headings in Progress, in order. */
-  progressPhases: { number: string; name: string }[];
-  /** Checkbox lines in Progress that are not steps (the number as written, or null), and repeated steps. */
-  malformed: (string | null)[];
-  steps: Step[];
-}
-
-function readPlan(lines: readonly string[]): Plan {
-  const plan: Plan = { phases: [], progressCount: 0, progressPhases: [], malformed: [], steps: [] };
-  let phase: Phase | null = null;
-  let inPhaseHeader = false;
-  let inProgress = false;
-  let progressPhase: string | null = null;
-  const seen = new Set<string>();
-
-  for (const line of lines) {
-    if (line.trimEnd() === "## Progress") {
-      plan.progressCount += 1;
-      inProgress = plan.progressCount === 1;
-      phase = null;
-      inPhaseHeader = false;
-      progressPhase = null;
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      inProgress = false;
-      // Phases count only before the first `## Progress`.
-      const heading = plan.progressCount === 0 ? PHASE_HEADING.exec(line.trimEnd()) : null;
-      phase = heading === null ? null : { number: number(heading[1] ?? ""), name: heading[2] ?? "", dependsOn: [], hasCheckbox: false };
-      if (phase !== null) plan.phases.push(phase);
-      inPhaseHeader = phase !== null;
-      continue;
-    }
-
-    if (inProgress) {
-      if (line.startsWith("### ")) {
-        const heading = PROGRESS_PHASE.exec(line.trimEnd());
-        progressPhase = heading === null ? null : number(heading[1] ?? "");
-        if (heading !== null) plan.progressPhases.push({ number: progressPhase ?? "", name: heading[2] ?? "" });
-        continue;
-      }
-      if (!CHECKBOX.test(line)) continue;
-      const written = NUMBER_AS_WRITTEN.exec(line);
-      const id = written === null ? null : `${written[1] ?? ""}.${written[2] ?? ""}`;
-      const step = STEP.exec(line);
-      if (step === null || progressPhase === null || number(step[2] ?? "") !== progressPhase) {
-        plan.malformed.push(id);
-        continue;
-      }
-      const key = `${number(step[2] ?? "")}.${number(step[3] ?? "")}`;
-      if (seen.has(key)) {
-        plan.malformed.push(id);
-        continue;
-      }
-      seen.add(key);
-      plan.steps.push({ done: step[1] === "x" });
-      continue;
-    }
-
-    if (phase === null) continue;
-    if (line.startsWith("### ")) inPhaseHeader = false;
-    if (inPhaseHeader && line.startsWith("**Depends on**:")) {
-      for (const match of line.matchAll(/Phase ([0-9]+)/g)) phase.dependsOn.push(number(match[1] ?? ""));
-    }
-    if (CHECKBOX.test(line)) phase.hasCheckbox = true;
-  }
-  return plan;
-}
+export const VERIFIED_SOURCE = /^(?:review:\S.*|factory-log:run-[0-9]+)$/;
+export const VERDICTS: ReadonlySet<string> = new Set(["APPROVED", "NEEDS ATTENTION", "REJECTED", "SKIPPED (trivial)", "SKIPPED (declined)"]);
+export const FINGERPRINT = /^sha256:[0-9a-fA-F]{64}$/;
 
 /** Every node on a cycle, including one with an edge to itself (Tarjan's strongly connected components). */
 function onCycles(edges: Map<string, Set<string>>): Set<string> {

@@ -92,3 +92,28 @@ export function sampleToTsv(doc: Record<string, unknown>, check: "tracing" | "st
     .map((finding) => [finding.severity, finding.code, finding.file, finding.id ?? "-"].join("\t"));
   return [`result\t${result}`, ...lines].map((line) => `${line}\n`).join("");
 }
+
+interface SampleChange {
+  path: string;
+  state: string;
+  verification: { result: string; reasons: string[] } | null;
+  notes: string[];
+}
+
+/**
+ * The first root of a `status --json` document in the form of an expected-status.tsv:
+ * one line per change (folder, state, verification, stale reasons, notes), `-` for none.
+ */
+export function statusToTsv(doc: Record<string, unknown>): string {
+  const roots = doc.roots as { error?: { message: string }; changes: SampleChange[] }[];
+  const root = roots[0];
+  if (root === undefined) throw new Error("the document has no root");
+  if (root.error !== undefined) throw new Error(`the root was not read: ${root.error.message}`);
+  const list = (items: string[]): string => (items.length === 0 ? "-" : items.join(","));
+  return root.changes
+    .map((change) =>
+      [change.path, change.state, change.verification?.result ?? "-", list(change.verification?.reasons ?? []), list(change.notes)].join("\t"),
+    )
+    .map((line) => `${line}\n`)
+    .join("");
+}

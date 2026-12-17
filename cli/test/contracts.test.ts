@@ -8,6 +8,7 @@ import * as path from "node:path";
 import { test } from "node:test";
 import { STRUCTURE_CODES } from "../src/checks/structure.ts";
 import { TRACING_CODES } from "../src/checks/tracing.ts";
+import { NOTES, REASONS, STATES } from "../src/state.ts";
 import { REPO } from "./helpers.ts";
 
 const REFERENCES = path.join(REPO, "skills/sdd-shape/references");
@@ -121,4 +122,44 @@ test("tracing: the contract keeps its key sentences", () => {
   const contract = fs.readFileSync(path.join(REFERENCES, "requirement-tracing.md"), "utf8").split(/\s+/).join(" ");
   const missing = KEY_SENTENCES.filter((sentence) => !contract.includes(sentence));
   assert.deepEqual(missing, []);
+});
+
+// --- change state: skills/sdd-run/references/change-state.md ------------------------
+
+const CHANGE_STATE = path.join(REPO, "skills/sdd-run/references/change-state.md");
+
+/** The codes in the first column of the table under a `## ` heading, in document order. */
+function sectionCodes(heading: string): string[] {
+  const text = fs.readFileSync(CHANGE_STATE, "utf8");
+  const start = text.indexOf(`\n## ${heading}\n`);
+  assert.ok(start >= 0, `change-state.md has no ## ${heading}`);
+  const end = text.indexOf("\n## ", start + 1);
+  const body = text.slice(start, end === -1 ? undefined : end);
+  return [...body.matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]!);
+}
+
+const STATE_TABLES: [string, Readonly<Record<string, string>>][] = [
+  ["States", STATES],
+  ["Verification", REASONS],
+  ["Notes", NOTES],
+];
+
+for (const [heading, codes] of STATE_TABLES) {
+  test(`status: the ${heading} table of change-state.md equals the CLI's list, in order`, () => {
+    assert.deepEqual(sectionCodes(heading), Object.keys(codes));
+  });
+}
+
+test("status: every state, reason and note is in at least one expected result", () => {
+  const samples = path.join(REPO, "fixtures", "status");
+  const used = new Set<string>();
+  for (const entry of fs.readdirSync(samples, { withFileTypes: true })) {
+    const expected = path.join(samples, entry.name, "expected-status.tsv");
+    if (!entry.isDirectory() || !fs.existsSync(expected)) continue;
+    for (const line of fs.readFileSync(expected, "utf8").split("\n")) {
+      for (const field of line.split("\t").slice(1)) for (const code of field.split(",")) used.add(code);
+    }
+  }
+  const all = [...Object.keys(STATES), ...Object.keys(REASONS), ...Object.keys(NOTES)];
+  assert.deepEqual(all.filter((code) => !used.has(code)), []);
 });

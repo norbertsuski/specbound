@@ -127,9 +127,9 @@ function searchStart(cwd, dir) {
     folder = parent;
   }
 }
-function readLayout(root, relative5, warnings) {
+function readLayout(root, relative7, warnings) {
   const marker = path.join(root, MARKER);
-  const markerPath = relative5 === "." ? MARKER : `${relative5}/${MARKER}`;
+  const markerPath = relative7 === "." ? MARKER : `${relative7}/${MARKER}`;
   let text = "";
   let problem;
   const info = stat(marker);
@@ -153,12 +153,12 @@ function readLayout(root, relative5, warnings) {
   }
   return layout;
 }
-function readApps(root, relative5, warnings) {
+function readApps(root, relative7, warnings) {
   let entries;
   try {
     entries = fs.readdirSync(root, { withFileTypes: true });
   } catch (error) {
-    warnings.push({ code: "unreadable-folder", path: relative5, message: `cannot list apps (${errorText(error)})` });
+    warnings.push({ code: "unreadable-folder", path: relative7, message: `cannot list apps (${errorText(error)})` });
     return [];
   }
   return entries.filter((entry) => !entry.name.startsWith(".")).filter((entry) => entry.isDirectory() || entry.isSymbolicLink() && isFolder(path.join(root, entry.name))).map((entry) => entry.name).sort(byteOrder);
@@ -182,9 +182,9 @@ function markNearest(roots, searchRoot, cwd) {
   }
   if (best !== void 0 && !tied) best.nearest = true;
 }
-function rootAt(folder, relative5, warnings) {
-  const layout = readLayout(folder, relative5, warnings);
-  return { path: relative5, layout, apps: layout === "legacy" ? readApps(folder, relative5, warnings) : [], nearest: false };
+function rootAt(folder, relative7, warnings) {
+  const layout = readLayout(folder, relative7, warnings);
+  return { path: relative7, layout, apps: layout === "legacy" ? readApps(folder, relative7, warnings) : [], nearest: false };
 }
 function discover(cwd, dir) {
   let realCwd;
@@ -203,16 +203,16 @@ function discover(cwd, dir) {
   }
   const pending = [searchRoot];
   for (let folder = pending.pop(); folder !== void 0; folder = pending.pop()) {
-    const relative5 = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
+    const relative7 = path.relative(searchRoot, folder).split(path.sep).join("/") || ".";
     let entries;
     try {
       entries = fs.readdirSync(folder, { withFileTypes: true });
     } catch (error) {
-      warnings.push({ code: "unreadable-folder", path: relative5, message: `skipped (${errorText(error)})` });
+      warnings.push({ code: "unreadable-folder", path: relative7, message: `skipped (${errorText(error)})` });
       continue;
     }
     for (const entry of entries) {
-      if (entry.name === MARKER && !entry.isDirectory()) roots.push(rootAt(folder, relative5, warnings));
+      if (entry.name === MARKER && !entry.isDirectory()) roots.push(rootAt(folder, relative7, warnings));
       if (entry.isDirectory() && !EXCLUDED_FOLDERS.has(entry.name)) {
         pending.push(path.join(folder, entry.name));
       }
@@ -260,43 +260,8 @@ var rootsCommand = {
   }
 };
 
-// cli/src/commands/validate.ts
-import * as fs3 from "node:fs";
-import * as path4 from "node:path";
-
-// cli/src/checks/result.ts
-function tsvLine(finding) {
-  return `${finding.severity}	${finding.code}	${finding.file}	${finding.id ?? "-"}`;
-}
-var Findings = class {
-  byKey = /* @__PURE__ */ new Map();
-  check;
-  codes;
-  constructor(check, codes) {
-    this.check = check;
-    this.codes = codes;
-  }
-  add(severity, code, file, id, message, line) {
-    const allowed = this.codes[code];
-    if (allowed === void 0 || !allowed.split(" or ").includes(severity)) {
-      throw new Error(`${code} can't have the severity ${severity}`);
-    }
-    const finding = { check: this.check, severity, code, file, id, message };
-    if (line !== void 0) finding.line = line;
-    const key = tsvLine(finding);
-    if (!this.byKey.has(key)) this.byKey.set(key, finding);
-  }
-  hasError() {
-    for (const finding of this.byKey.values()) if (finding.severity === "error") return true;
-    return false;
-  }
-  sorted() {
-    return [...this.byKey.entries()].sort(([a], [b]) => byteOrder(a, b)).map(([, finding]) => finding);
-  }
-};
-
-// cli/src/checks/structure.ts
-import * as path3 from "node:path";
+// cli/src/commands/status.ts
+import * as path6 from "node:path";
 
 // cli/src/read.ts
 import * as fs2 from "node:fs";
@@ -352,9 +317,9 @@ function errorCode(error) {
   const code = error.code;
   return typeof code === "string" ? code : error instanceof Error ? error.message : String(error);
 }
-function partition(text, sep5) {
-  const at = text.indexOf(sep5);
-  return at === -1 ? [text, false, ""] : [text.slice(0, at), true, text.slice(at + sep5.length)];
+function partition(text, sep7) {
+  const at = text.indexOf(sep7);
+  return at === -1 ? [text, false, ""] : [text.slice(0, at), true, text.slice(at + sep7.length)];
 }
 var KEEP_EMPTY = /* @__PURE__ */ new Set(["tracing", "requirements", "archived_at"]);
 var KEY_LINE = /^([A-Za-z_][\p{L}\p{N}_-]*):(?:\s+([^\n]*))?$/u;
@@ -534,8 +499,130 @@ function firstTable(lines) {
   return null;
 }
 
-// cli/src/checks/tracing.ts
+// cli/src/select.ts
+import * as fs3 from "node:fs";
 import * as path2 from "node:path";
+
+// cli/src/checks/result.ts
+function tsvLine(finding) {
+  return `${finding.severity}	${finding.code}	${finding.file}	${finding.id ?? "-"}`;
+}
+var Findings = class {
+  byKey = /* @__PURE__ */ new Map();
+  check;
+  codes;
+  constructor(check, codes) {
+    this.check = check;
+    this.codes = codes;
+  }
+  add(severity, code, file, id, message, line) {
+    const allowed = this.codes[code];
+    if (allowed === void 0 || !allowed.split(" or ").includes(severity)) {
+      throw new Error(`${code} can't have the severity ${severity}`);
+    }
+    const finding = { check: this.check, severity, code, file, id, message };
+    if (line !== void 0) finding.line = line;
+    const key = tsvLine(finding);
+    if (!this.byKey.has(key)) this.byKey.set(key, finding);
+  }
+  hasError() {
+    for (const finding of this.byKey.values()) if (finding.severity === "error") return true;
+    return false;
+  }
+  sorted() {
+    return [...this.byKey.entries()].sort(([a], [b]) => byteOrder(a, b)).map(([, finding]) => finding);
+  }
+};
+
+// cli/src/select.ts
+function realFolder(target) {
+  try {
+    const real = fs3.realpathSync.native(target);
+    return fs3.statSync(real).isDirectory() ? real : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function hasEntry(target) {
+  try {
+    return fs3.lstatSync(target, { throwIfNoEntry: false }) !== void 0;
+  } catch {
+    return false;
+  }
+}
+function shownPath(searchRoot, absolute) {
+  if (!isSameOrInside(absolute, searchRoot)) return absolute;
+  return path2.relative(searchRoot, absolute).split(path2.sep).join("/") || ".";
+}
+function nestedCheckout(searchRoot, root) {
+  const parts = path2.relative(searchRoot, root).split(path2.sep).filter((part) => part !== "");
+  for (let index = 1; index < parts.length; index += 1) {
+    const folder = path2.join(searchRoot, ...parts.slice(0, index));
+    if (hasEntry(path2.join(folder, ".git"))) return folder;
+  }
+  return void 0;
+}
+function changeFolders(root, changeId) {
+  const bases = root.layout === "flat" ? [""] : root.apps.map((app) => `${app}/`);
+  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile(path2.join(root.absolute, folder, "change.md")));
+}
+function isChangeId(value) {
+  return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
+}
+function rootProblem(root, warnings) {
+  const marker = root.path === "." ? MARKER : `${root.path}/${MARKER}`;
+  return warnings.find(
+    (warning) => warning.code === "unreadable-folder" && warning.path === root.path || warning.code === "unreadable-marker" && warning.path === marker
+  );
+}
+function selectRoots(cwd, dir, rootOption, changeId) {
+  let searchRoot;
+  const warnings = [];
+  const candidates = [];
+  if (rootOption !== void 0) {
+    searchRoot = searchStart(cwd, dir);
+    const absolute = rootOption === "" ? void 0 : realFolder(path2.resolve(cwd, rootOption));
+    if (absolute === void 0 || !hasEntry(path2.join(absolute, MARKER))) {
+      throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER} marker`);
+    }
+    candidates.push({ root: rootAt(absolute, shownPath(searchRoot, absolute), warnings), absolute });
+  } else {
+    const discovery = discover(cwd, dir);
+    searchRoot = discovery.searchRoot;
+    warnings.push(...discovery.warnings);
+    for (const root of discovery.roots) {
+      const absolute = path2.join(searchRoot, root.path);
+      const checkout = nestedCheckout(searchRoot, absolute);
+      if (checkout === void 0) {
+        candidates.push({ root, absolute });
+      } else {
+        warnings.push({
+          code: "nested-checkout",
+          path: root.path,
+          message: `skipped: it is inside another git checkout (${shownPath(searchRoot, checkout)}); check it with --root`
+        });
+      }
+    }
+  }
+  let selected = candidates;
+  if (changeId !== null) {
+    selected = isChangeId(changeId) ? candidates.filter(({ root, absolute }) => changeFolders({ absolute, layout: root.layout, apps: root.apps }, changeId).length > 0) : [];
+    if (selected.length === 0) {
+      throw new CliError("change-not-found", `no checked context root has a change '${changeId}' (changes/${changeId}/change.md)`);
+    }
+  }
+  return { searchRoot, warnings, selected };
+}
+
+// cli/src/state.ts
+import * as fs4 from "node:fs";
+import * as path5 from "node:path";
+
+// cli/src/checks/structure.ts
+import * as path4 from "node:path";
+
+// cli/src/checks/tracing.ts
+import * as path3 from "node:path";
 var TRACING_CODES = {
   "opt-in-invalid": "error",
   "id-duplicate": "error",
@@ -613,14 +700,14 @@ function currentPrd(folder, shown) {
   let best = null;
   for (const name of listFolder(folder, shown)) {
     const match = /^prd-v([0-9]+)\.md$/.exec(name);
-    if (match === null || !isFile(path2.join(folder, name))) continue;
+    if (match === null || !isFile(path3.join(folder, name))) continue;
     const version = BigInt(match[1] ?? "0");
     if (best === null || version > best.version || version === best.version && byteOrder(name, best.name) > 0) {
       best = { version, name };
     }
   }
-  if (best !== null) return { file: path2.join(folder, best.name), version: best.version };
-  const prd = path2.join(folder, "prd.md");
+  if (best !== null) return { file: path3.join(folder, best.name), version: best.version };
+  const prd = path3.join(folder, "prd.md");
   return isFile(prd) ? { file: prd, version: 1n } : null;
 }
 function roadmapItems(lines) {
@@ -657,7 +744,7 @@ var Project = class {
   items = [];
   roadmapUnclosedAt = null;
   constructor(folder, prd, shown) {
-    this.slug = path2.basename(folder);
+    this.slug = path3.basename(folder);
     this.prd = prd.file;
     this.version = prd.version;
     const document = splitFrontmatter(readText(prd.file, shown(prd.file)));
@@ -665,7 +752,7 @@ var Project = class {
     this.prdUnclosedAt = bodyLine(document.bodyLine, visible.unclosedAt);
     this.defs = new Definitions(visible.lines, true);
     this.traced = this.defs.hasFr;
-    this.roadmap = path2.join(folder, "roadmap.md");
+    this.roadmap = path3.join(folder, "roadmap.md");
     this.hasRoadmap = isFile(this.roadmap);
     if (this.hasRoadmap) {
       const roadmap = splitFrontmatter(readText(this.roadmap, shown(this.roadmap)));
@@ -694,9 +781,9 @@ var Change = class {
   /** The project the change belongs to; null when that is not settled. */
   project;
   constructor(folder, projects, shown) {
-    this.id = path2.basename(folder);
+    this.id = path3.basename(folder);
     this.folder = folder;
-    this.file = path2.join(folder, "change.md");
+    this.file = path3.join(folder, "change.md");
     const document = splitFrontmatter(readText(this.file, shown(this.file)));
     this.keys = document.keys;
     this.body = document.body;
@@ -744,12 +831,12 @@ var Check = class {
     this.folder = folder;
   }
   /** A path relative to the context root, with `/` separators. */
-  name = (file) => path2.relative(this.folder, file).split(path2.sep).join("/");
+  name = (file) => path3.relative(this.folder, file).split(path3.sep).join("/");
   report(severity, code, file, id, message, line) {
     this.findings.add(severity, code, this.name(file), id, message, line ?? void 0);
   }
   checkRoot(root) {
-    const foundation = path2.join(root, "foundation");
+    const foundation = path3.join(root, "foundation");
     const loose = currentPrd(foundation, this.name(foundation));
     if (loose !== null) {
       this.report("info", "project-untraced", loose.file, null, "This PRD is directly in foundation/, so it belongs to no project and is not traced.");
@@ -757,17 +844,17 @@ var Check = class {
     const projects = /* @__PURE__ */ new Map();
     if (isDir(foundation)) {
       for (const name of listFolder(foundation, this.name(foundation))) {
-        const folder = path2.join(foundation, name);
+        const folder = path3.join(foundation, name);
         const prd = currentPrd(folder, this.name(folder));
         if (prd !== null && name !== "archive") projects.set(name, new Project(folder, prd, this.name));
       }
     }
     const changes = [];
-    const changesFolder = path2.join(root, "changes");
+    const changesFolder = path3.join(root, "changes");
     if (isDir(changesFolder)) {
       for (const name of listFolder(changesFolder, this.name(changesFolder))) {
-        const folder = path2.join(changesFolder, name);
-        if (isFile(path2.join(folder, "change.md"))) changes.push(new Change(folder, projects, this.name));
+        const folder = path3.join(changesFolder, name);
+        if (isFile(path3.join(folder, "change.md"))) changes.push(new Change(folder, projects, this.name));
       }
     }
     for (const project of projects.values()) this.checkProject(project, changes);
@@ -915,7 +1002,7 @@ var Check = class {
       }
     }
     const waived = this.checkWaivers(change, listed);
-    const plan = path2.join(change.folder, "plan.md");
+    const plan = path3.join(change.folder, "plan.md");
     if (!isFile(plan)) {
       if (listed.size > 0) {
         this.report("info", "change-not-planned", file, null, `Change ${change.id} lists requirements but has no plan.md yet.`);
@@ -993,7 +1080,7 @@ function coveredIds(plan, shown) {
 }
 function checkTracing(root) {
   const check = new Check(root.absolute);
-  const marker = path2.join(root.absolute, MARKER);
+  const marker = path3.join(root.absolute, MARKER);
   const keys = parseKeys(readText(marker, MARKER).split("\n"));
   const value = keys.get("tracing") ?? null;
   const since = keys.get("tracing_since") ?? null;
@@ -1011,7 +1098,7 @@ function checkTracing(root) {
   } else {
     version = 1;
     check.since = since;
-    const contextRoots = root.layout === "flat" ? [root.absolute] : root.apps.map((app) => path2.join(root.absolute, app));
+    const contextRoots = root.layout === "flat" ? [root.absolute] : root.apps.map((app) => path3.join(root.absolute, app));
     for (const contextRoot of contextRoots) check.checkRoot(contextRoot);
   }
   const result = check.findings.hasError() ? "fail" : check.anythingChecked ? "pass" : "not-checked";
@@ -1022,6 +1109,80 @@ function checkTracing(root) {
     version,
     since: version === 1 && isDate(since) ? since : null
   };
+}
+
+// cli/src/plan.ts
+var PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
+var PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
+var CHECKBOX = /^\s*[-*+] \[.\]/u;
+var NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
+var STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) (\S.*)$/;
+function number(digits) {
+  return digits.replace(/^0+(?=[0-9])/, "");
+}
+function readPlan(lines) {
+  const plan = { phases: [], progressCount: 0, progressPhases: [], malformed: [], steps: [] };
+  let phase = null;
+  let inPhaseHeader = false;
+  let inProgress = false;
+  let progressPhase = null;
+  let kind = "automated";
+  const seen = /* @__PURE__ */ new Set();
+  for (const line of lines) {
+    if (line.trimEnd() === "## Progress") {
+      plan.progressCount += 1;
+      inProgress = plan.progressCount === 1;
+      phase = null;
+      inPhaseHeader = false;
+      progressPhase = null;
+      kind = "automated";
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      inProgress = false;
+      const heading = plan.progressCount === 0 ? PHASE_HEADING.exec(line.trimEnd()) : null;
+      phase = heading === null ? null : { number: number(heading[1] ?? ""), name: heading[2] ?? "", dependsOn: [], hasCheckbox: false };
+      if (phase !== null) plan.phases.push(phase);
+      inPhaseHeader = phase !== null;
+      continue;
+    }
+    if (inProgress) {
+      if (line.startsWith("### ")) {
+        const heading = PROGRESS_PHASE.exec(line.trimEnd());
+        progressPhase = heading === null ? null : number(heading[1] ?? "");
+        if (heading !== null) plan.progressPhases.push({ number: progressPhase ?? "", name: heading[2] ?? "" });
+        kind = "automated";
+        continue;
+      }
+      if (line.startsWith("#### ")) {
+        kind = line.trimEnd() === "#### Manual" ? "manual" : "automated";
+        continue;
+      }
+      if (!CHECKBOX.test(line)) continue;
+      const written = NUMBER_AS_WRITTEN.exec(line);
+      const id = written === null ? null : `${written[1] ?? ""}.${written[2] ?? ""}`;
+      const step = STEP.exec(line);
+      if (step === null || progressPhase === null || number(step[2] ?? "") !== progressPhase) {
+        plan.malformed.push(id);
+        continue;
+      }
+      const key = `${number(step[2] ?? "")}.${number(step[3] ?? "")}`;
+      if (seen.has(key)) {
+        plan.malformed.push(id);
+        continue;
+      }
+      seen.add(key);
+      plan.steps.push({ phase: progressPhase, id: key, title: (step[4] ?? "").trimEnd(), done: step[1] === "x", kind });
+      continue;
+    }
+    if (phase === null) continue;
+    if (line.startsWith("### ")) inPhaseHeader = false;
+    if (inPhaseHeader && line.startsWith("**Depends on**:")) {
+      for (const match of line.matchAll(/Phase ([0-9]+)/g)) phase.dependsOn.push(number(match[1] ?? ""));
+    }
+    if (CHECKBOX.test(line)) phase.hasCheckbox = true;
+  }
+  return plan;
 }
 
 // cli/src/checks/structure.ts
@@ -1141,71 +1302,6 @@ var UTC_TIME = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5
 var VERIFIED_SOURCE = /^(?:review:\S.*|factory-log:run-[0-9]+)$/;
 var VERDICTS = /* @__PURE__ */ new Set(["APPROVED", "NEEDS ATTENTION", "REJECTED", "SKIPPED (trivial)", "SKIPPED (declined)"]);
 var FINGERPRINT = /^sha256:[0-9a-fA-F]{64}$/;
-var PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
-var PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
-var CHECKBOX = /^\s*[-*+] \[.\]/u;
-var NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
-var STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) \S/;
-function number(digits) {
-  return digits.replace(/^0+(?=[0-9])/, "");
-}
-function readPlan(lines) {
-  const plan = { phases: [], progressCount: 0, progressPhases: [], malformed: [], steps: [] };
-  let phase = null;
-  let inPhaseHeader = false;
-  let inProgress = false;
-  let progressPhase = null;
-  const seen = /* @__PURE__ */ new Set();
-  for (const line of lines) {
-    if (line.trimEnd() === "## Progress") {
-      plan.progressCount += 1;
-      inProgress = plan.progressCount === 1;
-      phase = null;
-      inPhaseHeader = false;
-      progressPhase = null;
-      continue;
-    }
-    if (line.startsWith("## ")) {
-      inProgress = false;
-      const heading = plan.progressCount === 0 ? PHASE_HEADING.exec(line.trimEnd()) : null;
-      phase = heading === null ? null : { number: number(heading[1] ?? ""), name: heading[2] ?? "", dependsOn: [], hasCheckbox: false };
-      if (phase !== null) plan.phases.push(phase);
-      inPhaseHeader = phase !== null;
-      continue;
-    }
-    if (inProgress) {
-      if (line.startsWith("### ")) {
-        const heading = PROGRESS_PHASE.exec(line.trimEnd());
-        progressPhase = heading === null ? null : number(heading[1] ?? "");
-        if (heading !== null) plan.progressPhases.push({ number: progressPhase ?? "", name: heading[2] ?? "" });
-        continue;
-      }
-      if (!CHECKBOX.test(line)) continue;
-      const written = NUMBER_AS_WRITTEN.exec(line);
-      const id = written === null ? null : `${written[1] ?? ""}.${written[2] ?? ""}`;
-      const step = STEP.exec(line);
-      if (step === null || progressPhase === null || number(step[2] ?? "") !== progressPhase) {
-        plan.malformed.push(id);
-        continue;
-      }
-      const key = `${number(step[2] ?? "")}.${number(step[3] ?? "")}`;
-      if (seen.has(key)) {
-        plan.malformed.push(id);
-        continue;
-      }
-      seen.add(key);
-      plan.steps.push({ done: step[1] === "x" });
-      continue;
-    }
-    if (phase === null) continue;
-    if (line.startsWith("### ")) inPhaseHeader = false;
-    if (inPhaseHeader && line.startsWith("**Depends on**:")) {
-      for (const match of line.matchAll(/Phase ([0-9]+)/g)) phase.dependsOn.push(number(match[1] ?? ""));
-    }
-    if (CHECKBOX.test(line)) phase.hasCheckbox = true;
-  }
-  return plan;
-}
 function onCycles(edges) {
   const onCycle = /* @__PURE__ */ new Set();
   const index = /* @__PURE__ */ new Map();
@@ -1247,7 +1343,7 @@ var Check2 = class {
     this.folder = folder;
   }
   /** A path relative to the context root, with `/` separators. */
-  name = (file) => path3.relative(this.folder, file).split(path3.sep).join("/");
+  name = (file) => path4.relative(this.folder, file).split(path4.sep).join("/");
   report(severity, code, file, id, message) {
     this.findings.add(severity, code, this.name(file), id, message);
   }
@@ -1266,22 +1362,22 @@ var Check2 = class {
   }
   /** One app's CONTEXT_ROOT, or the flat root; `app` is the app's folder name, or null. */
   checkContextRoot(contextRoot, app) {
-    const foundation = path3.join(contextRoot, "foundation");
+    const foundation = path4.join(contextRoot, "foundation");
     if (isDir(foundation)) {
       for (const name of listFolder(foundation, this.name(foundation))) {
-        const folder = path3.join(foundation, name);
+        const folder = path4.join(foundation, name);
         if (name === "archive" || !isDir(folder)) continue;
         const prd = currentPrd(folder, this.name(folder));
         if (prd !== null) this.checkPrd(prd.file, prd.version);
-        const roadmap = path3.join(folder, "roadmap.md");
+        const roadmap = path4.join(folder, "roadmap.md");
         if (isFile(roadmap)) this.checkRoadmap(roadmap);
       }
     }
-    const changes = path3.join(contextRoot, "changes");
+    const changes = path4.join(contextRoot, "changes");
     if (!isDir(changes)) return;
     for (const name of listFolder(changes, this.name(changes))) {
-      const folder = path3.join(changes, name);
-      if (isFile(path3.join(folder, "change.md"))) this.checkChange(folder, app);
+      const folder = path4.join(changes, name);
+      if (isFile(path4.join(folder, "change.md"))) this.checkChange(folder, app);
     }
   }
   checkKeys(file, keys, rules) {
@@ -1372,8 +1468,8 @@ var Check2 = class {
     }
   }
   checkChange(folder, app) {
-    const id = path3.basename(folder);
-    const file = path3.join(folder, "change.md");
+    const id = path4.basename(folder);
+    const file = path4.join(folder, "change.md");
     const keys = splitFrontmatter(readText(file, this.name(file))).keys;
     const value = (key) => {
       const found = keys.get(key) ?? null;
@@ -1419,7 +1515,7 @@ var Check2 = class {
     if (status === "impl_reviewed" && !isVerified(keys)) {
       this.report("warning", "verification-incomplete", file, null, "status is impl_reviewed, but the four verified_* fields are not all there in their formats, so the review counts as stale.");
     }
-    const planFile = path3.join(folder, "plan.md");
+    const planFile = path4.join(folder, "plan.md");
     if (isFile(planFile)) this.checkPlan(planFile, status, file);
   }
   checkPlan(file, status, changeFile) {
@@ -1495,59 +1591,345 @@ function isVerified(keys) {
 }
 function checkStructure(root) {
   const check = new Check2(root.absolute);
-  check.checkMarker(path3.join(root.absolute, MARKER));
+  check.checkMarker(path4.join(root.absolute, MARKER));
   if (root.layout === "flat") {
     check.checkContextRoot(root.absolute, null);
   } else {
-    for (const app of root.apps) check.checkContextRoot(path3.join(root.absolute, app), app);
+    for (const app of root.apps) check.checkContextRoot(path4.join(root.absolute, app), app);
   }
   return { result: check.findings.hasError() ? "fail" : "pass", findings: check.findings.sorted(), counts: {} };
 }
 
-// cli/src/commands/validate.ts
-var NOTE = "A pass means no gaps were found in the documents. It never means that the code is built.";
-var CHECKS = ["tracing", "structure"];
-var SEVERITY_ORDER = ["error", "warning", "info"];
-function realFolder(target) {
+// cli/src/state.ts
+var REASONS = {
+  "automated-pending": "an Automated step is pending",
+  "status-not-reviewed": "status is not impl_reviewed",
+  "field-missing": "a verified_* field is missing",
+  "field-invalid": "a verified_* field has an invalid value",
+  "source-missing": "the record verified_source names does not exist",
+  "verdict-mismatch": "the record's verdict differs from verified_verdict"
+};
+var NOTES = {
+  "status-missing": "status is missing or not a change status",
+  "archived-in-changes": "status is archived, but the folder is still in changes/",
+  "status-ahead": "status claims more than the files show",
+  "status-behind": "the files show more than status says"
+};
+var BEFORE_PLAN = /* @__PURE__ */ new Set(["new", "preparing"]);
+var PLANNED = /* @__PURE__ */ new Set(["planned", "plan_reviewed"]);
+var FINISHED = /* @__PURE__ */ new Set(["implemented", "impl_reviewed"]);
+var POSITIVE = /* @__PURE__ */ new Set(["APPROVED", "SKIPPED (trivial)", "SKIPPED (declined)"]);
+var VERDICT_LINE = /^- \*\*Verdict\*\*: (.*)$/;
+var RUN_HEADING = /^## Run ([0-9]+) — /;
+var VERIFICATION_LINE = "- **Verification**:";
+var PENDING_DECISION = "- **Decision**: PENDING";
+function exists(target) {
   try {
-    const real = fs3.realpathSync.native(target);
-    return fs3.statSync(real).isDirectory() ? real : void 0;
-  } catch {
-    return void 0;
-  }
-}
-function hasEntry(target) {
-  try {
-    return fs3.lstatSync(target, { throwIfNoEntry: false }) !== void 0;
+    return fs4.statSync(target, { throwIfNoEntry: false }) !== void 0;
   } catch {
     return false;
   }
 }
-function shownPath(searchRoot, absolute) {
-  if (!isSameOrInside(absolute, searchRoot)) return absolute;
-  return path4.relative(searchRoot, absolute).split(path4.sep).join("/") || ".";
-}
-function nestedCheckout(searchRoot, root) {
-  const parts = path4.relative(searchRoot, root).split(path4.sep).filter((part) => part !== "");
-  for (let index = 1; index < parts.length; index += 1) {
-    const folder = path4.join(searchRoot, ...parts.slice(0, index));
-    if (hasEntry(path4.join(folder, ".git"))) return folder;
+function roadmapLinks(contextRoot, shown) {
+  const links = /* @__PURE__ */ new Map();
+  const foundation = path5.join(contextRoot, "foundation");
+  if (!isDir(foundation)) return links;
+  for (const slug of listFolder(foundation, shown(foundation))) {
+    const roadmap = path5.join(foundation, slug, "roadmap.md");
+    if (slug === "archive" || !isDir(path5.join(foundation, slug)) || !isFile(roadmap)) continue;
+    const lines = visibleLines(splitFrontmatter(readText(roadmap, shown(roadmap))).body).lines;
+    const table = firstTable(section(lines, "## At a glance"));
+    if (table === null || !table.names.includes("ID") || !table.names.includes("Change ID")) continue;
+    const cell = (cells, name) => plainCell(cells[table.names.lastIndexOf(name)] ?? "");
+    for (const cells of table.rows) {
+      const changeId = cell(cells, "Change ID");
+      const id = cell(cells, "ID");
+      if (changeId === "" || id === "") continue;
+      links.set(changeId, [...links.get(changeId) ?? [], { project: slug, id }]);
+    }
   }
-  return void 0;
+  return links;
 }
-function changeFolders(root, changeId) {
-  const bases = root.layout === "flat" ? [""] : root.apps.map((app) => `${app}/`);
-  return bases.map((base) => `${base}changes/${changeId}/`).filter((folder) => isFile(path4.join(root.absolute, folder, "change.md")));
+function reviewRecord(file, shown) {
+  const lines = visibleLines(splitFrontmatter(readText(file, shown)).body).lines;
+  let verdict = null;
+  for (const line of lines) {
+    const match = VERDICT_LINE.exec(line.trimEnd());
+    if (match !== null) {
+      verdict = (match[1] ?? "").trim();
+      break;
+    }
+  }
+  const pendingDecisions = lines.filter((line) => line.trim() === PENDING_DECISION).length;
+  return { kind: "review", verdict: verdict !== null && VERDICTS.has(verdict) ? verdict : null, pendingDecisions };
 }
-function isChangeId(value) {
-  return value !== "" && value !== "." && value !== ".." && !/[/\\\0]/.test(value);
+function factoryVerdict(value) {
+  const rest = value.replace(/^(?:impl-review|reviewer): /, "");
+  for (const verdict of VERDICTS) {
+    if (rest === verdict || rest.startsWith(`${verdict} (`)) return verdict;
+  }
+  return null;
 }
-function rootProblem(root, warnings) {
-  const marker = root.path === "." ? MARKER : `${root.path}/${MARKER}`;
-  return warnings.find(
-    (warning) => warning.code === "unreadable-folder" && warning.path === root.path || warning.code === "unreadable-marker" && warning.path === marker
-  );
+function factoryRecord(file, shown, run2) {
+  const lines = visibleLines(splitFrontmatter(readText(file, shown)).body).lines;
+  let inRun = false;
+  let found = false;
+  for (const line of lines) {
+    if (line.startsWith("## ")) {
+      if (found) break;
+      const heading = RUN_HEADING.exec(line);
+      inRun = heading !== null && BigInt(heading[1] ?? "0") === run2;
+      if (inRun) found = true;
+      continue;
+    }
+    if (inRun && line.startsWith(VERIFICATION_LINE)) {
+      return { kind: "factory-log", verdict: factoryVerdict(line.slice(VERIFICATION_LINE.length).trim()), pendingDecisions: 0 };
+    }
+  }
+  return null;
 }
+function changeState(input) {
+  const shown = (file) => path5.relative(input.root, file).split(path5.sep).join("/");
+  const id = path5.basename(input.folder);
+  const base = {
+    id,
+    path: shown(input.folder),
+    state: "unreadable",
+    reason: null,
+    status: null,
+    progress: null,
+    next_step: null,
+    roadmap_items: input.roadmap.get(id) ?? [],
+    verification: null,
+    notes: [],
+    next: ""
+  };
+  try {
+    return derive(input, base, shown);
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    return { ...base, state: "unreadable", reason: error.message, next: `Fix ${error.file}` };
+  }
+}
+function derive(input, base, shown) {
+  const { folder } = input;
+  const changeFile = path5.join(folder, "change.md");
+  const keys = splitFrontmatter(readText(changeFile, shown(changeFile))).keys;
+  const value = (key) => {
+    const found = keys.get(key) ?? null;
+    return found === null || found.trim() === "" ? null : found;
+  };
+  const status = value("status");
+  const planFile = path5.join(folder, "plan.md");
+  const hasPlan = exists(planFile);
+  let plan = null;
+  if (hasPlan) {
+    const read = readPlan(visibleLines(splitFrontmatter(readText(planFile, shown(planFile))).body).lines);
+    if (read.progressCount === 1 && read.malformed.length === 0 && read.steps.length > 0) plan = read;
+  }
+  const steps = plan?.steps ?? [];
+  const automated = steps.filter((step) => step.kind === "automated");
+  const manual = steps.filter((step) => step.kind === "manual");
+  const firstPendingAutomated = automated.find((step) => !step.done);
+  const firstPendingManual = manual.find((step) => !step.done);
+  const anyDone = steps.some((step) => step.done);
+  const verification = verify(input, value, status, plan === null || firstPendingAutomated !== void 0, shown);
+  let state;
+  let next;
+  const implement = (step) => `/sdd-implement ${base.id} phase ${step.phase}`;
+  if (!hasPlan) {
+    state = "unplanned";
+    next = `/sdd-plan ${base.id}`;
+  } else if (plan === null) {
+    state = "plan-invalid";
+    next = `specbound validate --change ${base.id}`;
+  } else if (firstPendingAutomated !== void 0) {
+    state = anyDone ? "in-progress" : "ready";
+    next = implement(firstPendingAutomated);
+  } else if (verification.current !== null) {
+    state = verification.current ? "verified" : "needs-triage";
+    next = state === "verified" ? `/sdd-mr ${base.id}` : `/sdd-impl-review ${base.id}`;
+  } else if (firstPendingManual !== void 0) {
+    state = "manual-pending";
+    next = implement(firstPendingManual);
+  } else {
+    state = "needs-verification";
+    next = `/sdd-impl-review ${base.id}`;
+  }
+  const notes = [];
+  if (status === null || !STATUSES.has(status)) {
+    notes.push("status-missing");
+  } else if (status === "archived") {
+    notes.push("archived-in-changes");
+  } else {
+    const progressRead = plan !== null;
+    const ahead = !hasPlan && !BEFORE_PLAN.has(status) || progressRead && firstPendingAutomated !== void 0 && FINISHED.has(status);
+    const behind = progressRead && (BEFORE_PLAN.has(status) || anyDone && PLANNED.has(status) || firstPendingAutomated === void 0 && (PLANNED.has(status) || status === "implementing"));
+    if (ahead) notes.push("status-ahead");
+    if (behind) notes.push("status-behind");
+  }
+  const count = (list) => ({ done: list.filter((step) => step.done).length, total: list.length });
+  const nextStep = firstPendingAutomated ?? firstPendingManual;
+  return {
+    ...base,
+    state,
+    status,
+    progress: plan === null ? null : { automated: count(automated), manual: count(manual) },
+    next_step: nextStep === void 0 ? null : `${nextStep.id} ${nextStep.title}`,
+    verification: verification.result,
+    notes,
+    next
+  };
+}
+function verify(input, value, status, automatedPending, shown) {
+  const source = value("verified_source");
+  const verdict = value("verified_verdict");
+  const fingerprint = value("verified_fingerprint");
+  const at = value("verified_at");
+  const result = { result: "absent", verdict, source, fingerprint: "not-checked", reasons: [] };
+  if (source === null && verdict === null && fingerprint === null && at === null) return { result, current: null };
+  const reasons = [];
+  if (automatedPending) reasons.push("automated-pending");
+  if (status !== "impl_reviewed") reasons.push("status-not-reviewed");
+  if (source === null || verdict === null || fingerprint === null || at === null) reasons.push("field-missing");
+  const sourceValid = source !== null && VERIFIED_SOURCE.test(source);
+  const verdictValid = verdict !== null && VERDICTS.has(verdict);
+  if (source !== null && !sourceValid || verdict !== null && !verdictValid || fingerprint !== null && !FINGERPRINT.test(fingerprint) || at !== null && !isDate(at)) {
+    reasons.push("field-invalid");
+  }
+  let record = null;
+  if (sourceValid) {
+    record = selectRecord(input, source, shown);
+    if (record === null) reasons.push("source-missing");
+    else if (verdictValid && record.verdict !== verdict) reasons.push("verdict-mismatch");
+  }
+  result.reasons = reasons;
+  if (reasons.length > 0 || record === null) {
+    result.result = "stale";
+    return { result, current: null };
+  }
+  result.result = "current";
+  const positive = POSITIVE.has(verdict ?? "") || verdict === "NEEDS ATTENTION" && record.kind === "review" && record.pendingDecisions === 0;
+  return { result, current: positive };
+}
+function selectRecord(input, source, shown) {
+  if (source.startsWith("review:")) {
+    const relative7 = source.slice("review:".length).trim();
+    for (const candidate of [path5.resolve(input.repoRoot, relative7), path5.resolve(input.folder, relative7)]) {
+      if (isFile(candidate)) return reviewRecord(candidate, shownPath2(input, candidate, shown));
+    }
+    return null;
+  }
+  const run2 = BigInt(source.slice("factory-log:run-".length));
+  const log = path5.join(input.folder, "factory-log.md");
+  return isFile(log) ? factoryRecord(log, shown(log), run2) : null;
+}
+function shownPath2(input, file, shown) {
+  const relative7 = path5.relative(input.root, file);
+  return relative7.startsWith("..") || path5.isAbsolute(relative7) ? file : shown(file);
+}
+function changesOf(contextRoot, shown) {
+  const changes = path5.join(contextRoot, "changes");
+  if (!isDir(changes)) return [];
+  return listFolder(changes, shown(changes)).map((name) => path5.join(changes, name)).filter((folder) => isFile(path5.join(folder, "change.md"))).sort(byteOrder);
+}
+
+// cli/src/commands/status.ts
+var NOTE = "States are read from the documents. The code's fingerprint is not checked: /sdd-impl-review or /sdd-run rebuild it before they rely on a verified change.";
+function readRoot(root, absolute, repoRoot, changeId, problem) {
+  const report = { path: root.path, layout: root.layout, apps: root.apps, changes: [] };
+  if (problem !== void 0) {
+    report.error = { code: problem.code, message: `${problem.path}: ${problem.message}` };
+    return report;
+  }
+  const shown = (file) => path6.relative(absolute, file).split(path6.sep).join("/");
+  const contextRoots = root.layout === "flat" ? [absolute] : root.apps.map((app) => path6.join(absolute, app));
+  try {
+    for (const contextRoot of contextRoots) {
+      const roadmap = roadmapLinks(contextRoot, shown);
+      for (const folder of changesOf(contextRoot, shown)) {
+        if (changeId !== null && path6.basename(folder) !== changeId) continue;
+        report.changes.push(changeState({ root: absolute, folder, repoRoot, roadmap }));
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof Unreadable)) throw error;
+    report.changes = [];
+    report.error = { code: "unreadable-file", message: error.message };
+  }
+  return report;
+}
+function progressText(change) {
+  return change.progress === null ? "-" : `${change.progress.automated.done}/${change.progress.automated.total}`;
+}
+function rootText(report) {
+  const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}`];
+  if (report.error !== void 0) {
+    lines.push(`  could not read: ${printable(report.error.message)}`);
+    return lines;
+  }
+  if (report.changes.length === 0) {
+    lines.push("  no active changes");
+    return lines;
+  }
+  const name = (change) => printable(change.path.replace(/(^|\/)changes\//, "$1"));
+  const nameWidth = Math.max(...report.changes.map((change) => name(change).length));
+  const stateWidth = Math.max(...report.changes.map((change) => change.state.length));
+  const progressWidth = Math.max(...report.changes.map((change) => progressText(change).length));
+  for (const change of report.changes) {
+    lines.push(`  ${name(change).padEnd(nameWidth)}  ${change.state.padEnd(stateWidth)}  ${progressText(change).padEnd(progressWidth)}  ${printable(change.next)}`);
+    if (change.reason !== null) lines.push(`    ${printable(change.reason)}`);
+    if (change.next_step !== null) lines.push(`    next step: ${printable(change.next_step)}`);
+    if (change.verification?.result === "stale") {
+      lines.push(`    verification: stale (${change.verification.reasons.map((reason) => `${reason}: ${REASONS[reason] ?? ""}`).join("; ")})`);
+    }
+    for (const note of change.notes) lines.push(`    note: ${note}: ${NOTES[note] ?? ""}`);
+  }
+  return lines;
+}
+var statusCommand = {
+  name: "status",
+  summary: "Show the state of each active change and the command to run next (read-only)",
+  usage: [
+    "specbound status [--root <path>] [--change <id>] [--dir <path>] [--json]",
+    "",
+    "Reads every context root that `specbound roots` finds, or only the one --root names.",
+    "A root inside a nested git checkout (such as a worktree) is skipped unless --root names it.",
+    "--change <id> shows only that change.",
+    "States: unreadable, unplanned, plan-invalid, ready, in-progress, needs-triage, verified,",
+    "manual-pending, needs-verification (skills/sdd-run/references/change-state.md).",
+    "The text columns are: change, state, Automated steps done/total, next command.",
+    "Exit codes: 0 it ran, 2 it did not run (a bad --root, an unknown --change, or a root that can't be read)."
+  ],
+  options: { root: { type: "string" }, change: { type: "string" }, dir: { type: "string" } },
+  run({ values, json, cwd }) {
+    const dir = typeof values.dir === "string" ? values.dir : void 0;
+    const rootOption = typeof values.root === "string" ? values.root : void 0;
+    const changeId = typeof values.change === "string" ? values.change : null;
+    const { searchRoot, warnings, selected } = selectRoots(cwd, dir, rootOption, changeId);
+    const reports = selected.map(({ root, absolute }) => readRoot(root, absolute, searchRoot, changeId, rootProblem(root, warnings)));
+    const exit = reports.some((report) => report.error !== void 0) ? EXIT_NOT_RUN : EXIT_OK;
+    if (json) {
+      printJson({ schema_version: SCHEMA_VERSION, command: "status", search_root: searchRoot, change: changeId, roots: reports, warnings, note: NOTE });
+      return exit;
+    }
+    if (reports.length === 0) {
+      printText(`No context roots found under ${printable(searchRoot)}. Run /sdd-init to create one.`);
+    } else {
+      const lines = [];
+      for (const report of reports) lines.push(...rootText(report), "");
+      lines.push(NOTE);
+      printText(lines.join("\n"));
+    }
+    for (const warning of warnings) printWarning(printable(`${warning.path}: ${warning.message}`));
+    return exit;
+  }
+};
+
+// cli/src/commands/validate.ts
+var NOTE2 = "A pass means no gaps were found in the documents. It never means that the code is built.";
+var CHECKS = ["tracing", "structure"];
+var SEVERITY_ORDER = ["error", "warning", "info"];
 function checkRoot(root, absolute, changeId, warnings) {
   const resolved = { absolute, layout: root.layout, apps: root.apps };
   const report = {
@@ -1614,7 +1996,7 @@ function tracingText(report) {
 function structureText(report) {
   return report.structure.result === "error" ? "structure: not run" : `structure: ${report.structure.result}`;
 }
-function rootText(report) {
+function rootText2(report) {
   const lines = [`${printable(report.path)}  ${report.layout}${report.apps.length > 0 ? ` (apps: ${report.apps.map(printable).join(", ")})` : ""}  ${tracingText(report)}  ${structureText(report)}`];
   if (report.error !== void 0) {
     lines.push(`  could not check: ${printable(report.error.message)}`);
@@ -1662,41 +2044,7 @@ var validateCommand = {
     const dir = typeof values.dir === "string" ? values.dir : void 0;
     const rootOption = typeof values.root === "string" ? values.root : void 0;
     const changeId = typeof values.change === "string" ? values.change : null;
-    let searchRoot;
-    const warnings = [];
-    const candidates = [];
-    if (rootOption !== void 0) {
-      searchRoot = searchStart(cwd, dir);
-      const absolute = rootOption === "" ? void 0 : realFolder(path4.resolve(cwd, rootOption));
-      if (absolute === void 0 || !hasEntry(path4.join(absolute, MARKER))) {
-        throw new CliError("bad-root", `--root '${rootOption}' is not a folder with a ${MARKER} marker`);
-      }
-      candidates.push({ root: rootAt(absolute, shownPath(searchRoot, absolute), warnings), absolute });
-    } else {
-      const discovery = discover(cwd, dir);
-      searchRoot = discovery.searchRoot;
-      warnings.push(...discovery.warnings);
-      for (const root of discovery.roots) {
-        const absolute = path4.join(searchRoot, root.path);
-        const checkout = nestedCheckout(searchRoot, absolute);
-        if (checkout === void 0) {
-          candidates.push({ root, absolute });
-        } else {
-          warnings.push({
-            code: "nested-checkout",
-            path: root.path,
-            message: `skipped: it is inside another git checkout (${shownPath(searchRoot, checkout)}); check it with --root`
-          });
-        }
-      }
-    }
-    let selected = candidates;
-    if (changeId !== null) {
-      selected = isChangeId(changeId) ? candidates.filter(({ root, absolute }) => changeFolders({ absolute, layout: root.layout, apps: root.apps }, changeId).length > 0) : [];
-      if (selected.length === 0) {
-        throw new CliError("change-not-found", `no checked context root has a change '${changeId}' (changes/${changeId}/change.md)`);
-      }
-    }
+    const { searchRoot, warnings, selected } = selectRoots(cwd, dir, rootOption, changeId);
     const reports = selected.map(({ root, absolute }) => checkRoot(root, absolute, changeId, warnings));
     const result = overall(reports);
     const exit = result === "error" ? EXIT_NOT_RUN : result === "fail" ? EXIT_PROBLEMS : EXIT_OK;
@@ -1710,7 +2058,7 @@ var validateCommand = {
         result,
         roots: reports,
         warnings,
-        note: NOTE
+        note: NOTE2
       });
       return exit;
     }
@@ -1719,8 +2067,8 @@ var validateCommand = {
     } else {
       const lines = [];
       if (changeId !== null) lines.push(`Findings for change ${printable(changeId)} only.`, "");
-      for (const report of reports) lines.push(...rootText(report), "");
-      lines.push(NOTE);
+      for (const report of reports) lines.push(...rootText2(report), "");
+      lines.push(NOTE2);
       printText(lines.join("\n"));
     }
     for (const warning of warnings) printWarning(printable(`${warning.path}: ${warning.message}`));
@@ -1733,7 +2081,7 @@ var VERSION = true ? "0.13.0" : "0.0.0-source";
 
 // cli/src/main.ts
 var MIN_NODE_MAJOR = 22;
-var COMMANDS = [rootsCommand, validateCommand];
+var COMMANDS = [rootsCommand, statusCommand, validateCommand];
 var GLOBAL_OPTIONS = {
   json: { type: "boolean" },
   help: { type: "boolean", short: "h" },
