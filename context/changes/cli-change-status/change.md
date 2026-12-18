@@ -1,9 +1,9 @@
 ---
 change_id: cli-change-status
 title: Report the state of changes from the CLI
-status: implementing
+status: implemented
 created: 2026-12-17
-updated: 2026-12-17
+updated: 2026-12-18
 archived_at: null
 project_slug: sdd-core
 requirements: [FR-009, FR-015]

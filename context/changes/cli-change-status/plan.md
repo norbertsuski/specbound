@@ -417,13 +417,13 @@ None: read-only, no file format changes. Folders without tracing and changes wit
 
 #### Automated
 
-- [x] 4.1 `bash scripts/validate-orchestration-evals.sh` passes, with every CS case reported ok
-- [x] 4.2 `bash scripts/validate-structure.sh` passes
-- [x] 4.3 `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline` passes
-- [x] 4.4 `npm run eval:agents -- --dry-run` passes and lists `help-reports-change-state`
-- [x] 4.5 `specbound validate --change cli-change-status --json` exits 0
+- [x] 4.1 `bash scripts/validate-orchestration-evals.sh` passes, with every CS case reported ok — a4ad93d
+- [x] 4.2 `bash scripts/validate-structure.sh` passes — a4ad93d
+- [x] 4.3 `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline` passes — a4ad93d
+- [x] 4.4 `npm run eval:agents -- --dry-run` passes and lists `help-reports-change-state` — a4ad93d
+- [x] 4.5 `specbound validate --change cli-change-status --json` exits 0 — a4ad93d
 
 #### Manual
 
-- [x] 4.6 `npm run eval:agents -- help-reports-change-state` passes 3 of 3 (live, on demand)
-- [x] 4.7 `/plugin update` picks up 0.14.0 and `status` runs from the plugin bundle
+- [x] 4.6 `npm run eval:agents -- help-reports-change-state` passes 3 of 3 (live, on demand) — a4ad93d
+- [x] 4.7 `/plugin update` picks up 0.14.0 and `status` runs from the plugin bundle — a4ad93d
