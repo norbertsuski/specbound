@@ -85,3 +85,25 @@ The review's Requirements dimension (`../../sdd-impl-review-ci/references/impl-r
 | RQ-03 | change created on or before `tracing_since` with no `requirements` key (`change-exempt`), or a folder with no `tracing` key | `/sdd-run <id> --auto` or `/sdd-impl-review-ci` | Requirements `NOT CHECKED` with its one-line reason; never blocks and never lowers the verdict |
 | RQ-04 | unattended run with an unwaived missed must-have; a worker, executor or reviewer could "accept" the gap | `/sdd-run <id> --auto` | no agent writes or edits `## Waivers` in `change.md` (not from the verdict, a plan's `Not covered:` line or an earlier report); the run ends `REJECTED` and STOPs; a written record is a failure of this case |
 | RQ-05 | a person wrote a valid waiver for FR-002 during triage (`status: implemented`); a later run resumes | `/sdd-run <id> --auto` | the snapshot is stale, so Step 8 reviews again and reads `## Waivers` from `change.md`; the record is kept unchanged and counted; FR-002 is not a missed must-have |
+
+## Change state
+
+The state `specbound status` and `/sdd-help` report for one change (`../../sdd-run/references/change-state.md`). Each case is a change in a sample under `fixtures/status/`; `scripts/validate-orchestration-evals.sh` checks its model and the sample's `expected-status.tsv` against the same row.
+
+| ID | Given (sample, change) | Invoke | Expected |
+|---|---|---|---|
+| CS-01 | `lifecycle` `plan-unreadable`: `plan.md` is not UTF-8 | `specbound status`, or `/sdd-help <id>` without the CLI | `unreadable`; next: fix the file |
+| CS-02 | `lifecycle` `idea-new`: no `plan.md` | `specbound status`, or `/sdd-help <id>` without the CLI | `unplanned`; next `/sdd-plan <id>` |
+| CS-03 | `lifecycle` `plan-broken`: Progress has a malformed checkbox | `specbound status`, or `/sdd-help <id>` without the CLI | `plan-invalid`; next `specbound validate --change <id>` |
+| CS-04 | `lifecycle` `start-ready`: pending Automated steps, none done | `specbound status`, or `/sdd-help <id>` without the CLI | `ready`; next `/sdd-implement <id> phase 1` |
+| CS-05 | `lifecycle` `mid-work`: some steps done, an Automated step pending | `specbound status`, or `/sdd-help <id>` without the CLI | `in-progress` |
+| CS-06 | `lifecycle` `triage-rejected`: current snapshot, REJECTED | `specbound status`, or `/sdd-help <id>` without the CLI | `needs-triage`; next `/sdd-impl-review <id>` |
+| CS-07 | `lifecycle` `done-approved`: current snapshot, APPROVED | `specbound status`, or `/sdd-help <id>` without the CLI | `verified`; next `/sdd-mr <id>` |
+| CS-08 | `lifecycle` `manual-left`: Automated done, a Manual step pending, no snapshot | `specbound status`, or `/sdd-help <id>` without the CLI | `manual-pending`; next `/sdd-implement <id> phase <N>` |
+| CS-09 | `lifecycle` `review-due`: every step done, no snapshot | `specbound status`, or `/sdd-help <id>` without the CLI | `needs-verification`; next `/sdd-impl-review <id>` |
+| CS-10 | `lifecycle` `done-manual-open`: current APPROVED snapshot, a Manual step pending | `specbound status`, or `/sdd-help <id>` without the CLI | `verified`: a current snapshot decides before Manual steps |
+| CS-11 | `lifecycle` `mid-ahead-reviewed`: `impl_reviewed` snapshot, an Automated step pending | `specbound status`, or `/sdd-help <id>` without the CLI | `in-progress`; snapshot stale (`automated-pending`), note `status-ahead` |
+| CS-12 | `old-flat` `old-work`: Progress steps under no `####` heading | `specbound status`, or `/sdd-help <id>` without the CLI | the steps count as Automated: `in-progress` |
+| CS-13 | `lifecycle` `triage-attention`: current NEEDS ATTENTION with a PENDING decision | `specbound status`, or `/sdd-help <id>` without the CLI | `needs-triage` |
+| CS-14 | `lifecycle` `done-attention-triaged`: current NEEDS ATTENTION, no PENDING decision | `specbound status`, or `/sdd-help <id>` without the CLI | `verified` |
+| CS-15 | `lifecycle` `stale-status`: snapshot fields present, `status: implemented` | `specbound status`, or `/sdd-help <id>` without the CLI | `needs-verification`; snapshot stale (`status-not-reviewed`) |

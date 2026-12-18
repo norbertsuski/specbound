@@ -197,12 +197,13 @@ for case_id in \
   IM-01 IM-02 IM-03 IM-04 IM-05 \
   RP-01 RP-03 RP-04 RP-06 RP-07 RP-08 RP-09 RP-10 RP-11 RP-12 \
   LG-01 \
-  RQ-01 RQ-02 RQ-03 RQ-04 RQ-05
+  RQ-01 RQ-02 RQ-03 RQ-04 RQ-05 \
+  CS-01 CS-02 CS-03 CS-04 CS-05 CS-06 CS-07 CS-08 CS-09 CS-10 CS-11 CS-12 CS-13 CS-14 CS-15
 do
   grep -q "| $case_id |" skills/sdd-project-run/references/eval-cases.md \
     || err "project-state eval catalog missing $case_id"
 done
-ok "project-state eval catalog covers lifecycle, freshness, MR, impact, routing, and the requirement gate"
+ok "project-state eval catalog covers lifecycle, freshness, MR, impact, routing, the requirement gate and change state"
 
 # --- 12. bootstrapper only references registered starters --------------
 # One-way sync: every starter_id keyed under `starters:` in the bootstrapper

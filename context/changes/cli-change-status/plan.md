@@ -404,26 +404,26 @@ None: read-only, no file format changes. Folders without tracing and changes wit
 
 #### Automated
 
-- [x] 3.1 `bash scripts/validate-structure.sh` passes, with the new section's checks reported
-- [x] 3.2 `bash scripts/validate-orchestration-evals.sh` passes
-- [x] 3.3 `npm test` passes
+- [x] 3.1 `bash scripts/validate-structure.sh` passes, with the new section's checks reported — d543b13
+- [x] 3.2 `bash scripts/validate-orchestration-evals.sh` passes — d543b13
+- [x] 3.3 `npm test` passes — d543b13
 
 #### Manual
 
-- [x] 3.4 Re-read the changed skills and contracts end to end: no rule stated twice, links resolve
-- [x] 3.5 `/sdd-help` live reports `cli-change-status` with the CLI's state and next command
+- [x] 3.4 Re-read the changed skills and contracts end to end: no rule stated twice, links resolve — d543b13
+- [x] 3.5 `/sdd-help` live reports `cli-change-status` with the CLI's state and next command — d543b13
 
 ### Phase 4: Parity guards and release
 
 #### Automated
 
-- [ ] 4.1 `bash scripts/validate-orchestration-evals.sh` passes, with every CS case reported ok
-- [ ] 4.2 `bash scripts/validate-structure.sh` passes
-- [ ] 4.3 `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline` passes
-- [ ] 4.4 `npm run eval:agents -- --dry-run` passes and lists `help-reports-change-state`
-- [ ] 4.5 `specbound validate --change cli-change-status --json` exits 0
+- [x] 4.1 `bash scripts/validate-orchestration-evals.sh` passes, with every CS case reported ok
+- [x] 4.2 `bash scripts/validate-structure.sh` passes
+- [x] 4.3 `npm ci && npm run typecheck && npm test && npm run check:bundle && npm run check:offline` passes
+- [x] 4.4 `npm run eval:agents -- --dry-run` passes and lists `help-reports-change-state`
+- [x] 4.5 `specbound validate --change cli-change-status --json` exits 0
 
 #### Manual
 
-- [ ] 4.6 `npm run eval:agents -- help-reports-change-state` passes 3 of 3 (live, on demand)
-- [ ] 4.7 `/plugin update` picks up 0.14.0 and `status` runs from the plugin bundle
+- [x] 4.6 `npm run eval:agents -- help-reports-change-state` passes 3 of 3 (live, on demand)
+- [x] 4.7 `/plugin update` picks up 0.14.0 and `status` runs from the plugin bundle

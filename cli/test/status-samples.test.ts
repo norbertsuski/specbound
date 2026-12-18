@@ -33,3 +33,28 @@ for (const name of samples) {
     }
   });
 }
+
+/** Every file under a folder, relative to it with `/` separators, sorted. */
+function filesUnder(folder: string): string[] {
+  return (fs.readdirSync(folder, { recursive: true, withFileTypes: true }) as fs.Dirent[])
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+    .sort();
+}
+
+test("the help-reports-change-state scenario uses a lifecycle change byte for byte", () => {
+  // The agent scenario must judge the same files the CLI's samples do, so it can't drift.
+  const sample = path.join(SAMPLES, "lifecycle/context");
+  const workspace = path.join(REPO, "fixtures/scenarios/help-reports-change-state/workspace/context");
+  const change = "changes/done-manual-open";
+  const files = filesUnder(path.join(workspace, change));
+  assert.deepEqual(files, filesUnder(path.join(sample, change)));
+  for (const file of [...files.map((name) => `${change}/${name}`), "sdd.yml"]) {
+    assert.deepEqual(fs.readFileSync(path.join(workspace, file)), fs.readFileSync(path.join(sample, file)), file);
+  }
+  // The scenario expects `verified` and /sdd-mr, which is what the sample says.
+  const expected = fs.readFileSync(path.join(SAMPLES, "lifecycle/expected-status.tsv"), "utf8");
+  assert.match(expected, /^changes\/done-manual-open\tverified\t/m);
+  const scenario = fs.readFileSync(path.join(REPO, "fixtures/scenarios/help-reports-change-state/scenario.json"), "utf8");
+  assert.match(scenario, /Next move\\\\W\+\/sdd-mr done-manual-open/);
+});

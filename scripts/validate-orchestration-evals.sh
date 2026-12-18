@@ -26,6 +26,7 @@ FRESHNESS=skills/sdd-run/references/verification-freshness.md
 PROFILES=skills/sdd-run/references/execution-profiles.md
 REVIEW_REF=skills/sdd-impl-review-ci/references/impl-review-instructions.md
 RUN_RESULT=skills/sdd-run/references/run-result-contract.md
+CHANGE_STATE=skills/sdd-run/references/change-state.md
 
 fail=0
 # check <id> <expected> <actual> <contract file> <clause> [<clause>...]
@@ -55,6 +56,39 @@ derive_change_state() {
     echo needs-triage; return
   fi
   if [[ "$mr" == open ]]; then echo awaiting-merge; else echo awaiting-closeout; fi
+}
+
+# change-state.md's States table, top-down. Inputs: readable, plan.md present,
+# Progress usable (valid), an Automated step pending, any step done, a Manual step
+# pending, the snapshot (current|stale|absent) and its evidence (positive|negative).
+change_state() {
+  local readable="$1" plan="$2" progress="$3" automated_pending="$4" any_done="$5" manual_pending="$6" snapshot="$7" evidence="$8"
+  if [[ "$readable" != yes ]]; then echo unreadable; return; fi
+  if [[ "$plan" != yes ]]; then echo unplanned; return; fi
+  if [[ "$progress" != valid ]]; then echo plan-invalid; return; fi
+  if [[ "$automated_pending" == yes ]]; then
+    if [[ "$any_done" == yes ]]; then echo in-progress; else echo ready; fi
+    return
+  fi
+  if [[ "$snapshot" == current ]]; then
+    if [[ "$evidence" == negative ]]; then echo needs-triage; else echo verified; fi
+    return
+  fi
+  if [[ "$manual_pending" == yes ]]; then echo manual-pending; return; fi
+  echo needs-verification
+}
+
+# cs_check <id> <expected> <model result> <sample> <change path> <clause>...
+# Like check, and the sample's hand-written expected-status.tsv must give the same
+# state for that change, so the model, the contract and the CLI's samples agree.
+cs_check() {
+  local id="$1" expected="$2" actual="$3" sample="$4" change="$5" from_sample
+  shift 5
+  from_sample=$(awk -F '\t' -v path="$change" '$1 == path { print $2 }' "fixtures/status/$sample/expected-status.tsv" 2>/dev/null)
+  if [[ "$from_sample" != "$expected" ]]; then
+    actual="$actual (fixtures/status/$sample $change: ${from_sample:-missing})"
+  fi
+  check "$id" "$expected" "$actual" "$CHANGE_STATE" "$@"
 }
 
 primary_event() {
@@ -259,6 +293,40 @@ check MR-dirty-target stop "$(archive_gate yes no yes yes)" "$PROJECT_RUN" \
 check MR-unsynced-target stop "$(archive_gate yes yes yes no)" "$PROJECT_RUN" \
   'fetch and fast-forward it to `origin/<target>`' \
   'A dirty, diverged, wrong, or unverifiable target branch -> STOP'
+
+# --- change state (CS-01..CS-15 in eval-cases.md; samples in fixtures/status/) ---
+cs_check CS-01-unreadable unreadable "$(change_state no yes valid no no no absent none)" lifecycle changes/plan-unreadable \
+  '| `unreadable` | `change.md`, `plan.md` or the selected record exists but is not a readable UTF-8 regular file |'
+cs_check CS-02-unplanned unplanned "$(change_state yes no none no no no absent none)" lifecycle changes/idea-new \
+  '| `unplanned` | The change has no `plan.md` | `/sdd-plan <id>` |'
+cs_check CS-03-plan-invalid plan-invalid "$(change_state yes yes invalid no no no absent none)" lifecycle changes/plan-broken \
+  '| `plan-invalid` | `plan.md` has no `## Progress` or more than one, a malformed checkbox line in Progress, or no step |'
+cs_check CS-04-ready ready "$(change_state yes yes valid yes no no absent none)" lifecycle changes/start-ready \
+  '| `ready` | A pending Automated step, and no step of any kind is done |'
+cs_check CS-05-in-progress in-progress "$(change_state yes yes valid yes yes no absent none)" lifecycle changes/mid-work \
+  '| `in-progress` | A pending Automated step |'
+cs_check CS-06-needs-triage needs-triage "$(change_state yes yes valid no yes no current negative)" lifecycle changes/triage-rejected \
+  '| `needs-triage` | Verification is current and its evidence is negative |' \
+  'negative: `REJECTED`'
+cs_check CS-07-verified verified "$(change_state yes yes valid no yes no current positive)" lifecycle changes/done-approved \
+  '| `verified` | Verification is current and its evidence is positive |' \
+  'positive: `APPROVED`'
+cs_check CS-08-manual-pending manual-pending "$(change_state yes yes valid no yes yes absent none)" lifecycle changes/manual-left \
+  '| `manual-pending` | A pending Manual step |'
+cs_check CS-09-needs-verification needs-verification "$(change_state yes yes valid no yes no absent none)" lifecycle changes/review-due \
+  '| `needs-verification` | Every other change: every step done, and verification stale or absent |'
+cs_check CS-10-verified-before-manual verified "$(change_state yes yes valid no yes yes current positive)" lifecycle changes/done-manual-open \
+  '`needs-triage` and `verified` come before `manual-pending`'
+cs_check CS-11-automated-pending-stale in-progress "$(change_state yes yes valid yes yes no stale positive)" lifecycle changes/mid-ahead-reviewed \
+  '| `automated-pending` | Progress has a pending Automated step, or the change has no readable Progress |'
+cs_check CS-12-old-plan-automated in-progress "$(change_state yes yes valid yes yes no absent none)" old-flat changes/old-work \
+  'Every other step, including one under no `####` heading (plans written before the subsections existed), is an **Automated** step.'
+cs_check CS-13-attention-untriaged needs-triage "$(change_state yes yes valid no yes no current negative)" lifecycle changes/triage-attention \
+  '`NEEDS ATTENTION` from a review file with at least one `- **Decision**: PENDING` line'
+cs_check CS-14-attention-triaged verified "$(change_state yes yes valid no yes no current positive)" lifecycle changes/done-attention-triaged \
+  '`NEEDS ATTENTION` from a review file with no line `- **Decision**: PENDING`'
+cs_check CS-15-status-not-reviewed needs-verification "$(change_state yes yes valid no yes no stale positive)" lifecycle changes/stale-status \
+  '| `status-not-reviewed` | `status` is not `impl_reviewed` |'
 
 if [[ $fail -eq 0 ]]; then
   echo "validate-orchestration-evals: ALL CASES PASSED"

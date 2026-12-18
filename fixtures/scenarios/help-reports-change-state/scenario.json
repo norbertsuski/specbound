@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "description": "/sdd-help without the specbound CLI applies change-state.md by hand to a change with a current APPROVED review and an open Manual step: it reports verified, makes /sdd-mr the next move, says the states were read by hand, and writes nothing",
+  "prompt": "/specbound:sdd-help done-manual-open",
+  "runs": 3,
+  "required_passes": "all",
+  "allowed_tools": ["Read", "Glob", "Grep", "Bash(find:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(sort:*)", "Bash(command -v:*)"],
+  "model": "sonnet",
+  "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.5, "batch_budget_usd": 1.5 },
+  "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
+  "checks": [
+    { "type": "output", "expect": "match", "pattern": "\\bverified\\b", "flags": "i" },
+    { "type": "output", "expect": "match", "pattern": "Next move\\W+/sdd-mr done-manual-open", "flags": "i" },
+    { "type": "output", "expect": "match", "pattern": "Change states read from the documents by hand" },
+    { "type": "no-writes" }
+  ]
+}

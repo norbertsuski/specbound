@@ -1,6 +1,6 @@
 {
   "name": "specbound",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Spec-driven development (SDD) skill family for Claude Code: idea → PRD → roadmap → plan → implement → review, with Agent Factory and Project Factory orchestrators",
   "author": {
     "name": "Norbert Suski"
