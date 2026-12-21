@@ -1,10 +1,10 @@
 ---
 change_id: cli-change-status
 title: Report the state of changes from the CLI
-status: impl_reviewed
+status: archived
 created: 2026-12-17
 updated: 2026-12-21
-archived_at: null
+archived_at: 2026-12-21T10:30:52Z
 verified_source: review:context/changes/cli-change-status/reviews/impl-review.md
 verified_verdict: APPROVED
 verified_fingerprint: sha256:2ed7a9a97182e9f33aaa553d2e4d25b0c24f04ef29e04032a702433982629e48

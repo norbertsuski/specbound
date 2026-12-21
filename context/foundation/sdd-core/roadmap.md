@@ -3,7 +3,7 @@ project: 'SDD Core'
 version: 1
 status: draft
 created: 2026-12-08
-updated: 2026-12-17
+updated: 2026-12-21
 prd_version: 1
 main_goal: quality
 top_blocker: decisions
@@ -41,7 +41,7 @@ S-02 finds gaps in the plan; it does not prove that code was built. S-03 does th
 | S-04 | trace-changes-without-prd | list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way | S-02 | FR-003, FR-010 | done |
 | S-05 | validate-context-in-ci | run the CLI's validation on every pull request in their own repo | S-02 | FR-012 | proposed |
 | S-06 | brownfield-requirement-ids | write a PRD for an existing system whose scope items have requirement IDs and priorities | — | FR-001 | done |
-| S-07 | cli-change-status | get the current state of changes from the CLI | F-01, F-02 | FR-009, FR-015 | proposed |
+| S-07 | cli-change-status | get the current state of changes from the CLI | F-01, F-02 | FR-009, FR-015 | done |
 | S-08 | cli-change-lifecycle | create a change, assign IDs and archive a change with the CLI, which refuses when unsure | S-01, S-07 | FR-011, FR-016 | proposed |
 | S-09 | living-capability-specs | read what the system does now in specs organized by capability, and draft a spec update during planning that ships in the same pull request as the code | S-03, S-08 | FR-007, FR-008 | proposed |
 | S-10 | project-background | have every skill use the project's background by pointing to files the team already keeps | F-01 | FR-013, FR-015 | proposed |
@@ -202,7 +202,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** State rules are prose today. The CLI and skills must give the same answer on the shared sample folders, or agents will act on conflicting states.
-- **Status:** proposed
+- **Status:** done
 
 ### S-08: Create and archive changes with the CLI
 
@@ -266,7 +266,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-04 | trace-changes-without-prd | Support requirements in changes that have no PRD | done | Archived 2026-12-15 → `context/archive/2026-12-15-trace-changes-without-prd/` |
 | S-05 | validate-context-in-ci | Run context validation on users' pull requests | no | Needs S-02 |
 | S-06 | brownfield-requirement-ids | Add requirement IDs to PRDs for existing systems | done | Archived 2026-12-17 → `context/archive/2026-12-17-brownfield-requirement-ids/` |
-| S-07 | cli-change-status | Report the state of changes from the CLI | no | Needs F-01, F-02 |
+| S-07 | cli-change-status | Report the state of changes from the CLI | done | Archived 2026-12-21 → `context/archive/2026-12-17-cli-change-status/` |
 | S-08 | cli-change-lifecycle | Create changes, assign IDs and archive from the CLI | no | Needs S-01, S-07 |
 | S-09 | living-capability-specs | Keep living specs organized by capability | no | Needs S-03, S-08 |
 | S-10 | project-background | Let skills use existing project background files | no | Needs F-01 |
@@ -298,3 +298,4 @@ Copied from the PRD, where none is marked as blocking.
 - **S-03: user can run a review that checks each requirement against code and tests, names any missed must-have, and blocks approval until it is built or a person waives it with a reason** — Archived 2026-12-15 → `context/archive/2026-12-15-block-missed-requirements/`. Lesson: —.
 - **S-04: user can list requirements in a change that has no PRD, or state that it has no behaviour to trace, and have the CLI check it the same way** — Archived 2026-12-15 → `context/archive/2026-12-15-trace-changes-without-prd/`. Lesson: —.
 - **S-06: user can write a PRD for an existing system whose scope items have requirement IDs and priorities** — Archived 2026-12-17 → `context/archive/2026-12-17-brownfield-requirement-ids/`. Lesson: —.
+- **S-07: user can get the current state of changes from the CLI** — Archived 2026-12-21 → `context/archive/2026-12-17-cli-change-status/`. Lesson: —.
