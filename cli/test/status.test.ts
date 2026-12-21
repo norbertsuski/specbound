@@ -230,13 +230,58 @@ test("a plan.md that is a folder makes the change unreadable", () => {
   assert.equal(only(status([], base).doc, "odd").state, "unreadable");
 });
 
-test("an unreadable roadmap stops the root: exit 2", () => {
+test("an unreadable roadmap is a warning: its links are left out, every change keeps its state", () => {
   const base = tree({ ".git/": "", "context/.sdd.yml": FLAT, "context/foundation/app/roadmap.md": "", "context/changes/one/change.md": change("one", "new") });
   fs.writeFileSync(path.join(base, "context/foundation/app/roadmap.md"), Buffer.from([0xff]));
   const { code, doc } = status([], base);
-  assert.equal(code, 2);
-  assert.equal(doc.roots[0]?.error?.code, "unreadable-file");
-  assert.deepEqual(doc.roots[0]?.changes, []);
+  assert.equal(code, 0);
+  assert.equal(doc.roots[0]?.error, undefined);
+  assert.equal(only(doc, "one").state, "unplanned");
+  assert.deepEqual(only(doc, "one").roadmap_items, []);
+  assert.deepEqual(
+    doc.warnings.map((warning) => [warning.code, warning.path]),
+    [["unreadable-file", "context"]],
+  );
+  assert.match(doc.warnings[0]?.message ?? "", /foundation\/app\/roadmap\.md is not UTF-8/);
+});
+
+test("a record outside its base is missing: absolute paths, .. and symlinks", () => {
+  const base = tree({
+    ".git/": "",
+    "outside/impl-review.md": "- **Verdict**: APPROVED\n",
+    "repo/.git/": "",
+    "repo/context/.sdd.yml": FLAT,
+    "repo/context/changes/abs/change.md": change("abs", "impl_reviewed", snapshot("review:ABS", "APPROVED")),
+    "repo/context/changes/abs/plan.md": DONE_PLAN,
+    "repo/context/changes/up/change.md": change("up", "impl_reviewed", snapshot("review:../outside/impl-review.md", "APPROVED")),
+    "repo/context/changes/up/plan.md": DONE_PLAN,
+    "repo/context/changes/link/change.md": change("link", "impl_reviewed", snapshot("review:reviews/impl-review.md", "APPROVED")),
+    "repo/context/changes/link/plan.md": DONE_PLAN,
+    "repo/context/changes/link/reviews/": "",
+    "repo/context/changes/log/change.md": change("log", "impl_reviewed", snapshot("factory-log:run-1", "APPROVED")),
+    "repo/context/changes/log/plan.md": DONE_PLAN,
+  });
+  const outside = path.join(base, "outside/impl-review.md");
+  const abs = path.join(base, "repo/context/changes/abs/change.md");
+  fs.writeFileSync(abs, fs.readFileSync(abs, "utf8").replace("review:ABS", `review:${outside}`));
+  fs.symlinkSync(outside, path.join(base, "repo/context/changes/link/reviews/impl-review.md"));
+  fs.writeFileSync(path.join(base, "outside/factory-log.md"), "## Run 1 — 2026-01-01\n\n- **Verification**: reviewer: APPROVED\n");
+  fs.symlinkSync(path.join(base, "outside/factory-log.md"), path.join(base, "repo/context/changes/log/factory-log.md"));
+  const { code, doc } = status([], path.join(base, "repo"));
+  assert.equal(code, 0);
+  for (const id of ["abs", "up", "link", "log"]) {
+    assert.equal(only(doc, id).state, "needs-verification", id);
+    assert.deepEqual(only(doc, id).verification?.reasons, ["source-missing"], id);
+  }
+});
+
+test("a step title with U+2028 in it is still a step", () => {
+  const plan = DONE_PLAN.replace(/(- \[x\] 1\.1 [^\n]*)/, "$1\u2028more");
+  assert.notEqual(plan, DONE_PLAN);
+  const base = tree({ ".git/": "", "context/.sdd.yml": FLAT, "context/changes/one/change.md": change("one", "implemented"), "context/changes/one/plan.md": plan });
+  assert.equal(only(status([], base).doc, "one").state, "needs-verification");
+  const validate = runJson(["validate", "--change", "one"], base).doc as unknown as { roots: { findings: { code: string }[] }[] };
+  assert.deepEqual(validate.roots[0]?.findings.filter((finding) => finding.code === "step-malformed"), []);
 });
 
 test("a review: path resolves against the repository root first, then the change folder", () => {

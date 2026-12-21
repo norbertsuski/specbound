@@ -296,7 +296,7 @@ check MR-unsynced-target stop "$(archive_gate yes yes yes no)" "$PROJECT_RUN" \
 
 # --- change state (CS-01..CS-15 in eval-cases.md; samples in fixtures/status/) ---
 cs_check CS-01-unreadable unreadable "$(change_state no yes valid no no no absent none)" lifecycle changes/plan-unreadable \
-  '| `unreadable` | `change.md`, `plan.md` or the selected record exists but is not a readable UTF-8 regular file |'
+  '| `unreadable` | `change.md` or `plan.md` exists but is not a readable UTF-8 regular file, or the selected record is a regular file that can'\''t be read or is not UTF-8 |'
 cs_check CS-02-unplanned unplanned "$(change_state yes no none no no no absent none)" lifecycle changes/idea-new \
   '| `unplanned` | The change has no `plan.md` | `/sdd-plan <id>` |'
 cs_check CS-03-plan-invalid plan-invalid "$(change_state yes yes invalid no no no absent none)" lifecycle changes/plan-broken \

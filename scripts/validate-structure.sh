@@ -686,10 +686,11 @@ state_once() {  # <file> <phrase>
     || err "$1 must hold \"$2\" exactly once (FR-009: change states come from $CHANGE_STATE)"
 }
 if [[ -f "$CHANGE_STATE" ]]; then
+  states_ok=1
   for state in unreadable unplanned plan-invalid ready in-progress needs-triage verified manual-pending needs-verification; do
-    grep -qE "^\| \`$state\` \|" "$CHANGE_STATE" || err "$CHANGE_STATE has no States row for \`$state\`"
+    grep -qE "^\| \`$state\` \|" "$CHANGE_STATE" || { err "$CHANGE_STATE has no States row for \`$state\`"; states_ok=0; }
   done
-  ok "$CHANGE_STATE lists every change state"
+  [[ $states_ok == 1 ]] && ok "$CHANGE_STATE lists every change state"
 else
   err "$CHANGE_STATE is missing"
 fi

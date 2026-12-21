@@ -98,16 +98,25 @@ function exists(target: string): boolean {
 /**
  * The roadmap items of one context root (a flat root, or one app), by Change ID: the
  * `ID` and `Change ID` cells of the first table under `## At a glance` of every
- * `foundation/<slug>/roadmap.md`. An unreadable roadmap stops the root (Unreadable).
+ * `foundation/<slug>/roadmap.md`. A roadmap that can't be read gives no links and goes to
+ * `skipped`: the link never changes a state, so it never hides one.
  */
-export function roadmapLinks(contextRoot: string, shown: (file: string) => string): Map<string, RoadmapLink[]> {
+export function roadmapLinks(contextRoot: string, shown: (file: string) => string, skipped: (error: Unreadable) => void): Map<string, RoadmapLink[]> {
   const links = new Map<string, RoadmapLink[]>();
   const foundation = path.join(contextRoot, "foundation");
   if (!isDir(foundation)) return links;
   for (const slug of listFolder(foundation, shown(foundation))) {
     const roadmap = path.join(foundation, slug, "roadmap.md");
     if (slug === "archive" || !isDir(path.join(foundation, slug)) || !isFile(roadmap)) continue;
-    const lines = visibleLines(splitFrontmatter(readText(roadmap, shown(roadmap))).body).lines;
+    let text: string;
+    try {
+      text = readText(roadmap, shown(roadmap));
+    } catch (error) {
+      if (!(error instanceof Unreadable)) throw error;
+      skipped(error);
+      continue;
+    }
+    const lines = visibleLines(splitFrontmatter(text).body).lines;
     const table = firstTable(section(lines, "## At a glance"));
     if (table === null || !table.names.includes("ID") || !table.names.includes("Change ID")) continue;
     // A repeated column name: the last one counts, as in the checks.
@@ -336,17 +345,34 @@ function verify(
   return { result, current: positive };
 }
 
+/**
+ * Whether `file` is a regular file inside `base` once symlinks are resolved. A record
+ * outside its base counts as missing, so `verified_source` can't make status read, or
+ * report on, any other file on the machine.
+ */
+function fileInside(base: string, file: string): boolean {
+  if (!isFile(file)) return false;
+  try {
+    const relative = path.relative(fs.realpathSync(base), fs.realpathSync(file));
+    return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  } catch {
+    return false;
+  }
+}
+
 function selectRecord(input: ChangeInput, source: string, shown: (file: string) => string): SourceRecord | null {
   if (source.startsWith("review:")) {
     const relative = source.slice("review:".length).trim();
-    for (const candidate of [path.resolve(input.repoRoot, relative), path.resolve(input.folder, relative)]) {
-      if (isFile(candidate)) return reviewRecord(candidate, shownPath(input, candidate, shown));
+    if (path.isAbsolute(relative)) return null;
+    for (const base of [input.repoRoot, input.folder]) {
+      const candidate = path.resolve(base, relative);
+      if (fileInside(base, candidate)) return reviewRecord(candidate, shownPath(input, candidate, shown));
     }
     return null;
   }
   const run = BigInt(source.slice("factory-log:run-".length));
   const log = path.join(input.folder, "factory-log.md");
-  return isFile(log) ? factoryRecord(log, shown(log), run) : null;
+  return fileInside(input.folder, log) ? factoryRecord(log, shown(log), run) : null;
 }
 
 /** A record's name in messages: relative to the context root when inside it, else as resolved. */

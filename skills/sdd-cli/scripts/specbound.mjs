@@ -1116,7 +1116,7 @@ var PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
 var PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
 var CHECKBOX = /^\s*[-*+] \[.\]/u;
 var NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
-var STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) (\S.*)$/;
+var STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) (\S[^\n]*)$/;
 function number(digits) {
   return digits.replace(/^0+(?=[0-9])/, "");
 }
@@ -1630,14 +1630,22 @@ function exists(target) {
     return false;
   }
 }
-function roadmapLinks(contextRoot, shown) {
+function roadmapLinks(contextRoot, shown, skipped) {
   const links = /* @__PURE__ */ new Map();
   const foundation = path5.join(contextRoot, "foundation");
   if (!isDir(foundation)) return links;
   for (const slug of listFolder(foundation, shown(foundation))) {
     const roadmap = path5.join(foundation, slug, "roadmap.md");
     if (slug === "archive" || !isDir(path5.join(foundation, slug)) || !isFile(roadmap)) continue;
-    const lines = visibleLines(splitFrontmatter(readText(roadmap, shown(roadmap))).body).lines;
+    let text;
+    try {
+      text = readText(roadmap, shown(roadmap));
+    } catch (error) {
+      if (!(error instanceof Unreadable)) throw error;
+      skipped(error);
+      continue;
+    }
+    const lines = visibleLines(splitFrontmatter(text).body).lines;
     const table = firstTable(section(lines, "## At a glance"));
     if (table === null || !table.names.includes("ID") || !table.names.includes("Change ID")) continue;
     const cell = (cells, name) => plainCell(cells[table.names.lastIndexOf(name)] ?? "");
@@ -1812,17 +1820,28 @@ function verify(input, value, status, automatedPending, shown) {
   const positive = POSITIVE.has(verdict ?? "") || verdict === "NEEDS ATTENTION" && record.kind === "review" && record.pendingDecisions === 0;
   return { result, current: positive };
 }
+function fileInside(base, file) {
+  if (!isFile(file)) return false;
+  try {
+    const relative7 = path5.relative(fs4.realpathSync(base), fs4.realpathSync(file));
+    return relative7 !== "" && relative7 !== ".." && !relative7.startsWith(`..${path5.sep}`) && !path5.isAbsolute(relative7);
+  } catch {
+    return false;
+  }
+}
 function selectRecord(input, source, shown) {
   if (source.startsWith("review:")) {
     const relative7 = source.slice("review:".length).trim();
-    for (const candidate of [path5.resolve(input.repoRoot, relative7), path5.resolve(input.folder, relative7)]) {
-      if (isFile(candidate)) return reviewRecord(candidate, shownPath2(input, candidate, shown));
+    if (path5.isAbsolute(relative7)) return null;
+    for (const base of [input.repoRoot, input.folder]) {
+      const candidate = path5.resolve(base, relative7);
+      if (fileInside(base, candidate)) return reviewRecord(candidate, shownPath2(input, candidate, shown));
     }
     return null;
   }
   const run2 = BigInt(source.slice("factory-log:run-".length));
   const log = path5.join(input.folder, "factory-log.md");
-  return isFile(log) ? factoryRecord(log, shown(log), run2) : null;
+  return fileInside(input.folder, log) ? factoryRecord(log, shown(log), run2) : null;
 }
 function shownPath2(input, file, shown) {
   const relative7 = path5.relative(input.root, file);
@@ -1836,7 +1855,7 @@ function changesOf(contextRoot, shown) {
 
 // cli/src/commands/status.ts
 var NOTE = "States are read from the documents. The code's fingerprint is not checked: /sdd-impl-review or /sdd-run rebuild it before they rely on a verified change.";
-function readRoot(root, absolute, repoRoot, changeId, problem) {
+function readRoot(root, absolute, repoRoot, changeId, problem, warnings) {
   const report = { path: root.path, layout: root.layout, apps: root.apps, changes: [] };
   if (problem !== void 0) {
     report.error = { code: problem.code, message: `${problem.path}: ${problem.message}` };
@@ -1846,7 +1865,9 @@ function readRoot(root, absolute, repoRoot, changeId, problem) {
   const contextRoots = root.layout === "flat" ? [absolute] : root.apps.map((app) => path6.join(absolute, app));
   try {
     for (const contextRoot of contextRoots) {
-      const roadmap = roadmapLinks(contextRoot, shown);
+      const roadmap = roadmapLinks(contextRoot, shown, (error) => {
+        warnings.push({ code: "unreadable-file", path: root.path, message: `${error.message}; its roadmap items are not linked` });
+      });
       for (const folder of changesOf(contextRoot, shown)) {
         if (changeId !== null && path6.basename(folder) !== changeId) continue;
         report.changes.push(changeState({ root: absolute, folder, repoRoot, roadmap }));
@@ -1896,6 +1917,7 @@ var statusCommand = {
     "Reads every context root that `specbound roots` finds, or only the one --root names.",
     "A root inside a nested git checkout (such as a worktree) is skipped unless --root names it.",
     "--change <id> shows only that change.",
+    "A review: path in verified_source resolves against the repository you run from (or --dir), also with --root.",
     "States: unreadable, unplanned, plan-invalid, ready, in-progress, needs-triage, verified,",
     "manual-pending, needs-verification (skills/sdd-run/references/change-state.md).",
     "The text columns are: change, state, Automated steps done/total, next command.",
@@ -1907,7 +1929,7 @@ var statusCommand = {
     const rootOption = typeof values.root === "string" ? values.root : void 0;
     const changeId = typeof values.change === "string" ? values.change : null;
     const { searchRoot, warnings, selected } = selectRoots(cwd, dir, rootOption, changeId);
-    const reports = selected.map(({ root, absolute }) => readRoot(root, absolute, searchRoot, changeId, rootProblem(root, warnings)));
+    const reports = selected.map(({ root, absolute }) => readRoot(root, absolute, searchRoot, changeId, rootProblem(root, warnings), warnings));
     const exit = reports.some((report) => report.error !== void 0) ? EXIT_NOT_RUN : EXIT_OK;
     if (json) {
       printJson({ schema_version: SCHEMA_VERSION, command: "status", search_root: searchRoot, change: changeId, roots: reports, warnings, note: NOTE });

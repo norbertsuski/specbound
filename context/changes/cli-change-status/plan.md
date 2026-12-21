@@ -65,6 +65,8 @@ Contract first, then code that follows it, then prose that points at it, then gu
 
 **Reading the review source.** `verified_source: review:<path>` resolves against the repository root (the search root `status` already computes); when no file is there, against the change folder, for older writers. Both missing is the reason `source-missing`. A `factory-log:run-<K>` source reads only the `## Run <K> — …` section's Verification line; a factory-log `NEEDS ATTENTION` has no decisions to count, so it is negative (`needs-triage`) until a review file is selected.
 
+**Addendum (implementation review, 2026-12-21).** As built, the States table puts `needs-triage` and `verified` before `manual-pending`, not after it as "State sequencing" above says: once every Automated step is done, a current snapshot decides, as in `project-state.md` §2 (whose `awaiting-closeout` ignores Manual rows). This was accepted at check 1.5 and is pinned by CS-10 and the `help-reports-change-state` scenario. `change-state.md` names the one case where `/sdd-run` Step 2 differs (it still presents pending Manual steps before reporting a current snapshot). The reason codes also differ from the list in Phase 1 below: `source-invalid` became part of `field-invalid`, and `automated-pending` was added.
+
 ## Phase 1: Change-state contract and samples
 
 **Covers**: FR-009, FR-015

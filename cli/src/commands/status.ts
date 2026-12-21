@@ -23,7 +23,7 @@ interface RootReport {
   error?: { code: string; message: string };
 }
 
-function readRoot(root: Root, absolute: string, repoRoot: string, changeId: string | null, problem: Warning | undefined): RootReport {
+function readRoot(root: Root, absolute: string, repoRoot: string, changeId: string | null, problem: Warning | undefined, warnings: Warning[]): RootReport {
   const report: RootReport = { path: root.path, layout: root.layout, apps: root.apps, changes: [] };
   if (problem !== undefined) {
     report.error = { code: problem.code, message: `${problem.path}: ${problem.message}` };
@@ -33,7 +33,9 @@ function readRoot(root: Root, absolute: string, repoRoot: string, changeId: stri
   const contextRoots = root.layout === "flat" ? [absolute] : root.apps.map((app) => path.join(absolute, app));
   try {
     for (const contextRoot of contextRoots) {
-      const roadmap = roadmapLinks(contextRoot, shown);
+      const roadmap = roadmapLinks(contextRoot, shown, (error) => {
+        warnings.push({ code: "unreadable-file", path: root.path, message: `${error.message}; its roadmap items are not linked` });
+      });
       for (const folder of changesOf(contextRoot, shown)) {
         if (changeId !== null && path.basename(folder) !== changeId) continue;
         report.changes.push(changeState({ root: absolute, folder, repoRoot, roadmap }));
@@ -87,6 +89,7 @@ export const statusCommand: Command = {
     "Reads every context root that `specbound roots` finds, or only the one --root names.",
     "A root inside a nested git checkout (such as a worktree) is skipped unless --root names it.",
     "--change <id> shows only that change.",
+    "A review: path in verified_source resolves against the repository you run from (or --dir), also with --root.",
     "States: unreadable, unplanned, plan-invalid, ready, in-progress, needs-triage, verified,",
     "manual-pending, needs-verification (skills/sdd-run/references/change-state.md).",
     "The text columns are: change, state, Automated steps done/total, next command.",
@@ -100,7 +103,7 @@ export const statusCommand: Command = {
     const changeId = typeof values.change === "string" ? values.change : null;
 
     const { searchRoot, warnings, selected } = selectRoots(cwd, dir, rootOption, changeId);
-    const reports = selected.map(({ root, absolute }) => readRoot(root, absolute, searchRoot, changeId, rootProblem(root, warnings)));
+    const reports = selected.map(({ root, absolute }) => readRoot(root, absolute, searchRoot, changeId, rootProblem(root, warnings), warnings));
     const exit = reports.some((report) => report.error !== undefined) ? EXIT_NOT_RUN : EXIT_OK;
 
     if (json) {

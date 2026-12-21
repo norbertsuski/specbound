@@ -9,7 +9,7 @@
   "limits": { "max_turns": 30, "timeout_seconds": 300, "max_budget_usd": 0.5, "batch_budget_usd": 1.5 },
   "hidden_files": ["context/sdd.yml", "context/sdd.local.yml"],
   "checks": [
-    { "type": "output", "expect": "match", "pattern": "\\bverified\\b", "flags": "i" },
+    { "type": "output", "expect": "match", "pattern": "done-manual-open\\W+verified\\b", "flags": "i" },
     { "type": "output", "expect": "match", "pattern": "Next move\\W+/sdd-mr done-manual-open", "flags": "i" },
     { "type": "output", "expect": "match", "pattern": "Change states read from the documents by hand" },
     { "type": "no-writes" }

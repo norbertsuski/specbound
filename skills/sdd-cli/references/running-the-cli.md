@@ -109,9 +109,9 @@ Never stop a step that worked before the CLI just because the CLI is missing. Ne
    fi
    ```
 
-3. **Read the result** as step 3 says. Exit 0 means it ran. For each root in `roots`, each entry of `changes` gives the change's `state`, `next` (the command to run next), `next_step`, `progress`, `verification` (with its stale `reasons`) and `notes`. A root with an `error` could not be read: name it and its `error.message`, and report the other roots.
+3. **Read the result** as step 3 says. Exit 0 means it ran for every root; exit 2 with a `roots` list means it ran, but at least one root has an `error`. For each root in `roots`, each entry of `changes` gives the change's `state`, `next` (the command to run next), `next_step`, `progress`, `verification` (with its stale `reasons`) and `notes`. A root with an `error` could not be read: name it and its `error.message`, report the other roots as the CLI gives them, and apply `change-state.md` by hand only to the failed root's changes.
 4. **Report what it says.** Name each change's state and its `next` command as the CLI gives them; never derive a different state for a change the CLI reported. Mention stale reasons and notes when they explain the next command (for example a `status-behind` note). Keep the meaning of the document's `note`: `verified` comes from the documents, and the code's fingerprint was not checked.
-5. **When it did not run** (no CLI, an older one, or exit 2 for a reason other than `change-not-found`), apply `change-state.md` to the change folders by hand, and print this sentence word for word, with `<reason>` from step 4's list:
+5. **When it did not run** (no CLI, an older one, or exit 2 with no `roots` list for a reason other than `change-not-found`), apply `change-state.md` to the change folders by hand, and print this sentence word for word, with `<reason>` from step 4's list:
 
    > Change states read from the documents by hand (the specbound CLI is not available: <reason>).
 

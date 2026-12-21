@@ -15,7 +15,7 @@ The rules work in every context root, whether or not it opted in to requirement 
 - `change.md`: the frontmatter keys `status`, `verified_source`, `verified_verdict`, `verified_fingerprint` and `verified_at`.
 - `plan.md` in the change folder: its `## Progress` section, as `../../sdd-plan/references/progress-format.md` defines it.
 - The evidence record that `verified_source` selects (see "Verification").
-- For the roadmap item link only: the `## At a glance` table of every `foundation/<slug>/roadmap.md` in the same context root, never `foundation/archive/`. An item belongs to the change when its `Change ID` cell equals the change ID, read with the rules of "Roadmap" in `../../sdd-shape/references/requirement-tracing.md`. The link is a fact for the reader; it never changes the state.
+- For the roadmap item link only: the `## At a glance` table of every `foundation/<slug>/roadmap.md` in the same context root, never `foundation/archive/`. An item belongs to the change when its `Change ID` cell equals the change ID, read with the rules of "Roadmap" in `../../sdd-shape/references/requirement-tracing.md`. The link is a fact for the reader; it never changes the state. A roadmap that can't be read gives no links (`specbound status` names it in a warning) and hides no change.
 
 Every file is read with the rules of "Reading files" in `../../sdd-shape/references/requirement-tracing.md`: UTF-8 with or without a byte order mark, fenced code blocks and HTML comments ignored, quotes and ` #` comments stripped from values, the first occurrence of a key counts, and an empty value or `null` counts as a missing key.
 
@@ -52,8 +52,9 @@ This is `verification-freshness.md`'s snapshot check, done without git. The resu
 
 **Selecting the record.** `verified_source` names exactly one record; no other review file or run is ever read in its place.
 
-- `review:<path>`: the file at `<path>` relative to the repository root (for `specbound`, the folder it searches from: the nearest folder above with `.git`, or `--dir`). When no regular file is there, the same path relative to the change folder, which older writers used (`review:reviews/impl-review.md`). Its verdict is the value of the first line `- **Verdict**: <verdict>`.
+- `review:<path>`: the file at `<path>` relative to the repository root (for `specbound`, the folder it searches from: the nearest folder above with `.git`, or `--dir`, also when `--root` names a root elsewhere). When no regular file is there, the same path relative to the change folder, which older writers used (`review:reviews/impl-review.md`). Its verdict is the value of the first line `- **Verdict**: <verdict>`.
 - `factory-log:run-<K>`: the first section `## Run <K> — <date>` of the change's `factory-log.md`, with `<K>` compared as a number. Its verdict is read from the section's first `- **Verification**:` line: after an `impl-review: ` or `reviewer: ` prefix, the value starts with one of the five verdicts and ends there or continues with ` (`. The section must have that line, or the record does not exist.
+- A record exists only as a regular file inside the folder its path is read against (the repository root, or the change folder), once symlinks are resolved. An absolute `<path>`, a path that leaves that folder (`..`, or a symlink pointing out), or a folder or other non-regular file in its place counts as no record (`source-missing`), so a `verified_source` never makes a reader open a file elsewhere on the machine.
 
 **Evidence.** A current snapshot is **positive** or **negative**, as `project-state.md` §2 grades it:
 
@@ -66,7 +67,7 @@ Evaluated top-down; the first matching row is the state. `<id>` is the change ID
 
 | State | Rule | Next |
 | --- | --- | --- |
-| `unreadable` | `change.md`, `plan.md` or the selected record exists but is not a readable UTF-8 regular file | Fix the file the reason names |
+| `unreadable` | `change.md` or `plan.md` exists but is not a readable UTF-8 regular file, or the selected record is a regular file that can't be read or is not UTF-8 | Fix the file the reason names |
 | `unplanned` | The change has no `plan.md` | `/sdd-plan <id>` |
 | `plan-invalid` | `plan.md` has no `## Progress` or more than one, a malformed checkbox line in Progress, or no step | `specbound validate --change <id>` |
 | `ready` | A pending Automated step, and no step of any kind is done | `/sdd-implement <id> phase <N>`, the phase of the first pending Automated step |
@@ -79,7 +80,7 @@ Evaluated top-down; the first matching row is the state. `<id>` is the change ID
 Why this order:
 
 - Progress comes before `status`. A `status` that claims more than Progress shows is a note, never a state ("Progress is canonical; `change.md.status` is derived", `/sdd-run` Step 2).
-- `needs-triage` and `verified` come before `manual-pending`, as in `project-state.md` §2: once every Automated step is done, a current snapshot decides, and unticked Manual steps stay visible in the counts. Without a current snapshot the manual checks come first, as in `/sdd-run` Step 2.
+- `needs-triage` and `verified` come before `manual-pending`, as in `project-state.md` §2: once every Automated step is done, a current snapshot decides, and unticked Manual steps stay visible in the counts. Without a current snapshot the manual checks come first. `/sdd-run` Step 2 differs in one case: with a current snapshot and a pending Manual step it still presents the manual checks before it reports the snapshot's verdict, so it may ask for those checks where this file names `/sdd-mr`.
 - A change can reach `needs-triage` or `verified` only with every Automated step done, because a pending one makes the snapshot stale (`automated-pending`).
 
 An `unreadable` change gets no other facts: its verification and notes are not worked out, and its reason names the file and why it can't be read.
@@ -99,7 +100,7 @@ Notes report a `status` that disagrees with the files. They never change the sta
 
 ## How the skills map onto these states
 
-- `/sdd-run` Step 2 routes on the same files. Its rows that need judgment (whether to frame or research first) refine `unplanned`; its execution path is `ready` and `in-progress`; its manual gate is `manual-pending`; its fresh-verification row is `needs-verification`; its current-snapshot row is `needs-triage` or `verified`.
+- `/sdd-run` Step 2 routes on the same files. Its rows that need judgment (whether to frame or research first) refine `unplanned`; its execution path is `ready` and `in-progress`; its manual gate is `manual-pending`, and it also presents pending Manual steps of a `needs-triage` or `verified` change; its fresh-verification row is `needs-verification`; its current-snapshot row is `needs-triage` or `verified`.
 - `project-state.md` §2: an in-flight item is **in-progress** when its change is `ready`, `in-progress`, `manual-pending` or `needs-verification`, **needs-triage** when it is `needs-triage`, and **awaiting-closeout** when it is `verified` and no merge request is pending. **awaiting-merge** needs the project log, which these rules don't read. Because the fingerprint is not checked here, `/sdd-project-run` rebuilds it before it counts a `verified` change as satisfied.
 - `/sdd-help` names the state and its next command.
 

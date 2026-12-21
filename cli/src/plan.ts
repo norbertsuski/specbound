@@ -7,7 +7,8 @@ const PHASE_HEADING = /^## Phase ([0-9]+): (.*)$/;
 const PROGRESS_PHASE = /^### Phase ([0-9]+): (.*)$/;
 const CHECKBOX = /^\s*[-*+] \[.\]/u;
 const NUMBER_AS_WRITTEN = /^\s*[-*+] \[.\] ([0-9]+)\.([0-9]+)(?![0-9])/u;
-const STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) (\S.*)$/;
+// `[^\n]` rather than `.`, which would not match U+2028 or U+2029 inside a title.
+const STEP = /^- \[([ x])\] ([0-9]+)\.([0-9]+) (\S[^\n]*)$/;
 
 /** A phase or step number without leading zeros, so `01` and `1` are the same phase. */
 export function number(digits: string): string {
